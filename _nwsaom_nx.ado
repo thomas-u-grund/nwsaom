@@ -1,4 +1,4 @@
-*! version 1.9.2  22nov2026 _nwsaom_nx - the native-only network options of nwsaom (netx ownx dyadx tvdyadcov tvdyadcovrecip tvdyadx), split out of nwsaom.ado because Stata caps one ado program at about 141 KB of code
+*! version 1.9.3  29nov2026 _nwsaom_nx - the native-only network options of nwsaom (netx ownx dyadx tvdyadcov tvdyadcovrecip tvdyadx), split out of nwsaom.ado because Stata caps one ado program at about 141 KB of code
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -118,6 +118,9 @@ program define _nwsaom_nx, rclass
 				di "{err}ownx(`__f'): the parameter must be at least 1."
 				error 198
 			}
+		}
+		if "`__f'" == "primcompress" & real("`__pp'") >= 10 & !missing(real("`__pp'")) {
+			di "{p 0 6 2}{txt}note: primcompress uses parameter `__pp' (default 10, as in RSiena). It acts only for actors whose primary setting exceeds their outdegree by more than `__pp'. If estimation diverges, try a smaller value, e.g. {bf:ownx(primcompress:5)}, and report the value used.{p_end}"
 		}
 		local __dgn `nodes'
 		if `__nwsaom_tm' local __dgn `__nwsaom_tm_na'

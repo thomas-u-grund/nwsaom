@@ -5,6 +5,12 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.9.3] - 2026-11-29
+
+### Changed
+- Standard errors, as RSiena: a parameter whose diagonal element of the phase-3 derivative matrix is negative now gets 1 there and 0 in its row and column (RSiena's `CalculateDerivative3()`); before, the computed value was used, which gave very large standard errors. A note names the parameter and says that its standard error does not measure the precision of the estimate (the data may not identify the effect). Estimates are unchanged; standard errors change only in these cases.
+- `ownx(primcompress)`: with a parameter of 10 or more (the default 10 is RSiena's) a note explains that the effect acts only for actors whose primary setting exceeds their outdegree by more than the parameter, and suggests a smaller value if estimation diverges. The help file says the same. The default and the estimates are unchanged.
+
 ## [1.9.2] - 2026-11-22
 
 ### Changed

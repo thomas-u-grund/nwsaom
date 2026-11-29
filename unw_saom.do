@@ -6806,6 +6806,28 @@ void SaomCondTimeCheck(real matrix T) {
 	}
 }
 
+/* SaomDerivativeRule(): RSiena's rule for the phase-3 derivative matrix (CalculateDerivative3() in R/phase3.r): a parameter with a
+   NEGATIVE diagonal element gets a zero row and column and 1 on the diagonal. This happens when changing the parameter hardly changes
+   its statistic, so that simulation noise or rounding decides the sign. Its standard error is then the standard deviation of the
+   simulated statistic and says nothing about precision, which is why a note names the parameter. __nwsaom_parnames (set by
+   nwsaom.ado) holds the names of the effects in the order of the parameters. */
+void SaomDerivativeRule(real matrix D) {
+	pointer(string rowvector) scalar pn
+	string scalar nm
+	real scalar k
+
+	pn = findexternal("__nwsaom_parnames")
+	for (k=1; k<=rows(D); k++) {
+		if (!(D[k,k] < 0)) continue
+		D[k,.] = J(1, cols(D), 0)
+		D[.,k] = J(rows(D), 1, 0)
+		D[k,k] = 1
+		nm = "number " + strofreal(k)
+		if (pn != NULL) if (k <= cols(*pn)) nm = (*pn)[k]
+		printf("{txt}{p 0 6 2}note: parameter %s had a negative diagonal element in the phase-3 derivative matrix; as RSiena, nwsaom replaced it by 1 and its cross terms by 0. This usually means that changing the parameter hardly changes its statistic, so the data may not identify it. {bf:Its standard error does not measure the precision of the estimate.}{p_end}\n", nm)
+	}
+}
+
 void SaomCheckCovarianceFinite(real matrix V) {
 	if (hasmissing(V)) {
 		errprintf("{p 0 2 2}SAOM estimation's own phase-3 covariance matrix (e(V)) contains missing values - the phase-3 Jacobian was too close to singular to invert reliably. This is a further symptom of the SAME kind of weak identification thetaBound exists to catch - theta itself stayed within thetaBound's own limit, but the separate phase-3 covariance computation still broke down, which usually signals a genuine identification problem for this specific model/data combination, not a software defect. Try a narrower effect specification, a larger/different dataset, or different starting values (theta0()/theta0beh()).{p_end}\n")
@@ -7995,7 +8017,8 @@ struct SaomFit {
    rmfixed/ratecoef_fixed. Phase 3: K3 replicates at the final estimate
    give the convergence t-ratios (the overall maximum over the free
    parameters) and the sandwich covariance Dinv3 * cov(deviations) *
-   Dinv3' with the raw phase-3 Jacobian (RSiena's phase3.r).
+   Dinv3' with the phase-3 Jacobian after
+   SaomDerivativeRule() (a negative diagonal element is replaced by 1, as RSiena's phase3.r does).
 
    The algorithm itself lives in SaomRMCore(), shared with the
    two-network estimator SaomEstimateRMCoevNetNet().
@@ -9238,6 +9261,7 @@ struct SaomNetFit scalar SaomRMCore(transmorphic C, pointer(function) scalar sim
 	if (max(rmfixed) == 0) fit.tconvMax = sqrt(max((m3 * invsym(S3) * m3', 0)))
 	else fit.tconvMax = SaomTconvMaxFree(m3, S3, rmfixed)
 	Dhat3 = SaomJacobianPerPeriod(Zp3, Sp3, cols(Zp3) / ptot, ptot)
+	SaomDerivativeRule(Dhat3)
 	SaomStoreScoreInputs(Dhat3, S3, m3, userfix, par, Zp3, Sp3)
 	// a fixed parameter gets no standard error (0): decoupled Jacobian,
 	// no variance
@@ -13808,6 +13832,7 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	fit.rateCovTratio = (nrcT > 0 ? fit.tconv[(p+2*P+1)..ptot] : J(1, 0, 0))
 
 	Dhat3 = SaomJacobianPerPeriod(Zp3, Sp3, cols(Zp3) / ptot, ptot)
+	SaomDerivativeRule(Dhat3)
 	SaomStoreScoreInputs(Dhat3, S3, m3, userfixc, theta, Zp3, Sp3)
 	// a fixed effect gets no standard error (0; RSiena: NA)
 	for (k=1; k<=ptot; k++) {

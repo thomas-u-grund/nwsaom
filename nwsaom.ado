@@ -1,4 +1,4 @@
-*! version 1.9.2  22nov2026 nwcommands: stochastic actor-oriented model (SAOM) estimation, v1 (+ harmonisation unit 26 co-evolution, N-wave, avsim, native backend)
+*! version 1.9.3  29nov2026 nwcommands: stochastic actor-oriented model (SAOM) estimation, v1 (+ harmonisation unit 26 co-evolution, N-wave, avsim, native backend)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -74,6 +74,7 @@ capture program drop nwsaom
 program nwsaom, eclass
 	version 14
 	local __ns_n = 0
+	capture mata: mata drop __nwsaom_parnames
 	if word(`"`0'"', 1) == "version" {
 		nwsaom_version
 		exit
@@ -3068,6 +3069,7 @@ program nwsaom, eclass
 	mata: SaomLastPresSet(`__ns_haspresent' & (!`__ns_isgrp' | 0`__ns_userpres'), `__ns_hastimed' & !`__ns_isgrp')
 	mata: __nwsaom_engine = ""
 	mata: __nwsaom_engine_why = ""
+	mata: __nwsaom_parnames = tokens("`__ns_efflist' `__ns_effbeh'")
 	if `__ns_mb' {
 		// several co-evolving behaviors (protocol 19): SaomEstimateRMCoevMB() on SaomRMCore()
 		capture mata: mata drop __ns_fit_mb __ns_mbGw
@@ -3445,7 +3447,7 @@ program nwsaom, eclass
 	ereturn post `b' `V', depname("`__ns_depname'") obs(`nodes')
 	ereturn local cmd "nwsaom"
 	ereturn local cmdline `"`__ns_cmdline'"'
-	ereturn local version "1.9.2"
+	ereturn local version "1.9.3"
 	_nwsaom_postengine
 	// RSiena's effect names and the covariate centring means (RSiena
 	// prints both), 2026-10-01

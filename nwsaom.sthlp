@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.9.2  22nov2026 author: Thomas Grund}{...}
+{* *! version 1.9.3  29nov2026 author: Thomas Grund}{...}
 {marker topic}
 {helpb nwtopical##analysis_statmodels:[NW-2.6.6] Statistical Estimation of Networks}
 
@@ -332,7 +332,8 @@ agree with siena07{p_end}
 {synopt:{opt ownx(effect[:#] ...)}}Own-network effects without a covariate (native; also {cmd:outinass[:2]} {cmd:outoutass[:2]} {cmd:ininass[:2]}
 {cmd:inoutass[:2]} (RSiena outInAss, outOutAss, inInAss, inOutAss; default parameter 2 = square roots, :1 = plain products); also the primary-setting effects
 {cmd:primary primcompress nonpcompress primdegact primdegactlog primdegactsqrt primdegactinv primdegactdiff primdegactdiffsqrt}, {cmd:inpopdya[:2]} (inPop_dya), {cmd:inisdegree},
-{cmd:instructeq} (inStructEq) and {cmd:densetriads[:5|6]}; also in two-mode and non-directed networks, together with {cmd:gwdspfb()}, {cmd:avdeg()} and
+{cmd:instructeq} (inStructEq) and {cmd:densetriads[:5|6]}; {cmd:primcompress}[{cmd::}{it:#}] has default parameter 10, as in RSiena, and acts only for actors
+whose primary setting exceeds their outdegree by more than {it:#}: if estimation diverges, try a smaller value, e.g. {cmd:primcompress:5}, and report the value used; also in two-mode and non-directed networks, together with {cmd:gwdspfb()}, {cmd:avdeg()} and
 {cmd:outtrunc()}/{cmd:outmore()}/{cmd:outthreshold()} there): {cmd:jin jout transtrip1 transtrip2 transrectrip2 transtripfr transtripfe transtripee outpopmore:}{it:#}
 {cmd:outpopsqrtmore:}{it:#} {cmd:outpopthreshold:}{it:#} (RSiena Jin, Jout, transTrip1, transTrip2, transRecTrip2, transTrip.FR/FE/EE, outPopMore, outPopSqrtMore, outPopThreshold)
 and the ego degree effects {cmd:outactego[:2] outactmoreego:}{it:#} {cmd:outactsqrtmoreego:}{it:#} {cmd:outmoreego:}{it:#}
@@ -1121,4 +1122,4 @@ the release that produced the results is in {cmd:e(version)}; quote it when repo
 	{help nwergm}, {help nwset}, {help nwrandom}
 
 {hline}
-{pstd}{it:nwsaom version 1.9.2, 22 November 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.9.3, 29 November 2026}{p_end}{* nwversion}
