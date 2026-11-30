@@ -685,7 +685,7 @@ The build clears the data and the Mata objects in memory. See {help nwinstall##b
 
 {p 8 17 2}
 {cmd:nwsaom simulate,} {it:model options of nwsaom} {opt theta(numlist)} [{opt behtheta(numlist)}] {opt rates(numlist)}
-[{opt ratesbeh(numlist)} {opt nsim(int)} {opt seed(int)} {opt gen:erate(stub)} {opt replace}]
+[{opt ratesbeh(numlist)} {opt nsim(int)} {opt seed(int)} {opt gen:erate(stub)} {opt na:me(stub)} {opt replace}]
 
 {pstd}
 Simulates a model at coefficients chosen by you, without estimating anything (RSiena's {cmd:siena07} with
@@ -693,7 +693,7 @@ Simulates a model at coefficients chosen by you, without estimating anything (RS
 ...). {opt theta()} gives one coefficient per network effect in the order of the coefficient table of a fit of the same model (the order {cmd:nwsaom} lists the effects, not necessarily the order you
 typed them), {opt behtheta()} one
 per behavior effect, {opt rates()} the rate of every period (on the scale of {cmd:e(rates)}, RSiena's scale) and {opt ratesbeh()} the behavior rates; {opt nsim()} is the number of simulations (default 100).
-{opt generate()} may be abbreviated to {opt gen()}; {opt replace} overwrites networks of the generated names that already exist. The result is that of
+{opt generate()} may be abbreviated to {opt gen()}, and {opt name()} is the same option; {opt replace} overwrites networks of the generated names that already exist. The result is that of
 {help nwsaom_estat##estat_simulate:estat simulate}. After a fit, {cmd:estat simulate} simulates the fitted model.
 {cmd:nwsaom simulate} sets the model up with a fit of the same model in which every coefficient is fixed, so it replaces the estimation results in
 {cmd:e()} by that set-up fit (store earlier results with {cmd:estimates store} first). {opt nsim()}, {opt seed()} and the names of {opt generate()} are
