@@ -19341,6 +19341,29 @@ void __nwsaom_libcheck() {
 	d = nw_def()
 	__nwsaom_libcheck_use(&d)
 }
+/* SaomDataMiss: the dyads of a wave network whose value is missing, as a 0/1 n x n matrix with zero diagonal; for a
+   two-mode network (tm = 1) only the actor -> event dyads count (actormode = the mode of the actors). */
+real matrix SaomDataMiss(pointer(class nw_def scalar) scalar netobj, real scalar tm, real scalar actormode) {
+	pointer(real matrix) scalar M
+	real matrix miss
+	real colvector isactor
+	real scalar n
+
+	n = netobj->get_nodes()
+	// a large network without missing values: do not build the n x n matrix for nothing (the count includes the
+	// blanked diagonal of a network without self-loops)
+	if (netobj->get_missing_edges() == 0) return(J(n, n, 0))
+	if (n > 5000 & netobj->get_missing_edges() <= n) return(J(n, n, 0))
+	M = netobj->get_matrix()
+	miss = ((*M) :>= .)
+	_diag(miss, 0)
+	if (tm) {
+		isactor = vec(netobj->get_modes() :== strofreal(actormode))
+		miss = miss :* (isactor * (1 :- isactor)')
+	}
+	return(miss)
+}
+
 void __nwsaom_bridge_from_netobj(pointer(class nw_def scalar) scalar netobj,
 	class SaomGraph scalar G){
 	real scalar i, k

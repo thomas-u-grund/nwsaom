@@ -5,6 +5,17 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-11-30
+
+### Results that change (read before you re-run old analyses)
+- Only data with missing ties fitted without `missnet()` give different estimates: see the first point below. Complete data are not affected.
+
+### Fixed
+- Missing tie values of the wave networks were read as no tie, without a message, unless they were also marked with `missnet()`. They are now treated as missing (imputed for the simulation, left out of the statistics, as RSiena treats NA), and a note gives their number. **Estimates change for data with missing ties fitted without `missnet()`**; complete data, and data with all gaps marked by `missnet()`, are not affected. To get the former results, set the missing ties to 0 (`nwrecode`).
+- Missing values of a `behavior()` variable without `missbeh()` led to a failed estimation with a message about identification. They are now treated as `missbeh()` treats them, with a note. `nwsaom multinet`, which refused them, does the same.
+- `nwsaom multinet` and `nwsaom multiplex` read missing ties as no tie; they now stop with a message.
+- `nwsaom describe` counted missing ties as no tie; density and the change statistics now leave the missing pairs out, and the number of missing ties per wave is reported (also in `r(missing)`).
+
 ## [1.9.3] - 2026-11-29
 
 ### Changed

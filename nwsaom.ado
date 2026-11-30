@@ -1,4 +1,4 @@
-*! version 1.9.3  29nov2026 nwcommands: stochastic actor-oriented model (SAOM) estimation, v1 (+ harmonisation unit 26 co-evolution, N-wave, avsim, native backend)
+*! version 1.10.0  30nov2026 nwcommands: stochastic actor-oriented model (SAOM) estimation, v1 (+ harmonisation unit 26 co-evolution, N-wave, avsim, native backend)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -468,6 +468,20 @@ program nwsaom, eclass
 	// nwset, bipartite); the other mode are the events. The network is embedded as a directed one-mode graph
 	// on all nodes in which only actor -> event dyads are free (every other dyad is structurally zero), so every
 	// piece of the one-mode machinery - sampler, statistics, native plugin - runs unchanged.
+	// missing values in the data are missing (as RSiena treats NA): fills in missnet()/missbeh()
+	local __ns_amn ""
+	local __ns_amb ""
+	forvalues __w = 1/`__ns_nwaves' {
+		tempvar __amb`__w'
+		local __ns_amn "`__ns_amn' `w`__w'netobj'"
+		local __ns_amb "`__ns_amb' `__amb`__w''"
+	}
+	local __ns_ambmore ""
+	if `__ns_mb' forvalues __b = 2/`__ns_nbehv' {
+		local __ns_ambmore "`__ns_ambmore' `__ns_mbv`__b''"
+	}
+	_nwsaom_automiss, nwaves(`__ns_nwaves') nodes(`nodes') netobjs(`__ns_amn') tm(`=`__ns_ntm' > 0') actormode(`=cond(`actormode' == 0, 2, `actormode')') missnet(`missnet') missbeh(`missbeh') behavior(`behavior') newvars(`__ns_amb') mbvars(`__ns_ambmore') ml(`ml')
+
 	local __ns_tm = 0
 	if `__ns_ntm' > 0 {
 		if `__ns_ntm' < `__ns_nwaves' {
@@ -859,18 +873,22 @@ program nwsaom, eclass
 		mata: __ns_missnet_last = J(`nodes', `nodes', 0)
 		forvalues __w = 1/`__ns_nwaves' {
 			local __wmiss : word `__w' of `missnet'
-			confirm matrix `__wmiss'
-			if rowsof(`__wmiss') != `nodes' | colsof(`__wmiss') != `nodes' {
-				di "{p 0 0 2}{err}option {bf:missnet()} matrices must be `nodes' x `nodes' (one row/column per actor) - `__wmiss' is not.{p_end}"
-				error 198
-			}
 			capture mata: mata drop __ns_missnet_w`__w'
-			mata: __ns_missnet_w`__w' = st_matrix("`__wmiss'")
-			mata: st_local("__ns_missnet_ok", strofreal(all((__ns_missnet_w`__w' :== 0) :| (__ns_missnet_w`__w' :== 1))))
-			if `__ns_missnet_ok' == 0 {
-				di "{p 0 0 2}{err}option {bf:missnet()} matrices must be coded 0/1 (0=observed, 1=missing) - `__wmiss' has a value outside {0,1}.{p_end}"
-				error 198
+			if "`__wmiss'" == "_nwdata" mata: __ns_missnet_w`__w' = J(`nodes', `nodes', 0)
+			else {
+				confirm matrix `__wmiss'
+				if rowsof(`__wmiss') != `nodes' | colsof(`__wmiss') != `nodes' {
+					di "{p 0 0 2}{err}option {bf:missnet()} matrices must be `nodes' x `nodes' (one row/column per actor) - `__wmiss' is not.{p_end}"
+					error 198
+				}
+				mata: __ns_missnet_w`__w' = st_matrix("`__wmiss'")
+				mata: st_local("__ns_missnet_ok", strofreal(all((__ns_missnet_w`__w' :== 0) :| (__ns_missnet_w`__w' :== 1))))
+				if `__ns_missnet_ok' == 0 {
+					di "{p 0 0 2}{err}option {bf:missnet()} matrices must be coded 0/1 (0=observed, 1=missing) - `__wmiss' has a value outside {0,1}.{p_end}"
+					error 198
+				}
 			}
+			mata: __ns_missnet_w`__w' = (__ns_missnet_w`__w' :| __ns_datamiss_w`__w')
 			mata: __ns_missnet_last = SaomImputeNetworkWave(__nwsaom_last_G`__w', __ns_missnet_w`__w', __ns_missnet_last)
 		}
 	}
@@ -3447,7 +3465,7 @@ program nwsaom, eclass
 	ereturn post `b' `V', depname("`__ns_depname'") obs(`nodes')
 	ereturn local cmd "nwsaom"
 	ereturn local cmdline `"`__ns_cmdline'"'
-	ereturn local version "1.9.3"
+	ereturn local version "1.10.0"
 	_nwsaom_postengine
 	// RSiena's effect names and the covariate centring means (RSiena
 	// prints both), 2026-10-01

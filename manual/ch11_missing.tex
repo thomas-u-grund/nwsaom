@@ -5,11 +5,13 @@ The first part of this chapter explains how \nwsaom{} treats data that are unkno
 \section{Missing data: \opt{missnet()} and \opt{missbeh()}}\label{sec:missing}
 Missing data here means dyads or actors whose true value at a wave is \emph{unknown}. This is RSiena's regular missing-data mechanism and it is different from composition change (actors who are not part of the network at a wave, \opt{present()} or \opt{joinat()}/\opt{leaveat()}): a missing tie is uncertainty about an otherwise active actor. The two can be used together.
 
-\paragraph{Specifying missingness.}
+\paragraph{Missing values in the data.} A tie with a Stata missing value (\texttt{.}) in a wave network, and a missing value of a \opt{behavior()} variable, are treated as missing, as RSiena treats \texttt{NA}: nothing has to be specified, and a note gives their number per wave. To treat missing ties as no tie, set them to 0 before the fit (\texttt{nwrecode}). \texttt{nwsaom describe} leaves missing pairs out of the density and the change statistics and reports their number per wave, also in \texttt{r(missing)}. \texttt{nwsaom multinet} treats missing behavior values in the same way; it and \texttt{nwsaom multiplex} stop when a network has missing ties. Maximum likelihood, \texttt{nwsaom bayes}, two-mode networks, several co-evolving behaviors and the other cases that cannot be combined with \opt{missnet()} or \opt{missbeh()} stop with a message when the data have missing values.
+
+\paragraph{Marking further missingness.} The two options mark dyads and actors as missing in addition to the missing values of the data.
 \begin{itemize}
 \item \opt{missnet(matlist)} takes one 0/1 $n\times n$ \emph{matrix} name per wave, in the order of \opt{wave1()}/\opt{wave2()} or \opt{waves()}; a 1 marks a dyad missing at that wave. It is a raw Stata matrix, not an \texttt{nwset} network. Build it with \texttt{matrix input} or \texttt{mkmat} from your own indicator. With two waves, \texttt{missnet(m1 m2)}.
 \item \opt{missbeh(varlist)} takes one 0/1 \emph{variable} per wave (the same one-variable-per-wave convention as \opt{present()}), marking the actors whose behavior value is missing at that wave. It requires \opt{behavior()}.
-\item Both are optional and independent: use either or both.
+\item Both are optional and independent: use either or both. What they mark is added to the missing values of the data.
 \end{itemize}
 \begin{lstlisting}
 nwwebuse glasgow, nwclear

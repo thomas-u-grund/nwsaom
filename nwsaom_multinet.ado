@@ -1,4 +1,4 @@
-*! version 1.9.3  29nov2026 nwsaom multinet (split out of nwsaom.ado, see nwsaom_multiplex.ado)
+*! version 1.10.0  30nov2026 nwsaom multinet (split out of nwsaom.ado, see nwsaom_multiplex.ado)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -204,6 +204,7 @@ program define nwsaom_multinet, eclass
 			local __mnsc_`__s'_`__w' = r(nstruct)
 			local __mnsc = `__mnsc' + r(nstruct)
 			local __wtm = ("`mn`__s'_`__w'is2mode'" == "true")
+			_nwsaom_nomiss, netobj(`mn`__s'_`__w'netobj') name(`__wname') cmd(nwsaom multinet) tm(`__wtm') actormode(`=cond(`actormode' == 0, 2, `actormode')')
 			if r(nstruct) > 0 & (`__wtm' | "`sym`__s''" != "" | "`behavior'" != "") {
 				di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11) are not yet supported in nwsaom multinet for a two-mode or non-directed network, or together with behavior().{p_end}"
 				error 198
@@ -301,6 +302,12 @@ program define nwsaom_multinet, eclass
 				error 198
 			}
 		}
+		local __mnamb ""
+		forvalues __iw = 1/`nb' {
+			tempvar __mnmb`__iw'
+			local __mnamb "`__mnamb' `__mnmb`__iw''"
+		}
+		_nwsaom_automiss, nwaves(`nb') nodes(`nodes') netobjs(none) tm(0) behavior(`behavior') missbeh(`missbeh') newvars(`__mnamb') nonets
 		local __iw 0
 		foreach __v of local behavior {
 			local ++__iw
@@ -487,7 +494,7 @@ program define nwsaom_multinet, eclass
 	ereturn scalar tconv_max = scalar(`tc'_max)
 	ereturn local cmd "nwsaom_multinet"
 	ereturn local cmdline `"`__mn_cmdline'"'
-	ereturn local version "1.9.3"
+	ereturn local version "1.10.0"
 	_nwsaom_postengine
 	di
 	if `__tmany' di as text "{p 0 0 2}Several co-evolving networks (Method of Moments), `nw1' waves, `__nA1' actors and `=`nodes'-`__nA1'' events (network " cond(`__tm1', "1", "2") " is two-mode){p_end}"

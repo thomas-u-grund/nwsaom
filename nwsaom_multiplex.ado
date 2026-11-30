@@ -1,4 +1,4 @@
-*! version 1.9.3  29nov2026 nwsaom multiplex (split out of nwsaom.ado: the programs of one ado-file all count towards Stata's 1000 KB adosize while loaded)
+*! version 1.10.0  30nov2026 nwsaom multiplex (split out of nwsaom.ado: the programs of one ado-file all count towards Stata's 1000 KB adosize while loaded)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -70,7 +70,7 @@ program define nwsaom_multiplex, eclass
 		ereturn scalar rate2_se = `__r'[4, 1]
 		ereturn local cmd "nwsaom_multiplex"
 		ereturn local estat_cmd "nwsaom_estat"
-		ereturn local version "1.9.3"
+		ereturn local version "1.10.0"
 		if "`detail'" != "" _nwsaom_tconvtable, detail
 		exit
 	}
@@ -86,6 +86,7 @@ program define nwsaom_multiplex, eclass
 
 	foreach __w in w1a w1b w2a w2b {
 		_nwsaom_chkbin, netobj(``__w'netobj') name(``__w'netname') valued(``__w'valued')
+		_nwsaom_nomiss, netobj(``__w'netobj') name(``__w'netname') cmd(nwsaom multiplex)
 		if "``__w'directed'" != "true" {
 			di "{p 0 0 2}{err}nwsaom multiplex requires directed networks, matching plain nwsaom's own v1 scope.{p_end}"
 			error 198
@@ -170,7 +171,7 @@ program define nwsaom_multiplex, eclass
 	ereturn matrix tconv = __nwsaom_mp_rate1_tconv
 	ereturn local cmd "nwsaom_multiplex"
 	ereturn local estat_cmd "nwsaom_estat"
-	ereturn local version "1.9.3"
+	ereturn local version "1.10.0"
 	_nwsaom_postengine
 
 	di

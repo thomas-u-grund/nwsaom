@@ -155,8 +155,12 @@ matrix tg = e(target)
 local cn : colnames tg
 local j : list posof "beh_avalt" in cn
 assert reldif(tg[1,`j'] + tg[2,`j'], 41.363) < 1e-3
-capture nwsaom multinet, net1(na1 na2 na3) net2(nb1 nb2 nb3) behavior(ma1 ma2 ma3) beheff1(linear) k3(10)
-assert _rc == 198
+* without missbeh(), the missing values of the data are missing: the same targets and estimates
+tempname bb tt
+matrix `bb' = e(b)
+matrix `tt' = tg
+nwsaom multinet, net1(na1 na2 na3) net2(nb1 nb2 nb3) behavior(ma1 ma2 ma3) beheff1(linear quadratic avalt) k0(3) k3(10) fix(net1_reciprocity net2_reciprocity beh_linear beh_quadratic) seed(1)
+assert mreldif(e(target), `tt') == 0 & mreldif(e(b), `bb') == 0
 di as text "PASS missing behavior values (statistic equals siena07)"
 
 * a non-directed second network with a free density (one coefficient in the network)

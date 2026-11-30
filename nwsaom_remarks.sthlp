@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.9.3  29nov2026 author: Thomas Grund}{...}
+{* *! version 1.10.0  30nov2026 author: Thomas Grund}{...}
 
 {title:Title}
 
@@ -643,7 +643,7 @@ each written by its coefficient name, e.g. {cmd:beheff1(linear quadratic avalt a
 The change contribution is the product of the components' contributions divided by the size of the change, the statistic the product of the actors' statistics divided by the centred behavior.
 
 {p 4 4 2}
-{bf:Missing behavior values.} {cmd:missbeh(}{it:m1 m2 ...}{cmd:)} names one 0/1 variable per wave (1 = the value of {opt behavior()} is missing). Missing values are replaced by the actor's previous
+{bf:Missing behavior values.} {cmd:missbeh(}{it:m1 m2 ...}{cmd:)} names one 0/1 variable per wave (1 = the value of {opt behavior()} is missing); missing values of the {opt behavior()} variables are missing without it. Missing values are replaced by the actor's previous
 observation, else the
 next, else the wave's most frequent value, as in the single-network fit, and they do not enter the statistics. Missing ties and composition change are not available with a behavior in
 {cmd:nwsaom multinet}.
@@ -976,8 +976,16 @@ mechanism from composition change) IS supported - see {help nwsaom_remarks##miss
 {title:Missing data}
 
 {pstd}
-{opt missnet(matlist)}/{opt missbeh(varlist)} handle dyads and actors whose value at a wave is
-unknown, RSiena's missing-data treatment (manual, Section 5.3.2). This differs from composition
+A tie with a missing value ({bf:.}) in a wave network, and a missing value of a {opt behavior()}
+variable, are treated as missing, as RSiena treats NA; nothing has to be specified, and a note gives
+their number per wave. To treat missing ties as no tie, set them to 0 before the fit ({help nwrecode}).
+{opt missnet(matlist)}/{opt missbeh(varlist)} mark further dyads and actors as missing; what they mark
+is added to the missing values of the data. This is RSiena's missing-data treatment (manual,
+Section 5.3.2). {cmd:nwsaom multinet} treats missing behavior values in the same way but stops when a
+network has missing ties, as does {cmd:nwsaom multiplex}. Maximum likelihood, two-mode networks,
+several co-evolving behaviors and the other cases that cannot be combined with {opt missnet()} or
+{opt missbeh()} stop with a message when the data have missing values. {cmd:nwsaom describe} reports
+the missing ties of each wave and leaves them out. Missing data differ from composition
 change: missing data are uncertainty about the ties or values of an active actor, composition
 change means the actor is not part of the network. Both can be used together.
 
@@ -1193,4 +1201,4 @@ The same estimates are available as {cmd:nwsaom_ml} after an {cmd:nwsaom} fit. T
     {help nwsaom}, {help nwsaom_estat}, {help nwergm}
 
 {hline}
-{pstd}{it:nwsaom version 1.9.3, 29 November 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.10.0, 30 November 2026}{p_end}{* nwversion}

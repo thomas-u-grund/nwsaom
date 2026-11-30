@@ -1,4 +1,4 @@
-*! version 1.9.3  29nov2026 nwcommands: nwsaom describe - the data description that comes before a SAOM fit
+*! version 1.10.0  30nov2026 nwcommands: nwsaom describe - the data description that comes before a SAOM fit
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -82,7 +82,18 @@ program define nwsaom_describe, rclass
 		}
 	}
 	local div = cond(`tm', 1, cond(`dir1', 1, 2))
-	tempname MA MB EX
+	// missing tie values: counted per wave; a pair missing at a wave is left out of its density and of both periods next to it
+	tempname MA MB EX MI Mn
+	matrix `Mn' = J(`nw', 1, 0)
+	local anymiss 0
+	forvalues w = 1/`nw' {
+		mata: `MI'`w' = SaomDataMiss(`obj`w'', `tm', `actormode')
+		if `tm' mata: `MI'`w' = `MI'`w'[selectindex(`ISA'), selectindex(1 :- `ISA')]
+		mata: st_numscalar("__nwsd_m", sum(`MI'`w') / `div')
+		matrix `Mn'[`w', 1] = scalar(__nwsd_m)
+		if scalar(__nwsd_m) > 0 local anymiss 1
+	}
+	capture scalar drop __nwsd_m
 	forvalues w = 1/`nw' {
 		mata: `MA' = SaomStructWeights(`obj`w'')
 		if `tm' mata: `MA' = `MA'[selectindex(`ISA'), selectindex(1 :- `ISA')]
@@ -96,11 +107,11 @@ program define nwsaom_describe, rclass
 		local ties = scalar(__nwsd_ties)
 		matrix `W'[`w', 1] = `ties'
 		if `tm' {
-			matrix `W'[`w', 2] = `ties' / (`na' * `ne')
+			matrix `W'[`w', 2] = `ties' / (`na' * `ne' - `Mn'[`w', 1])
 			matrix `W'[`w', 3] = `ties' / `na'
 		}
 		else {
-			matrix `W'[`w', 2] = `ties' / (`n0' * (`n0' - 1) / `div')
+			matrix `W'[`w', 2] = `ties' / (`n0' * (`n0' - 1) / `div' - `Mn'[`w', 1])
 			matrix `W'[`w', 3] = `ties' * `div' / `n0'
 		}
 	}
@@ -121,6 +132,9 @@ program define nwsaom_describe, rclass
 			mata: _diag(`MB', 0)
 		}
 		else mata: _diag(`EX', 0)
+		mata: `MA' = `MA' :& !(`MI'`w' :| `MI'`w2')
+		mata: `MB' = `MB' :& !(`MI'`w' :| `MI'`w2')
+		mata: `EX' = `EX' :| `MI'`w' :| `MI'`w2'
 		mata: st_numscalar("__nwsd_k", sum(`MA' :& `MB') / `div')
 		mata: st_numscalar("__nwsd_c", sum(!`MA' :& `MB') / `div')
 		mata: st_numscalar("__nwsd_d", sum(`MA' :& !`MB') / `div')
@@ -134,6 +148,9 @@ program define nwsaom_describe, rclass
 		matrix `P'[`w', 4] = cond(`kept' + `cre' + `dis' > 0, `kept' / (`kept' + `cre' + `dis'), .)
 		matrix `P'[`w', 5] = scalar(__nwsd_h)
 		matrix `P'[`w', 6] = cond(`kept' + `dis' > 0, `kept' / (`kept' + `dis'), .)
+	}
+	forvalues w = 1/`nw' {
+		capture mata: mata drop `MI'`w'
 	}
 	capture mata: mata drop `MA' `MB' `EX' `ISA'
 	* Stata-style layout: a header block (label = value) and tables of one width (66 characters)
@@ -155,6 +172,12 @@ program define nwsaom_describe, rclass
 		di as txt %12s "`w'" " {c |}" as res %11.0fc `W'[`w', 1] %12.4f `W'[`w', 2] %14.3f `W'[`w', 3]
 	}
 	di as txt "{hline 13}{c BT}{hline 52}"
+	if `anymiss' {
+		di as txt "{p 0 0 0 66}Missing tie values (ordered pairs of a directed network). Density leaves them out; Kept, Created, Dissolved, Jaccard and Hamming of a period leave out the pairs missing at either end.{p_end}"
+		forvalues w = 1/`nw' {
+			di as txt "  Wave `w': " as res `Mn'[`w', 1] as txt " missing"
+		}
+	}
 	if `tm' di as txt "Ties are attendances (actor-event cells); density is over the" _n as res strtrim(string(`na' * `ne', "%15.0fc")) as txt " cells."
 	mata: st_numscalar("__nwsd_anys", sum(st_matrix("`W'")[., 4..5]) > 0)
 	if scalar(__nwsd_anys) {
@@ -176,6 +199,8 @@ program define nwsaom_describe, rclass
 	}
 	matrix colnames `P' = kept created dissolved jaccard hamming persistence
 	matrix colnames `W' = ties density avgdegree structural0 structural1
+	matrix colnames `Mn' = missing
+	return matrix missing = `Mn'
 	return matrix periods = `P'
 	return matrix waves = `W'
 	return scalar twomode = `tm'

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.9.3  29nov2026 author: Thomas Grund}{...}
+{* *! version 1.10.0  30nov2026 author: Thomas Grund}{...}
 {marker topic}
 {helpb nwtopical##analysis_statmodels:[NW-2.6.6] Statistical Estimation of Networks}
 
@@ -409,10 +409,10 @@ starts at its last wave). Optional - omitting it means every actor is present th
 to {opt leaveat()}; a missing value means from the first wave / to the last wave; one interval per actor, and every interval must contain a wave. Alternative to {opt present()}
 (which is the special case of whole-period presence). Works with {opt behavior()} (one or several behaviors; not with behsim or endowment/creation effects). Works with
 {opt symmetric} (not together with {opt ratecov()}). Not yet with {opt endow()}/{opt creation()}. See {help nwsaom_remarks##compchange:Composition change} in nwsaom_remarks{p_end}
-{synopt:{opt missnet(matlist)}}Missing tie data: one 0/1 n x n MATRIX name per wave, marking which dyads are missing at that wave. Optional - omitting it means every dyad is fully observed. See
+{synopt:{opt missnet(matlist)}}Missing tie data: one 0/1 n x n MATRIX name per wave, marking dyads as missing at that wave. Ties with a missing value in the networks are missing without it. See
 {help nwsaom_remarks##missingdata:Missing data} in nwsaom_remarks{p_end}
 {synopt:{opth missbeh(varlist)}}Missing behavior data: one 0/1 variable per wave, same "one variable per wave" convention as {opt present()}, marking
-which actors' behavior value is missing at that wave. Requires {opt behavior()}. Optional - omitting it means every actor's value is fully observed.
+actors whose behavior value is missing at that wave. Requires {opt behavior()}. Missing values of the behavior variables are missing without it.
 See {help nwsaom_remarks##missingdata:Missing data} in nwsaom_remarks{p_end}
 {synopt:{opt structural(matname)}}Deprecated alternative for structural zeros/ones: ONE 0/1 n x n MATRIX (zero diagonal) of dyads whose tie value is fixed in all periods (converted to the codes of
 every wave). Use instead the codes
@@ -579,6 +579,7 @@ A period with a Jaccard index below about 0.3 has few stable ties and carries li
 For a two-mode network the ties are the attendances (cells of the actors-by-events matrix), the density is taken over those cells and the average degree is the mean number of events per actor;
 {opt actormode(#)} names the mode of the actors (default 2, as in {cmd:nwsaom}).
 Undirected waves may be mixed with directed waves that are tie-symmetric (as in {cmd:nwsaom}); they are then described as undirected.
+Missing tie values are reported per wave, in {cmd:r(missing)}; the density and the changes of a period leave the missing pairs out.
 Results are in {cmd:r(periods)} (one row per period; columns {cmd:kept}, {cmd:created}, {cmd:dissolved}, {cmd:jaccard}, {cmd:hamming} and {cmd:persistence},
 the share of the ties at the start of the period that are kept, kept / (kept + dissolved)), {cmd:r(waves)} (one row per wave; columns {cmd:ties}, {cmd:density},
 {cmd:avgdegree}, {cmd:structural0} and {cmd:structural1}), {cmd:r(twomode)} (1 for a two-mode network), {cmd:r(behchange)} (with {opt behavior()}) and, for a two-mode network,
@@ -1122,4 +1123,4 @@ the release that produced the results is in {cmd:e(version)}; quote it when repo
 	{help nwergm}, {help nwset}, {help nwrandom}
 
 {hline}
-{pstd}{it:nwsaom version 1.9.3, 29 November 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.10.0, 30 November 2026}{p_end}{* nwversion}

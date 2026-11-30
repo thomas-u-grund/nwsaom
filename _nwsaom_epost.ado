@@ -1,4 +1,4 @@
-*! version 1.9.3  29nov2026 nwcommands: e() results of nwsaom posted after the fit (options as given, fit identifier)
+*! version 1.10.0  30nov2026 nwcommands: e() results of nwsaom posted after the fit (options as given, fit identifier)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -20,6 +20,12 @@ program define _nwsaom_epost, eclass
 	if _rc == 0 {
 		foreach o in present joinat leaveat missnet missbeh {
 			if `"``o''"' != "" ereturn local `o' `"``o''"'
+		}
+		// missing values found in the data (_nwsaom_automiss), without the user's options
+		capture confirm scalar __nwsaom_am_net
+		if !_rc {
+			if scalar(__nwsaom_am_net) == 1 & `"`missnet'"' == "" ereturn local missnet "_nwdata"
+			if scalar(__nwsaom_am_beh) == 1 & `"`missbeh'"' == "" ereturn local missbeh "_nwdata"
 		}
 		if e(twomode) == 1 ereturn scalar actormode = cond(`actormode' == 0, 2, `actormode')
 	}

@@ -1,4 +1,4 @@
-*! version 1.9.3  29nov2026 nwcommands: checks of nwsaom options that run before the model of the last fit is replaced
+*! version 1.10.0  30nov2026 nwcommands: checks of nwsaom options that run before the model of the last fit is replaced
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -29,6 +29,7 @@ program define _nwsaom_prevalid
 		}
 	}
 	foreach m of local missnet {
+		if "`m'" == "_nwdata" continue
 		confirm matrix `m'
 		if rowsof(`m') != `nodes' | colsof(`m') != `nodes' {
 			di "{p 0 0 2}{err}option {bf:missnet()} matrices must be `nodes' x `nodes' (one row/column per actor) - `m' is not.{p_end}"
