@@ -12,7 +12,7 @@ quietly do `"`nwcore'/unw_core.do"'
 quietly do unw_saom.do
 
 * Missing values in the data are treated as missing without missnet()/missbeh() (as RSiena treats NA). Until 1.9.3,
-* missing tie values were read as no tie without a word, and a missing behavior value broke the estimation.
+* missing tie values were read as ties by the estimation without a word, and a missing behavior value broke the estimation.
 
 * ---- s50 with gaps: 4 pupils do not answer wave 2 (all their outgoing ties), a few single dyads, some alcohol values
 nwuse `"`nwcore'/data/s50"', nwclear
