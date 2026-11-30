@@ -5,6 +5,12 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Naming
+
+- `estat simulate` and `nwsaom simulate` take `name()` as another spelling of `generate()` for the names of the
+  simulated networks. As before, existing networks are only overwritten with `replace`.
+
+
 ## [1.10.0] - 2026-11-30
 
 ### Results that change (read before you re-run old analyses)

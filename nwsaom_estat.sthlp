@@ -210,7 +210,7 @@ randomness.
 {title:estat simulate}
 
 {p 8 17 2}
-{cmd:estat simulate} [{cmd:,} {opt nsim(int)} {opt seed(int)} {opt theta(matname)} {opt rates(numlist)} {opt ratesbeh(numlist)} {opt gen:erate(stub)} {opt replace}]
+{cmd:estat simulate} [{cmd:,} {opt nsim(int)} {opt seed(int)} {opt theta(matname)} {opt rates(numlist)} {opt ratesbeh(numlist)} {opt gen:erate(stub)} {opt na:me(stub)} {opt replace}]
 
 {pstd}
 Simulates the fitted model {opt nsim()} times (default 100). Every inter-wave period starts at the observed
@@ -220,7 +220,7 @@ simulation that {cmd:estat gof} uses. With {opt theta()} (a row vector in the or
 of your choice, which is the simulation-only mode (RSiena's {cmd:siena07} with {cmd:simOnly}). The rates are on the scale of
 {cmd:e(rate)} and {cmd:e(rates)}, RSiena's scale; after a non-directed fit of the pairwise types joint, force and agree they are
 converted to the per-actor rates the simulation uses as the fit does it (see {cmd:e(rate_actor)} in {help nwsaom##results:nwsaom}). {opt generate(stub)}
-saves the simulated networks as {cmd:nwcommands} networks named {it:stub}{cmd:_}{it:s}{cmd:_p}{it:period}; after a
+(or {opt name(stub)}, the same option) saves the simulated networks as {cmd:nwcommands} networks named {it:stub}{cmd:_}{it:s}{cmd:_p}{it:period}; after a
 co-evolution fit the simulated behavior is saved as variables of the same names. After a fit with several behaviors
 {cmd:r(sim)} and {cmd:r(obs)} have one column of means per behavior ({cmd:behmean_}{it:name}), the behaviors are saved as
 variables {it:stub}{cmd:_}{it:s}{cmd:_p}{it:period}{cmd:_}{it:name}, and {opt ratesbeh()} gives one rate per behavior and period

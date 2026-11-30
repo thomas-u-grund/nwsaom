@@ -32,12 +32,16 @@ program define nwsaom_simulate, rclass
 	local nsim 100
 	local seed -1
 	local gen ""
-	// generate() may be abbreviated to gen(), as in estat simulate
-	foreach o in behtheta ratesbeh theta rates nsim seed generate generat genera gener gene gen {
+	// generate() may be abbreviated to gen(), and name() is the same option, as in estat simulate
+	if regexm(`"`cmdline'"', "(^|[ ,])na(m|me)?\(") & regexm(`"`cmdline'"', "(^|[ ,])gen(e|er|era|erat|erate)?\(") {
+		di as err "{p 0 0 2}Specify {bf:name()} or {bf:generate()}, not both (they are the same option here).{p_end}"
+		exit 198
+	}
+	foreach o in behtheta ratesbeh theta rates nsim seed generate generat genera gener gene gen name nam na {
 		if regexm(`"`cmdline'"', "(^|[ ,])`o'\(([^)]*)\)") {
 			local v = regexs(2)
 			local cmdline = regexr(`"`cmdline'"', "(^|[ ,])`o'\([^)]*\)", " ")
-			if substr("`o'", 1, 3) == "gen" local gen "`v'"
+			if substr("`o'", 1, 3) == "gen" | substr("`o'", 1, 2) == "na" local gen "`v'"
 			else local `o' "`v'"
 		}
 	}

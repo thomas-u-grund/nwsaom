@@ -26,6 +26,15 @@
 capture program drop nwsaom_estat_simulate
 program define nwsaom_estat_simulate, rclass
 	_nwsaom_libcheck
+	// name() is the same option as generate() (the stub of the names of the simulated networks)
+	if regexm(`"`0'"', "(^|[ ,])na(m|me)?\(") {
+		if regexm(`"`0'"', "(^|[ ,])gen(e|er|era|erat|erate)?\(") {
+			di as err "{p 0 0 2}Specify {bf:name()} or {bf:generate()}, not both (they are the same option here).{p_end}"
+			exit 198
+		}
+		local 0 = regexr(`"`0'"', "(^|[ ,])na(m|me)?\(", " generate(")
+		if substr(strtrim(`"`0'"'), 1, 1) != "," local 0 `", `0'"'
+	}
 	syntax [, NSIM(integer 100) SEED(integer -1) THETA(name) RATES(numlist >0) RATESBEH(numlist >0) GENerate(name) REPLACE GRP(integer 0)]
 
 	if `"`e(cmd)'"' != "nwsaom" {
