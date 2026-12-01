@@ -1,5 +1,6 @@
 {smcl}
-{* *! version 1.10.1  30nov2026 author: Thomas Grund}{...}
+{* *! version 1.10.2  01dec2026 author: Thomas Grund}{...}
+
 
 {title:Title}
 
@@ -423,9 +424,15 @@ Duxbury, S.W. (2023). Micro Effects on Macro Structure. {it:Sociological Methodo
 Duxbury, S.W., Zhao, X. {cmd:netmediate}: Micro-Macro Analysis for Social Networks (R package).
 
 
-{title:See also}
+{title:Compiled plugin, manual and version}
+
+{pstd}
+See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual:manual} and {help nwsaom##version:version} in {help nwsaom}.
+
+
+{title:Also see}
 
 	{help nwsaom}
 
 {hline}
-{pstd}{it:nwsaom version 1.10.1, 30 November 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.10.2, 1 December 2026}{p_end}{* nwversion}

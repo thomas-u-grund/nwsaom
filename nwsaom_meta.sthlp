@@ -1,7 +1,8 @@
 {smcl}
-{* *! version 1.10.1  30nov2026 author: Thomas Grund}{...}
+{* *! version 1.10.2  01dec2026 author: Thomas Grund}{...}
 {vieweralsosee "nwsaom" "help nwsaom"}{...}
 {vieweralsosee "nwsaom_estat" "help nwsaom_estat"}{...}
+
 
 {title:Title}
 
@@ -22,6 +23,7 @@
 {opt plot} draws RSiena's {cmd:plot.sienaMeta}: for every effect the estimates of the groups against their standard errors, with the lines estimate = +-1.96 standard errors (a group outside the lines differs from
 zero at the 5 percent level); groups with a standard error of {opt bound()} or more are left out. {opt name()} names the combined graph (default {cmd:meta}), {opt saving()} saves it as a {cmd:.gph} file,
 {opt export()} exports it with {help graph export}, and further graph options go to {help graph combine}. They need {opt plot} (r(198)); the plot options need nwcommands 3.29.0 or later.
+
 
 {title:Dialog box}
 
@@ -58,13 +60,13 @@ rates are comparable across the groups, for example the same time span between t
 {title:Examples}
 
 {pstd}
-The usual use is a set of networks of the same kind, for example school classes, each fitted separately with the same model, then combined:
+The usual use is a set of networks of the same kind, for example school classes, each fitted separately with the same model, then combined. In outline, with the names of your own waves:
 
-{phang2}{cmd:. nwsaom, waves(c1a c1b) outdegree reciprocity transtrip}{p_end}
-{phang2}{cmd:. estimates store class1}{p_end}
-{phang2}{cmd:. nwsaom, waves(c2a c2b) outdegree reciprocity transtrip}{p_end}
-{phang2}{cmd:. estimates store class2}{p_end}
-{phang2}{cmd:. nwsaom meta class1 class2 class3}{p_end}
+{phang2}{cmd:nwsaom, waves(c1a c1b) outdegree reciprocity transtrip}{p_end}
+{phang2}{cmd:estimates store class1}{p_end}
+{phang2}{cmd:nwsaom, waves(c2a c2b) outdegree reciprocity transtrip}{p_end}
+{phang2}{cmd:estimates store class2}{p_end}
+{phang2}{cmd:nwsaom meta class1 class2 class3}{p_end}
 
 {pstd}
 A complete example that runs with the data that come with the package. Four groups are made by simulating the model
@@ -95,9 +97,21 @@ fisher_right_p, fisher_left, fisher_left_p, level{p_end}
 {synopt:{cmd:r(groups)}}number of groups{p_end}
 
 
-{title:Reference}
+{title:References}
 
 {pstd}Snijders, T.A.B. and Baerveldt, C. (2003). A multilevel network study of the effects of delinquent behavior on friendship evolution. {it:Journal of Mathematical Sociology} 27: 123-151.{p_end}
 
+
+{title:Compiled plugin, manual and version}
+
+{pstd}
+See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual:manual} and {help nwsaom##version:version} in {help nwsaom}.
+
+
+{title:Also see}
+
+{pstd}
+{help nwsaom}
+
 {hline}
-{pstd}{it:nwsaom version 1.10.1, 30 November 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.10.2, 1 December 2026}{p_end}{* nwversion}

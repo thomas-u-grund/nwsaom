@@ -3,6 +3,18 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [1.10.2] - 2026-12-01
+
+Help files only. No command and no result changes.
+
+### Fixed
+
+- The examples in the help files run on their own: each help file's examples work from top to bottom in a new session,
+  loading or creating the data they use.
+  In `nwsaom meta`, the outline with your own waves is no longer shown as commands to type.
+- The help files end with the same sections in the same order: stored results, references, how to compile the plugin and
+  rebuild the Mata library, manual, version, author and see also. Shorter help files point to the main one.
+
 ## [1.10.1] - 2026-11-30
 
 ### Naming

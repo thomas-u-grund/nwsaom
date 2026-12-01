@@ -1,5 +1,6 @@
 {smcl}
-{* *! version 1.10.1  30nov2026 author: Thomas Grund}{...}
+{* *! version 1.10.2  01dec2026 author: Thomas Grund}{...}
+
 
 {title:Title}
 
@@ -7,12 +8,14 @@
 {p2col :nwsaom remarks {hline 2}}Remarks, effect library, and estimation details for {cmd:nwsaom}{p_end}
 {p2colreset}{...}
 
+
 {title:Description}
 
 {pstd}
 This file describes the effects of {helpb nwsaom}, interactions, multiplex and co-evolution
 models, composition change, missing data, structural zeros, undirected relations, and the
 estimation algorithm. See {helpb nwsaom} for the syntax, options, and examples.
+
 
 {marker effects}{...}
 {title:Effect library}
@@ -113,6 +116,7 @@ covariate and simMean, RSiena's similarityMean, is the mean similarity over all 
 {pstd}
 All effects run in the native (C) backend.
 
+
 {marker nwsaom_interaction}{...}
 {title:Interaction effects}
 
@@ -186,6 +190,7 @@ the {bf:thetaBound} or phase-3 covariance checks. An interaction of two unrelate
 {cmd:interact(reciprocity#nodecov(x))} for an {it:x} unrelated to network structure) converges
 normally.
 
+
 {marker multiplex}{...}
 {title:Multiplex (two networks)}
 
@@ -238,6 +243,7 @@ RSiena 1.6.6 within 0.06 standard errors (mean of five seeds each).
 Effects other than {opt outdegree}, {opt reciprocity}, and {opt crprod} are not yet available for
 multiplex models. Fits use the native backend in all three phases; the example above takes about
 2 seconds.
+
 
 {marker coev}{...}
 {title:Co-evolution (network + behavior)}
@@ -487,6 +493,7 @@ s50 with alcohol (density, reciprocity, one split): the eight observed statistic
 -5.978/5.799) are identical to RSiena's and the estimates agree (altX -0.38/0.26 (-0.38/0.26), egoX -2.15/2.16 (-2.15/2.15), sameX 0.11/0.17
 (0.09/0.20), simX 0.47/0.68 (0.52/0.63)).
 
+
 {marker groups}{...}
 {title:Several groups: joint estimation}
 {pstd}
@@ -589,6 +596,8 @@ divinaltintn, joutmix and gwespfbmix of a two-mode network, and outoutactintn an
 than actors,
 as in RSiena. avalt2mtie needs the parameter 1 or 2 (RSiena refuses the centred versions); give it as {cmd:avalt2mtie:2}. A co-evolving {opt behavior()} is not available with a two-mode network.
 The observed statistics of these effects equal siena07's, and the estimates agree within the Monte Carlo error of both programs.
+
+
 {marker multinetbeh}{...}
 {title:A behavior in nwsaom multinet}
 
@@ -685,6 +694,7 @@ the transTies split): targets -62 and 68 are identical, and over three seeds end
 -0.40/-0.33/-0.45 against RSiena's -0.32/-0.38/-0.41, creation 2.47/2.39/2.47 against
 2.40/2.43/2.44, density -2.96 against -2.96.
 
+
 {marker ratecov}{...}
 {title:Covariate-dependent rate}
 
@@ -716,6 +726,7 @@ with the alcohol covariate of s50a (directed, density and reciprocity): RateX 0.
 and for a symmetrized version (BJOINT, {opt symtype(joint)}): RateX 0.153 against 0.151, density
 -1.316 against -1.312, rates 0.307/0.264 against 0.305/0.263.
 
+
 {marker behrate}{...}
 {title:Rate of the behavior}
 
@@ -742,6 +753,7 @@ Not combinable with {opt present()}, {opt joinat()}, {opt missnet()}/{opt missbe
 effects of the network ({opt outrate} ...), a two-mode network, or the pairwise non-directed model types
 (joint, force, agree); {cmd:estat} is not available afterwards. Native plugin only.
 
+
 {marker dyadcov}{...}
 {title:Dyadic covariates}
 
@@ -756,6 +768,7 @@ covariates). Checked against RSiena 1.6.6 on s501-s503 with the absolute differe
 s50a as the covariate (density and reciprocity in the model): the targets agree (-82.42 for {cmd:X}), and the
 estimates are X -0.145 to -0.151 against -0.147, XRecip -0.059 to -0.070 against -0.066, and with 120 missing
 cells -0.157 to -0.160 against -0.161.
+
 
 {marker covariates}{...}
 {title:Covariate effects for several variables}
@@ -799,6 +812,7 @@ outPopSqrt, reported as {browse "https://github.com/stocnet/rsiena/issues/151":R
 Run with {cmd:setEffect(..., outPopSqrt, parameter = 1)}, RSiena converges on every seed and agrees
 with {cmd:nwsaom} within 0.06 standard errors (conditional, five seeds). Timings for the larger
 model: {cmd:nwsaom} about 1 s, RSiena 5-7 s per fit.
+
 
 {marker undirected}{...}
 {title:Undirected/symmetric relations}
@@ -896,6 +910,7 @@ these model types is on the per-actor scale (5.6 on these data); from it, uncond
 often fails ("Unlikely to terminate this epoch") or leaves the rate at its start, so the RSiena
 references start the rate at 0.5.
 
+
 {marker sizelimits}{...}
 {title:Size limits}
 
@@ -919,6 +934,7 @@ effect or
 option that the plugin does not cover (it lies outside the capacity of the plugin); or the global macro {cmd:NWSAOM_NONATIVE} is set to 1 (a testing switch). The fit then gives the same results but is
 orders of magnitude slower.
 The warning is shown once per fit and, like all output, is suppressed by {cmd:quietly}; {cmd:e(engine)} ({cmd:native} or {cmd:mata}) and {cmd:e(engine_why)} are always set.
+
 
 {marker compchange}{...}
 {title:Composition change (joiners and leavers)}
@@ -971,6 +987,7 @@ Works with co-evolving {opt behavior()} (one or several behaviors; not with behs
 intervals per actor; the "structural zeros/ones" alternative method real RSiena's own manual also documents (a simpler, less
 statistically efficient approach - joiners and leavers was chosen instead). Missing tie/behavior data (a related but distinct
 mechanism from composition change) IS supported - see {help nwsaom_remarks##missingdata:Missing data} below.
+
 
 {marker missingdata}{...}
 {title:Missing data}
@@ -1037,6 +1054,7 @@ RSiena's own "structural zeros/ones" mechanism - dyads whose value is fixed by d
 rather than merely unobserved, coded 10 and 11 in the wave networks - IS implemented; see {help nwsaom_remarks##structural:Structural zeros/ones}
 below.
 
+
 {marker structural}{...}
 {title:Structural zeros/ones}
 
@@ -1085,6 +1103,7 @@ the simulated networks have the end-structural dyads at their end value (RSiena'
 {bf:The option} {opt structural(matname)} marks dyads by a 0/1 matrix that is the same in all periods and needs the same observed value at every wave. It
 is deprecated; use the codes 10 and 11 in the wave networks instead. The matrix is converted to the codes of every wave (a note is printed), so it works with {opt waves()} and the other options too;
 the value of a marked dyad is its value in the data, which must be the same at every wave.
+
 
 {marker estimation}{...}
 {title:Estimation}
@@ -1196,9 +1215,16 @@ estimates unchanged and changes the standard errors and the t-ratio of the score
 unless phase 2 changes.
 The same estimates are available as {cmd:nwsaom_ml} after an {cmd:nwsaom} fit. The Bayesian estimator of the same model is {helpb nwsaom_bayes:nwsaom bayes}.
 
-{title:See also}
+
+{title:Compiled plugin, manual and version}
+
+{pstd}
+See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual:manual} and {help nwsaom##version:version} in {help nwsaom}.
+
+
+{title:Also see}
 
     {help nwsaom}, {help nwsaom_estat}, {help nwergm}
 
 {hline}
-{pstd}{it:nwsaom version 1.10.1, 30 November 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.10.2, 1 December 2026}{p_end}{* nwversion}

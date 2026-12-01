@@ -1,7 +1,8 @@
 {smcl}
-{* *! version 1.10.1  30nov2026 author: Thomas Grund}{...}
+{* *! version 1.10.2  01dec2026 author: Thomas Grund}{...}
 {marker topic}
 {helpb nwtopical##analysis_statmodels:[NW-2.6.6] Statistical Estimation of Networks}
+
 
 {title:Title}
 
@@ -663,22 +664,6 @@ jumpSharedIn, sameWXClosure, ..., covNetNet, homCovNetNet, ..., inPopIntnX, ...,
 effects all have native coverage (no option needed to opt in). See {help nwsaom_remarks:Remarks}
 for a comparison with RSiena.
 
-{pstd}
-The C source of the plugin comes with the package: {cmd:net get nwsaom, from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/main)}
-copies it into the current directory, together with a file that explains how to build the plugin; it is also in the folder
-{cmd:native/} of the repository at {browse "https://github.com/thomas-u-grund/nwsaom"}. {cmd:net install} installs the compiled plugins only.
-
-{pstd}
-If the plugin of your platform is missing, older than the {cmd:.ado} files or does not work on your computer, compile it there:
-{cmd:nwinstall, buildplugin(nwsaom)} fetches the source, compiles it with the compiler of your computer (macOS and Linux; a C compiler and
-{cmd:make} are needed) and installs the plugin; restart Stata afterwards. See {help nwinstall##buildplugin:nwinstall}.
-
-{pstd}
-If the Mata library of nwsaom (lnwsaom1.mlib and lnwsaom2.mlib) does not load in your Stata (for example r(3499) because it was built by a newer Stata than yours), build it with your own Stata:
-{cmd:nwinstall, buildmata(nwsaom)} fetches the Mata source, compiles it and installs the library; restart Stata afterwards. The library of nwsaom is compiled against the core library, so if the core
-library does not load either, use {cmd:nwinstall, buildmata(all)}, which rebuilds the core first and then the installed model packages.
-The build clears the data and the Mata objects in memory. See {help nwinstall##buildmata:nwinstall}.
-
 
 {marker simulate}{...}
 {title:Simulation without estimation: nwsaom simulate}
@@ -824,6 +809,7 @@ one effect, with its own coefficient, per variable (as RSiena allows any number)
 named {it:effect}_{it:variable}, using the spelling of the option given ({cmd:samex(smoke1 sport1)}
 gives {cmd:samex_smoke1} and {cmd:samex_sport1}). In e(b), and so in {opt theta0()}, the effect types come in their fixed order and,
 within a type, the variables in the order listed; {cmd:matrix list e(b)} shows it.
+
 
 {marker effects}{...}
 
@@ -1076,13 +1062,6 @@ Without {opt theta01()}/{opt theta02()} the model is fitted by {cmd:nwsaom multi
 {synopt:{bf:e(tconv)}}convergence t-ratios{p_end}
 
 
-{title:Manual}
-
-{pstd}
-A user manual (PDF in the {cmd:manual} folder of the package source) is archived at Zenodo, {browse "https://doi.org/10.5281/zenodo.23623807":doi:10.5281/zenodo.23623807}, all versions. Please cite it by that address and report the package version printed by {cmd:nwsaom version}.
-{p_end}
-
-
 {title:References}
 
 {pstd}
@@ -1105,6 +1084,35 @@ Lospinoso, J., Snijders, T.A.B. (2019). Goodness of fit for stochastic actor-ori
 It is not affiliated with or endorsed by the RSiena project.
 
 
+{marker plugin}{...}
+{title:Compiled plugin and Mata library}
+
+{pstd}
+{cmd:net install} installs the compiled plugins (macOS, Linux and Windows) and the compiled Mata library of {cmd:nwsaom}.
+
+{pstd}
+{bf:Plugin.} If the plugin of your platform is missing, older than the {cmd:.ado} files or does not work on your computer, compile it there with
+{cmd:nwinstall, buildplugin(nwsaom)}. It fetches the C source, compiles it with the C compiler of your computer (macOS, Linux and Windows) and installs the
+plugin. Restart Stata afterwards. {help nwinstall##buildplugin:nwinstall} says which compiler is needed. The C source also comes with
+{cmd:net get nwsaom, from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/main)}, which copies it into the current directory, and is in the folder
+{cmd:native/} of the repository at {browse "https://github.com/thomas-u-grund/nwsaom"}.
+
+{pstd}
+{bf:Mata library.} If the Mata library of {cmd:nwsaom} (lnwsaom1.mlib and lnwsaom2.mlib) does not load in your Stata, for example with r(3499) because a newer Stata built it,
+build it with your own Stata: {cmd:nwinstall, buildmata(nwsaom)}. Restart Stata afterwards. The library is compiled against the core library, so if the core
+library does not load either, use {cmd:nwinstall, buildmata(all)}. The build clears the data and the Mata objects in memory. See {help nwinstall##buildmata:nwinstall}.
+
+
+{marker manual}{...}
+{title:Manual}
+
+{pstd}
+A user manual (PDF in the {cmd:manual} folder of the package source) is archived at Zenodo, {browse "https://doi.org/10.5281/zenodo.23623807":doi:10.5281/zenodo.23623807}, all versions. Please cite it by that address and report the package version printed by {cmd:nwsaom version}.
+{p_end}
+
+
+{marker version}{...}
+{marker provenance}{...}
 {title:Version}
 
 {p 8 17 2}
@@ -1118,9 +1126,16 @@ the release that produced the results is in {cmd:e(version)}; quote it when repo
 {p_end}
 
 
-{title:See also}
+{title:Author}
+
+{pstd}
+Thomas U. Grund, RWTH Aachen University{break}
+{browse "https://github.com/thomas-u-grund/nwsaom"}
+
+
+{title:Also see}
 
 	{help nwergm}, {help nwset}, {help nwrandom}
 
 {hline}
-{pstd}{it:nwsaom version 1.10.1, 30 November 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.10.2, 1 December 2026}{p_end}{* nwversion}

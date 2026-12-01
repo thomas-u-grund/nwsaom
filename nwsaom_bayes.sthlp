@@ -1,12 +1,15 @@
 {smcl}
-{* *! version 1.10.1  30nov2026 author: Thomas Grund}{...}
+{* *! version 1.10.2  01dec2026 author: Thomas Grund}{...}
 {vieweralsosee "nwsaom" "help nwsaom"}{...}
 {vieweralsosee "nwsaom_estat" "help nwsaom_estat"}{...}
 {vieweralsosee "nwsaom_meta" "help nwsaom_meta"}{...}
+
+
 {title:Title}
 
 {phang}
 {bf:nwsaom bayes} {hline 2} Bayesian estimation of a stochastic actor-oriented model, following multiSiena's {cmd:multi_siena()} (the successor of RSiena's {cmd:sienaBayes}) for a single group{p_end}
+
 
 {title:Syntax}
 
@@ -48,10 +51,12 @@ above 100), default 5{p_end}
 {synopt:{opt notable}, {opt noheader}}display control{p_end}
 {synoptline}
 
+
 {title:Dialog box}
 
 {pstd}
 {cmd:db nwsaom_bayes} sets all options of the command and runs {cmd:nwsaom bayes} on the model in memory.
+
 
 {title:Description}
 
@@ -83,6 +88,7 @@ run;
 several behaviors, several networks, missing data, composition change, rate covariates, non-directed and two-mode models are not available. The posterior of the effects is, for a flat prior, close to
 the maximum likelihood estimate and its standard error.
 
+
 {title:Remarks}
 
 {pstd}
@@ -90,6 +96,7 @@ The draws are autocorrelated; check the effective sample sizes in the table and 
 ministeps (the actor changes the behavior by -1, 0 or +1;
 their rates are separate parameters, {cmd:e(rates_beh)}) and the permuted blocks and inserted pairs follow the rules of RSiena's maximum likelihood chain for behavior. The sampler is slower than the
 method of moments; {opt mult()} larger than 5 slows it further but mixes better.
+
 
 {title:Stored results}
 
@@ -132,10 +139,23 @@ method of moments; {opt mult()} larger than 5 slows it further but mixes better.
 {pstd}
 The estimates of {cmd:nwsaom} are replaced; use {cmd:estimates store} first to keep them.{p_end}
 
+
 {title:References}
 
 {phang}Koskinen, J. H., and T. A. B. Snijders (2007). Bayesian inference for dynamic social network data. Journal of Statistical Planning and Inference 137: 3930-3938.{p_end}
 {phang}Snijders, T. A. B., J. H. Koskinen, and M. Schweinberger (2010). Maximum likelihood estimation for social network dynamics. Annals of Applied Statistics 4: 567-588.{p_end}
 
+
+{title:Compiled plugin, manual and version}
+
+{pstd}
+See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual:manual} and {help nwsaom##version:version} in {help nwsaom}.
+
+
+{title:Also see}
+
+{pstd}
+{help nwsaom}
+
 {hline}
-{pstd}{it:nwsaom version 1.10.1, 30 November 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.10.2, 1 December 2026}{p_end}{* nwversion}
