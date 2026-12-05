@@ -12139,6 +12139,7 @@ void SaomMNAddWave(pointer(class nw_def scalar) scalar netobj, real scalar n, re
 	string rowvector modes
 	real matrix nb
 	real scalar i, k, nA
+	rmexternal("__nwsaom_mn_con")
 	G = SaomGraph()
 	G.init(n, 1)
 	if (tm) {
@@ -12341,6 +12342,56 @@ struct SaomMNFit {
 	real matrix Vfull, target
 	real scalar tconvMax, p1, p2, P
 }
+/* RSiena's constraints between two dependent networks (sienaDataConstraint, detected from the data by sienaDataCreate): higher (net1 >= net2 in every
+   wave), disjoint (never both), atLeastOne (at least one of the two ties in every dyad); the multinet simulations then never leave the constraint.
+   Detected once per data set (the external is dropped by SaomMNAddWave) and sent to the plugin before each run. Option noconstraints switches it off. */
+void SaomMNConstraintSend() {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	pointer(real matrix) scalar pc
+	real rowvector c
+	real matrix t1, t2
+	real scalar w, W, k, n, n1, n2, inter, hi12, hi21, dis, alo, nd
+	string scalar txt
+
+	pc = findexternal("__nwsaom_mn_con")
+	if (pc == NULL) {
+		c = (0, 0)
+		if (st_global("NWSAOM_NOCONSTRAINT") == "" & SaomNativePluginVersion() >= 161 & cols(__nwsaom_mn_Gs1) > 0 & cols(__nwsaom_mn_Gs1) == cols(__nwsaom_mn_Gs2)) {
+			W = cols(__nwsaom_mn_Gs1)
+			n = (*__nwsaom_mn_Gs1[1]).n
+			if ((*__nwsaom_mn_Gs2[1]).n == n) {
+				hi12 = 1; hi21 = 1; dis = 1; alo = 1
+				nd = n * (n - 1)
+				for (w=1; w<=W; w++) {
+					t1 = (*__nwsaom_mn_Gs1[w]).all_ties()
+					t2 = (*__nwsaom_mn_Gs2[w]).all_ties()
+					inter = 0
+					for (k=1; k<=rows(t2); k++) if ((*__nwsaom_mn_Gs1[w]).has_edge(t2[k,1], t2[k,2])) inter++
+					n1 = rows(t1); n2 = rows(t2)
+					if (inter < n2) hi12 = 0		// a tie of net 2 is missing in net 1: net 1 is not higher
+					if (inter < n1) hi21 = 0
+					if (inter > 0) dis = 0
+					if (n1 + n2 - inter < nd) alo = 0
+				}
+				c = (hi12 + 2 * dis + 4 * alo, hi21 + 2 * dis + 4 * alo)
+			}
+		}
+		pc = crexternal("__nwsaom_mn_con")
+		*pc = c
+		if (c[1] != 0 | c[2] != 0) {
+			txt = ""
+			if (mod(c[1], 2) == 1) txt = txt + " net1 is higher than net2 (every tie of net2 is also a tie of net1);"
+			if (mod(c[2], 2) == 1) txt = txt + " net2 is higher than net1;"
+			if (mod(floor(c[1] / 2), 2) == 1) txt = txt + " the two networks are disjoint (never both ties);"
+			if (floor(c[1] / 4) == 1) txt = txt + " at least one of the two ties is present in every dyad;"
+			printf("{txt}{p 0 2 2}Note: constraints found in the data, as RSiena detects them:%s the simulations keep them (option {bf:noconstraints} switches this off).{p_end}\n", txt)
+		}
+	}
+	if (SaomNativePluginVersion() >= 161) {
+		stata("plugin call saomnativesim, " + char(34) + "CONSTR|" + strofreal((*pc)[1]) + " " + strofreal((*pc)[2]) + char(34))
+	}
+}
+
 real matrix SaomMNRun(real scalar P, real scalar K, real scalar want_score, real rowvector th1, real rowvector th2, real rowvector r1, real rowvector r2) {
 	real scalar W, i, seed, junk
 	string rowvector names
@@ -12354,6 +12405,7 @@ real matrix SaomMNRun(real scalar P, real scalar K, real scalar want_score, real
 	st_framecurrent("__saom_batch_out")
 	if (st_nvar() < W) for (i=st_nvar()+1; i<=W; i++) junk = st_addvar("double", names[i])
 	if (st_nobs() < K) st_addobs(K - st_nobs())
+	SaomMNConstraintSend()
 	seed = floor(runiform(1,1) * 2147483647)
 	argstr = "MNRUN|" + strofreal(K) + " " + strofreal(seed, "%12.0f") + " " + strofreal(SaomCores()) + " " + strofreal(want_score) + " 2"
 	for (i=1; i<=cols(th1); i++) argstr = argstr + " " + strofreal(th1[i], "%25.17g")
@@ -12569,6 +12621,7 @@ real matrix SaomMNRunB(real scalar P, real scalar K, real scalar want_score, rea
 	st_framecurrent("__saom_batch_out")
 	if (st_nvar() < W) for (i=st_nvar()+1; i<=W; i++) junk = st_addvar("double", names[i])
 	if (st_nobs() < K) st_addobs(K - st_nobs())
+	SaomMNConstraintSend()
 	seed = floor(runiform(1,1) * 2147483647)
 	argstr = "MNRUN|" + strofreal(K) + " " + strofreal(seed, "%12.0f") + " " + strofreal(SaomCores()) + " " + strofreal(want_score) + " 2"
 	for (i=1; i<=cols(th1); i++) argstr = argstr + " " + strofreal(th1[i], "%25.17g")

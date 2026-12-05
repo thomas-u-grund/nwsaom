@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Constraints between two networks (`nwsaom multinet`): `higher`, `disjoint`, `atLeastOne`, detected from the data as RSiena does.** When every tie of the second network is also a tie of the first in all waves (or the two never overlap, or one of the two ties is always present), the simulations keep that state, and a note says so. **Default results change for such data** (before, the constraint was ignored); `noconstraints` restores the old numbers. Checked against RSiena 1.6.14 (friends higher than best friends: density and reciprocity of both networks within Monte Carlo error). Needs the native plugin of this release (protocol 161).
 - **`estat gof, auxiliary(program)`: your own auxiliary statistic** (RSiena's `sienaGOF(auxiliaryFunction = )`). The program gets the name of a network and returns a row vector in `r(stat)`; it is evaluated on the observed and every simulated network and tested like the built-in statistics (`r(p_auxiliary)`, `r(mhd_auxiliary)`).
 
 ### Changed

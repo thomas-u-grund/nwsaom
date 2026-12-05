@@ -702,6 +702,10 @@ Co-evolution models start their rates from the closed form, as with {opt theta0(
 
 {synoptset 16}{...}
 {synopt:{opt maxruns(#)}}refit up to # times, stopping once the fit has converged (every |t| below {opt tconv()}, overall ratio below {opt tmax()}); default 1{p_end}
+
+{pstd}
+{bf:Constraints between the two networks.} As RSiena ({cmd:sienaDataCreate} detects them, {cmd:sienaDataConstraint} changes them), {cmd:nwsaom multinet} checks all waves of two one-mode networks on the same actors and, when the first network is {it:higher} (every tie of the second network is also a tie of the first), when the two are {it:disjoint} (never both ties) or when {it:at least one} of the two ties is present in every dyad, the simulations never leave that state: a change that would violate it is not an alternative. A note names what was found. Option {opt noconstraints} simulates without the constraints.
+{p_end}
 {synopt:{opt k3(#)}}replace {opt k3()} of the stored command; a longer Phase 3 gives more precise t-ratios{p_end}
 {synopt:{opt seed(#)}}replace {opt seed()} of the stored command{p_end}
 {synopt:{opt cores(#)}}replace {opt cores()} of the stored command{p_end}

@@ -152,8 +152,9 @@ program define nwsaom_multinet, eclass
 		local __mn_cmdline = trim(substr(`"`__mn_cmdline'"', 2, .))
 	}
 	local __mn_cmdline `"nwsaom multinet, `__mn_cmdline'"'
-	syntax , NET1(string) NET2(string) [ EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
+	syntax , NET1(string) NET2(string) [ NOCONSTRaints EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
 		K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) ACTORmode(integer 2) * ]
+	global NWSAOM_NOCONSTRAINT "`noconstraints'"
 	// display options of the coefficient table (ci, level(), noci, nopvalues, cformat(), ...); any other option is
 	// refused here with Stata's usual message
 	local __mn_tabopts `"`options'"'
