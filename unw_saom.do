@@ -8374,6 +8374,32 @@ void SaomUpDownApply(pointer(class SaomGraph scalar) rowvector Gw, real scalar P
 	if (txt != "") printf("{txt}{p 0 2 2}Note: the behavior of period %s changes in one direction only; as in RSiena, the simulations allow only that direction (option {bf:noallowonly} switches this off).{p_end}\n", txt)
 }
 
+/* allowOnly for a model with several behaviors: the flags of the network and of every behavior (rows of Bw, the first row is the first behavior) */
+void SaomUpDownApplyMB(pointer(class SaomGraph scalar) rowvector Gw, real scalar P, real scalar symtype, real scalar haspresent, pointer(real colvector) matrix Bw) {
+	real rowvector f, fb
+	real scalar b, pd
+	string scalar txt
+	rmexternal("__nwsaom_updown")
+	if (st_global("NWSAOM_NOALLOWONLY") != "") return
+	if (haspresent | SaomGroupsMode()) return
+	if (SaomNativePluginVersion() < 164) return
+	f = SaomUpDownFlags(Gw, P, 0, J(1, 0, NULL))
+	fb = SaomUpDownBehFlags(Bw[1,.], P, J(0, 0, 0))
+	if (all(f :== 0) & all(fb :== 0) & rows(Bw) < 2) return
+	stata("plugin call saomnativesim, " + char(34) + "UPDOWN|" + strofreal(P) + " " + invtokens(strofreal(f)) + " " + invtokens(strofreal(fb)) + char(34))
+	txt = ""
+	for (pd=1; pd<=P; pd++) if (f[pd] != 0) txt = txt + " network, period " + strofreal(pd) + (f[pd] == 1 ? " (only gained ties);" : " (only lost ties);")
+	if (any(fb :!= 0)) for (pd=1; pd<=P; pd++) if (fb[pd] != 0) txt = txt + " behavior 1, period " + strofreal(pd) + (fb[pd] == 1 ? " (only increases);" : " (only decreases);")
+	for (b=2; b<=rows(Bw); b++) {
+		fb = SaomUpDownBehFlags(Bw[b,.], P, J(0, 0, 0))
+		if (any(fb :!= 0)) {
+			stata("plugin call saomnativesim, " + char(34) + "UPDOWNB" + strofreal(b-1) + "|" + invtokens(strofreal(fb)) + char(34))
+			for (pd=1; pd<=P; pd++) if (fb[pd] != 0) txt = txt + " behavior " + strofreal(b) + ", period " + strofreal(pd) + (fb[pd] == 1 ? " (only increases);" : " (only decreases);")
+		}
+	}
+	if (txt != "") printf("{txt}{p 0 2 2}Note: as in RSiena, the simulations allow only one direction of change where an observed variable changes in one direction only:%s (option {bf:noallowonly} switches this off).{p_end}\n", txt)
+}
+
 /* postestimation single-call simulations: the allowOnly flags of the period for the NEXT plugin simulation */
 void SaomUpDownSend1(| real scalar symtype) {
 	real colvector f
@@ -17386,6 +17412,7 @@ struct SaomMBCtx scalar SaomMBInit(
 	SaomStructNeedBatch(C.use_native)
 	if (C.use_native) SaomBatchSetupMB(Gwaves, C.P, C.cfg, C.codes, C.fnt, C.pB, Behwaves, behmin, behmax, simMean, overallMean, C.haspres, C.presentPd, C.compEv, C.overallMeanPd, C.simMeanPd, C.symtype)
 	if (SaomStructOn()) SaomStructSend(C.P, C.n)
+	if (C.use_native) SaomUpDownApplyMB(Gwaves, C.P, C.symtype, C.haspres, Behwaves)
 	ratesNet0out = ratesNet0
 	ratesBeh0out = rowshape(ratesBeh0, 1)
 	return(C)
