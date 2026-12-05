@@ -167,6 +167,7 @@ program nwsaom, eclass
 		FIRSTG(real 0.2) SEED(integer -1) CORES(integer 0) UNCONDitional SETTINGS NOCENTER UNCENTERED(string) ///
 		ENDOW(string) CREATION(string) ACTORMODE(integer 0) TVCOV(string) DETail GROUPS(string) GWAVES(string) * ]
 	global NWSAOM_NOALLOWONLY "`noallowonly'"
+	global NWSAOM_SETTINGS "`settings'"
 	// RSiena's settings model (createSettings): the helper checks the options and turns wave1()/wave2() into waves()
 	if "`settings'" != "" {
 		_nwsaom_settings check, wave1(`wave1') wave2(`wave2') waves(`waves') ml(`ml') behavior(`behavior') ratecov(`ratecov') behratecov(`behratecov') behrate(`behrate') symmetric(`symmetric') symtype(`symtype') missnet(`missnet') missbeh(`missbeh') present(`present') joinat(`joinat') leaveat(`leaveat') structural(`structural') groups(`groups') endow(`endow') creation(`creation')

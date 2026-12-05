@@ -1951,7 +1951,7 @@ static double xt_stat(graph_t *g, int termcode, const double *a, double p1) {
    =================================================================== */
 #define TERMCODE_DG0 260
 #define SAOM_DGTC(tc) ((tc) >= TERMCODE_DG0 && (tc) < TERMCODE_DG0 + 50)
-#define SAOM_STARTTC(tc) ((tc) >= TERMCODE_DG0 + 36 && (tc) <= TERMCODE_DG0 + 44)	/* protocol 61: the primary-setting effects read the period's START network */
+#define SAOM_STARTTC(tc) (((tc) >= TERMCODE_DG0 + 36 && (tc) <= TERMCODE_DG0 + 44) || ((tc) >= 7000 && (tc) < 7012))	/* protocol 61: the primary-setting effects read the period's START network */
 static __thread const double *saom_tl_missstart = NULL;	/* protocol 143: behavior missing at the START of the period (1-based), read by the network terms that use the dependent behavior as covariate (RSiena skips a tie whose covariate value is missing) */
 static __thread const void *saom_tl_g0 = NULL;	/* the start graph of the period (graph_t *), set by simulate_period() / NETSTAT */
 static double dg_recdeg(graph_t *g, long i) {
@@ -2171,9 +2171,60 @@ static double dg_stat(graph_t *g, int termcode, const double *a, double p1) {
 	return tot;
 }
 
+/* ===================================================================
+   protocol 163: the setting-size effects of RSiena's settings model (SettingSizeEffect), codes 7000 + v. The ego's primary setting is the set of actors
+   at distance one or two of the current network (prim_set()); size is its size and, for the D versions and the creation versions, size minus the ego's
+   outdegree. v: 0 settingSizeAct 1 ...Sqrt 2 ...Log 3 ...Inv 4 settingOppAct 5 ...Sqrt 6 ...Log 7 settingLogCreationAct 8 settingOppActD 9 ...SqrtD 10 ...LogD
+   11 settingLogCreationActD. The contribution of an alternative is the same for every alter (the ego's size); a creation version contributes only to the creation
+   of a tie in a primary-setting step. The statistic follows the effect parameter as RSiena does: parameter 0 the log of the size, 2 its square root, else the size.
+   =================================================================== */
+#define TERMCODE_ST0 7000
+#define SAOM_STTC(tc) ((tc) >= TERMCODE_ST0 && (tc) < TERMCODE_ST0 + 12)
+static __thread int saom_tl_setstep = -1;		/* the type of the current step of the settings model (0 universal, 1 primary), -1 outside */
+static __thread unsigned char *st_mk = NULL;
+static __thread long st_mkcap = 0;
+static long st_size(graph_t *g, long i) {
+	if (st_mkcap < g->n + 1) { free(st_mk); st_mk = (unsigned char *)malloc((size_t)(g->n + 1)); st_mkcap = g->n + 1; }
+	return prim_set(g, i, st_mk);
+}
+static double st_value(graph_t *g, int v, long i, int ij_exists) {
+	int diff = (v >= 4), logar = (v == 2 || v == 6 || v == 7 || v == 10 || v == 11), root = (v == 1 || v == 5 || v == 9), inv = (v == 3), creation = (v == 7 || v == 11);
+	double c;
+	if (creation) {
+		if (ij_exists || saom_tl_setstep != 1) return 0.0;
+		c = (double)st_size(g, i) - (double)g->dout[i];
+	}
+	else {
+		c = (double)st_size(g, i);
+		if (diff) c -= (double)g->dout[i];
+	}
+	if (c >= 1.0) {
+		if (logar) c = log(c + 1.0);
+		else if (root) c = sqrt(c);
+		else if (inv) c = 1.0 / (c + 1.0);
+	}
+	return c;
+}
+static double st_stat(graph_t *g, int v, double p1) {
+	long i;
+	double tot = 0.0;
+	const graph_t *g0 = saom_tl_g0 ? (const graph_t *)saom_tl_g0 : g;
+	for (i = 1; i <= g->n; i++) {
+		double size = (double)st_size((graph_t *)g0, i);	/* RSiena: the primary setting of the START network, the outdegree of the current one */
+		if (v >= 8) size -= (double)g->dout[i];
+		if (size > 0.0) {
+			if (fabs(p1) < 1e-4) tot += log(size);
+			else if (fabs(p1 - 2.0) < 1e-4) tot += sqrt(size);
+			else tot += size;
+		}
+	}
+	return tot;
+}
+
 static double saom_stat_term(graph_t *g, int termcode, double *a, double p1) {
 	long i, k;
 	double tot = 0.0;
+	if (SAOM_STTC(termcode)) return st_stat(g, termcode - TERMCODE_ST0, p1);
 	if (termcode >= 5000 && termcode < 6000) termcode -= 4000;		/* protocol 80: the two-mode mirror variant of a term with the behavior as covariate */
 	if (termcode >= 4000 && termcode < 5000) { termcode -= 1000; saom_tl_sscale = saom_tl_behscale; } else if (SAOM_XTC(termcode)) saom_tl_sscale = 1.0;	/* protocol 65: the cross-network terms with the dependent behavior as the covariate (code + 1000) */
 	if (SAOM_XTC(termcode)) return xt_stat(g, termcode, a, p1);
@@ -2419,6 +2470,7 @@ static double saom_stat_term(graph_t *g, int termcode, double *a, double p1) {
    model. */
 static double saom_change_term(graph_t *g, int termcode, double *a, double p1, long i, long j, int ij_exists,
 	double *tt_arr, double *c3_arr) {
+	if (SAOM_STTC(termcode)) { double v2 = st_value(g, termcode - TERMCODE_ST0, i, ij_exists); return ij_exists ? -v2 : v2; }
 	if (termcode >= 5000 && termcode < 6000) termcode -= 4000;		/* protocol 80 */
 	if (termcode >= 4000 && termcode < 5000) { termcode -= 1000; saom_tl_sscale = saom_tl_behscale; } else if (SAOM_XTC(termcode)) saom_tl_sscale = 1.0;	/* protocol 65: the cross-network terms with the dependent behavior as the covariate (code + 1000) */
 	if (SAOM_XTC(termcode)) {
@@ -3066,6 +3118,7 @@ static void saom_mark_need_flags(int tc, int *need_adj, int *need_transtrip, int
 	if (tc == TERMCODE_GWDSPFF || tc == TERMCODE_GWDSPFB || tc == TERMCODE_BETWEEN) *need_adj = 1;
 	if ((tc >= TERMCODE_GWESPFB && tc <= TERMCODE_CYCLE4SQRT)) *need_adj = 1;
 	if (tc == TERMCODE_RECIPOP || tc == TERMCODE_RECIPOPSQRT || tc == TERMCODE_RECIACT || tc == TERMCODE_RECIACTSQRT) *need_adj = 1;
+	if (SAOM_STTC(tc)) *need_adj = 1;
 	if (tc == TERMCODE_GWESP || tc == TERMCODE_TRANSTIES || tc == TERMCODE_BALANCE || SAOM_DWTC(tc) || SAOM_XTC(tc) || SAOM_XDC(tc) || (tc >= 4000 && tc < 5000) || SAOM_DGTC(tc)) *need_adj = 1;
 }
 
@@ -5277,6 +5330,7 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 	rng_t rng;
 	{ int jc; for (jc = 0; jc < 8; jc++) { saom_tl_cov[jc] = PD->bcov[jc]; saom_tl_bdy[jc] = PD->bdy[jc]; } }
 	saom_tl_beh0 = PD->beh0;
+	saom_tl_setstep = -1;
 	saom_tl_behscale = (M->behrange > 0.0) ? 1.0 / M->behrange : 1.0;
 	saom_tl_behvar = M->behVariance;
 	double t, steps = 0.0, nchanges = 0.0, nchangesBeh = 0.0, stepsNet = 0.0, stepsBeh = 0.0;
@@ -5809,6 +5863,7 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 						}
 						if (svoid) { PROF_ADD(PR_EVAL, pt_e); stepsNet += 1.0; goto settings_step_done; }
 						setstep_cur = sstep;
+						saom_tl_setstep = sstep;
 					}
 					maxu = eval_network_alternatives_l(M, P, &g, attrs, actor, NULL, alt, nalt, tt_arr, c3_arr, chg, u, ijx);
 					PROF_ADD(PR_EVAL, pt_e);

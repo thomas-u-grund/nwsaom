@@ -5721,7 +5721,7 @@ real scalar SaomNativeNetStat(class SaomGraph scalar G, real scalar code, real s
 	ne = rows(E)
 	// protocol 61: the primary-setting effects also need the START network of the period (the arcs go in the last two columns)
 	E0 = J(0, 2, 0)
-	if (code >= 296 & code <= 304 & findexternal("__saom_sg") != NULL) {
+	if (((code >= 296 & code <= 304) | (code >= 7000 & code < 7012)) & findexternal("__saom_sg") != NULL) {
 		if (__saom_curpd >= 1 & __saom_curpd <= cols(__saom_sg)) {
 			G0 = *__saom_sg[__saom_curpd]
 			for (i=1; i<=n; i++) {
@@ -5932,9 +5932,11 @@ void SaomRegDycTV(class SaomModel scalar M, string scalar kind, real scalar code
    in its dummy attribute column */
 void SaomRegDg(class SaomModel scalar M, string scalar eff, real scalar v, real scalar p1, real scalar n, real scalar avDeg, real scalar avRec, | real scalar sm) {
 	class SaomTermData scalar td
+	real rowvector sp
+	sp = (1, 2, 0, 0, 1, 2, 0, 1, 1, 2, 0, 1)
 	td = SaomTermData()
-	td.levels = (260 + v \ 0)
-	td.decay = p1
+	td.levels = ((v >= 100 ? 6900 + v : 260 + v) \ 0)
+	td.decay = (v >= 100 ? sp[v - 99] : p1)	// the setting-size effects: the parameter RSiena gives each (0 log, 2 square root, else the size)
 	td.attr = J(n, 1, 0)
 	td.attr[1] = avDeg
 	td.attr[2] = avRec
@@ -6068,7 +6070,7 @@ real scalar SaomModelHasTV(class SaomModel scalar M) {
 		pt = M.td[t]
 		if (rows(pt->attrpd) > 0) return(1)
 		if (cols(pt->edgecovpd) > 0) return(1)
-		if (rows(pt->levels) >= 2) if (pt->levels[1] >= 296 & pt->levels[1] <= 304) return(1)		// protocol 61: the primary-setting effects read the start network of the period
+		if (rows(pt->levels) >= 2) if ((pt->levels[1] >= 296 & pt->levels[1] <= 304) | (pt->levels[1] >= 7000 & pt->levels[1] < 7012)) return(1)		// protocol 61: the primary-setting effects read the start network of the period
 	}
 	return(0)
 }

@@ -72,8 +72,8 @@ program define _nwsaom_nx, rclass
 	}
 	// protocol 54: ownx(effect[:#] ...) - own-network effects without a covariate, native only: jin jout transtrip1 transtrip2 transrectrip2 (= transtripfr) transtripfe transtripee
 	// outpopmore:# outpopsqrtmore:# outpopthreshold:# and the ego degree effects outactego[:2] outactmoreego:# outactsqrtmoreego:# outmoreego:# divoutego[:2] inactego[:2] divinego[:2] reciactego[:2]
-	local __n0_names "jin jout transtrip1 transtrip2 transrectrip2 transtripfe transtripee outpopmore outpopsqrtmore outpopthreshold outactego outactmoreego outactsqrtmoreego outmoreego divoutego inactego divinego reciactego outinass inpopdya inisdegree instructeq densetriads outoutass ininass inoutass primary primcompress nonpcompress primdegact primdegactlog primdegactsqrt primdegactinv primdegactdiff primdegactdiffsqrt"
-	local __n0_codes "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 36 37 38 39 40 41 42 43 44"
+	local __n0_names "jin jout transtrip1 transtrip2 transrectrip2 transtripfe transtripee outpopmore outpopsqrtmore outpopthreshold outactego outactmoreego outactsqrtmoreego outmoreego divoutego inactego divinego reciactego outinass inpopdya inisdegree instructeq densetriads outoutass ininass inoutass primary primcompress nonpcompress primdegact primdegactlog primdegactsqrt primdegactinv primdegactdiff primdegactdiffsqrt settingsizeact settingsizeactsqrt settingsizeactlog settingsizeactinv settingoppact settingoppactsqrt settingoppactlog settinglogcreationact settingoppactd settingoppactsqrtd settingoppactlogd settinglogcreationactd"
+	local __n0_codes "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 36 37 38 39 40 41 42 43 44 100 101 102 103 104 105 106 107 108 109 110 111"
 	if "`ownx'" != "" {
 		// the primary-setting effects read the start network of each period: the wave graphs travel in __saom_sg
 		local __sgl "&__nwsaom_last_G1"
@@ -103,6 +103,10 @@ program define _nwsaom_nx, rclass
 			error 198
 		}
 		local __code : word `__fi' of `__n0_codes'
+		if substr("`__f'", 1, 7) == "setting" & "$NWSAOM_SETTINGS" == "" {
+			di "{p 0 0 2}{err}ownx(`__f') is an effect of the settings model: use the option {bf:settings}.{p_end}"
+			error 198
+		}
 		if "`__pp'" == "" {
 			if inlist("`__f'", "outpopmore", "outpopsqrtmore", "outpopthreshold", "outmoreego") local __pp 1
 			else if inlist("`__f'", "outactmoreego", "outactsqrtmoreego") local __pp 1
