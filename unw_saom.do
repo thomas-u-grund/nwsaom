@@ -12140,6 +12140,7 @@ void SaomMNAddWave(pointer(class nw_def scalar) scalar netobj, real scalar n, re
 	real matrix nb
 	real scalar i, k, nA
 	rmexternal("__nwsaom_mn_con")
+	rmexternal("__nwsaom_mn_ud")
 	G = SaomGraph()
 	G.init(n, 1)
 	if (tm) {
@@ -12347,9 +12348,9 @@ struct SaomMNFit {
    Detected once per data set (the external is dropped by SaomMNAddWave) and sent to the plugin before each run. Option noconstraints switches it off. */
 void SaomMNConstraintSend() {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
-	pointer(real matrix) scalar pc
+	pointer(real matrix) scalar pc, pu
 	real rowvector c
-	real matrix t1, t2
+	real matrix t1, t2, u
 	real scalar w, W, k, n, n1, n2, inter, hi12, hi21, dis, alo, nd
 	string scalar txt
 
@@ -12378,6 +12379,22 @@ void SaomMNConstraintSend() {
 		}
 		pc = crexternal("__nwsaom_mn_con")
 		*pc = c
+		// RSiena's allowOnly for the networks of the run (periods in which a network only gains or only loses ties)
+		u = J(2, 0, 0)
+		if (st_global("NWSAOM_NOALLOWONLY") == "" & st_global("NWSAOM_MNSYM") == "" & SaomNativePluginVersion() >= 161 & cols(__nwsaom_mn_Gs1) > 1 & cols(__nwsaom_mn_Gs1) == cols(__nwsaom_mn_Gs2)) {
+			W = cols(__nwsaom_mn_Gs1) - 1
+			u = (SaomUpDownFlags(__nwsaom_mn_Gs1, W, 0, J(1, 0, NULL)) \ SaomUpDownFlags(__nwsaom_mn_Gs2, W, 0, J(1, 0, NULL)))
+		}
+		pu = crexternal("__nwsaom_mn_ud")
+		*pu = u
+		if (any(u :!= 0)) {
+			txt = ""
+			for (w=1; w<=cols(u); w++) {
+				if (u[1,w] != 0) txt = txt + " network 1 in period " + strofreal(w) + (u[1,w] == 1 ? " (only gained ties);" : " (only lost ties);")
+				if (u[2,w] != 0) txt = txt + " network 2 in period " + strofreal(w) + (u[2,w] == 1 ? " (only gained ties);" : " (only lost ties);")
+			}
+			printf("{txt}{p 0 2 2}Note: as in RSiena, the simulations allow only one direction of change where an observed network changes in one direction only:%s (option {bf:noallowonly} switches this off).{p_end}\n", txt)
+		}
 		if (c[1] != 0 | c[2] != 0) {
 			txt = ""
 			if (mod(c[1], 2) == 1) txt = txt + " net1 is higher than net2 (every tie of net2 is also a tie of net1);"
@@ -12386,6 +12403,10 @@ void SaomMNConstraintSend() {
 			if (floor(c[1] / 4) == 1) txt = txt + " at least one of the two ties is present in every dyad;"
 			printf("{txt}{p 0 2 2}Note: constraints found in the data, as RSiena detects them:%s the simulations keep them (option {bf:noconstraints} switches this off).{p_end}\n", txt)
 		}
+	}
+	pu = findexternal("__nwsaom_mn_ud")
+	if (pu != NULL) if (any(*pu :!= 0) & SaomNativePluginVersion() >= 161) {
+		for (k=1; k<=2; k++) if (any((*pu)[k,.] :!= 0)) stata("plugin call saomnativesim, " + char(34) + "UPDOWNS" + strofreal(k-1) + "|" + strofreal(cols(*pu)) + " " + invtokens(strofreal((*pu)[k,.])) + char(34))
 	}
 	if (SaomNativePluginVersion() >= 161) {
 		stata("plugin call saomnativesim, " + char(34) + "CONSTR|" + strofreal((*pc)[1]) + " " + strofreal((*pc)[2]) + char(34))

@@ -54,3 +54,22 @@ di "PASS co-evolution with a network that only gains ties and a behavior that on
 * 4. the postestimation simulations use the same restriction
 estat gof, nsim(30) seed(4242) stats(outdegree)
 di "PASS estat gof after a fit with one-direction periods"
+
+* 5. two networks (multinet): network X only gains ties, network Z gains and loses ties. RSiena 1.6.14 (dev/saom_allowonly_mn.R, five seeds): X reciprocity
+*    -0.342, Z density 0.21, Z reciprocity 0.113, rates 1.943 and 2.824 (X's density is not identified and left out by RSiena: fixed here).
+nwclear
+quietly foreach w in x1 x2 z1 z2 {
+	import delimited "dev/saom_aomn_`w'.csv", clear
+	nwset v1-v30, name(`w') directed
+}
+nwsaom multinet, net1(x1 x2) net2(z1 z2) eff1(outdegree reciprocity) eff2(outdegree reciprocity) fix(net1_outdegree) seed(3)
+matrix m = e(b)
+matrix list m
+assert abs(m[1, 2] - (-0.342)) < 0.4
+assert abs(m[1, 3] - 0.21) < 0.4
+assert abs(m[1, 4] - 0.113) < 0.4
+di "PASS multinet: a network that only gains ties, estimates equal RSiena's within Monte Carlo error"
+quietly nwsaom multinet, net1(x1 x2) net2(z1 z2) eff1(outdegree reciprocity) eff2(outdegree reciprocity) fix(net1_outdegree) seed(3) noallowonly
+matrix m2 = e(b)
+assert abs(m2[1, 3] - m[1, 3]) > 0.1 | abs(m2[1, 2] - m[1, 2]) > 0.1
+di "PASS multinet noallowonly gives other numbers"
