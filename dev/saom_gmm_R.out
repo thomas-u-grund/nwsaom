@@ -1,0 +1,17 @@
+plain MoM theta: 6.377 3.562 -2.736 2.657 0.582  se: 1.717 0.901 0.216 0.333 0.124 
+GMoM statistics: newrecip realtrans 
+theta (rate1 rate2 outdegree recip transTrip), mean over 5 seeds:
+[1]  6.079  3.465 -2.749  2.642  0.605
+theta, sd over seeds:
+[1] 0.298 0.184 0.044 0.061 0.013
+se, mean:
+[1] 1.371 0.836 0.217 0.332 0.125
+max tconv: 0.467 0.454 0.438 0.433 0.282 
+GMoM statistics: newrecip realrecip realtrans agreetrans 
+theta (rate1 rate2 outdegree recip transTrip), mean over 5 seeds:
+[1]  6.096  3.440 -2.743  2.675  0.582
+theta, sd over seeds:
+[1] 0.317 0.219 0.053 0.082 0.013
+se, mean:
+[1] 1.429 0.846 0.218 0.335 0.125
+max tconv: 0.636 0.305 0.471 0.369 0.407 

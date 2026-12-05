@@ -427,6 +427,15 @@ nwsaom_remarks{p_end}
 no standard error; {cmd:fix(_all)} fixes every effect. As in RSiena, the convergence criteria apply to the estimated parameters only: a fixed
 effect's t-ratio is kept in {bf:e(tconv)} and listed by {opt detail}, but it is never reported as "not met" and is left out of {bf:e(tconv_max)}. Used to fit a restricted model for {help nwsaom_estat##estat_score:estat score}, to simulate at
 chosen coefficients ({cmd:nwsaom simulate}) and to profile models. Works with {opt behavior()} and with {help nwsaom##multinet:nwsaom multinet}{p_end}
+{synopt:{opt gmm(statlist)}}Estimate by the generalized method of moments (RSiena's {cmd:gmm = TRUE} with {cmd:includeGMoMStatistics()}). The listed statistics are
+added to the moment conditions without a parameter of their own, so that there are more moment conditions than parameters; the estimates solve a weighted
+combination of them, with the weight matrix and the derivative matrix estimated as in RSiena. The statistics are {cmd:newrecip} (reciprocated ties
+that are new in the period), {cmd:realrecip} (reciprocated ties with one tie present at the start), {cmd:persistrecip} (reciprocated ties present at the start),
+{cmd:realtrans} (transitive triplets i->h->j whose two ties existed at the start and whose closing tie i->j is new) and {cmd:agreetrans} (the same with agreement
+i->h, j->h). Choose them so that they are not linear combinations of the statistics of the model (for example not all three reciprocity statistics together with
+{cmd:reciprocity}); the fit stops when the covariance matrix of the statistics is singular. Unconditional estimation: the rates are estimated as parameters. Needs
+{opt waves()} and a directed one-mode network without missing data or composition change; not with {opt behavior()}, {opt groups()}, {opt ml}, {opt fix()}. The
+convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the statistics{p_end}
 {synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only loses ties), or the first behavior only increases (only decreases), is simulated in that direction only: ties are never dropped (never created) and the behavior never decreases (never increases) in that period. A note names the periods; the density and the linear shape effect cannot be estimated then and RSiena leaves them out, so hold them fixed with {opt fix()}. The rule applies to directed one-mode networks estimated by Method of Moments (also in the {cmd:estat} simulations); {opt noallowonly} gives the simulation of both directions{p_end}
 {synopt:{opth ratecov(varlist)}}Let node covariates raise or lower each actor's own opportunity to make a network change, instead of every actor sharing one constant rate for the
 period - actor i's own rate becomes {it:rate}*exp(sum of {it:b_k}*{it:x_k}[i]) over the variables, one coefficient each (RSiena's RateX effects). The coefficient is estimated
@@ -832,6 +841,9 @@ wave ({cmd:smoke1}-{cmd:smoke3}, {cmd:alcohol1}-{cmd:alcohol3}, {cmd:sport1}-{cm
 		{cmd:. nwsaom, wave1(glasgow1) wave2(glasgow2) outdegree reciprocity seed(1)}
 		{cmd:. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity seed(1)}
 
+{pstd}{bf:Generalized method of moments} (extra statistics newrecip and realtrans in the moment conditions, as RSiena's {cmd:gmm = TRUE}){p_end}
+		{cmd:. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity transtrip gmm(newrecip realtrans) seed(1)}
+
 {pstd}{bf:Triadic closure and degree effects}{p_end}
 		{cmd:. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity transtrip cycle3 seed(1)}
 		{cmd:. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity gwesp(.69) indegpopularity outactivity seed(1)}
@@ -974,6 +986,7 @@ nwsaom_remarks){p_end}
 {synopt:{bf:e(cmd)}}{bf:nwsaom}{p_end}
 {synopt:{bf:e(cmdline)}}the command as typed; {help nwsaom##refit:nwsaom refit} reruns it{p_end}
 {synopt:{bf:e(title)}}title of estimation{p_end}
+{synopt:{bf:e(gmm)}}the GMoM statistics of {opt gmm()}, if used{p_end}
 {synopt:{bf:e(waves)}}list of wave network names, in temporal order{p_end}
 {synopt:{bf:e(symtype)}}non-directed fits only: the model type, {bf:forcing}, {bf:confirmation}, {bf:force}, {bf:agree}, or {bf:joint}{p_end}
 {synopt:{bf:e(modeltype)}}non-directed fits only: RSiena's modelType number of e(symtype) (2, 3, 4, 5, 6){p_end}

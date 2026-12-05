@@ -15,6 +15,7 @@ f _nwsaom_mnbeh.ado
 f _nwsaom_nx.ado
 f _nwsaom_precheck.ado
 f _nwsaom_structural.ado
+f _nwsaom_gmm.ado
 f _nwsaom_groups.ado
 f _nwsaom_degree.ado
 f nwsaom_estat_gofgroups.ado

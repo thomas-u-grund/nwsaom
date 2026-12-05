@@ -44,7 +44,7 @@ program define _nwsaom_replay, rclass
 		if e(nbeh) < . & e(nbeh) > 1 di as text "{p 0 0 2}SAOM co-evolution of the network and " e(nbeh) " behaviors (Method of Moments), waves: {res}`wshow'{p_end}"
 		else di as text "{p 0 0 2}SAOM co-evolution (Method of Moments), waves: {res}`wshow'{p_end}"
 	}
-	else di as text "{p 0 0 2}SAOM (Method of Moments, " as result cond(e(conditional) == 1, "conditional", "unconditional") as text "), waves: {res}`wshow'{p_end}"
+	else di as text "{p 0 0 2}SAOM (`=cond("`e(gmm)'" != "", "Generalized ", "")'Method of Moments, " as result cond(e(conditional) == 1, "conditional", "unconditional") as text "), waves: {res}`wshow'{p_end}"
 	if `hasrates' di as text "Actors: " as result e(nodes) _col(40) as text "Periods: " as result `np'
 	else if e(has_behavior) == 1 di as text "Actors: " as result e(nodes) _col(40) as text "Network rate: " as result %6.3f e(rate) as text " (" as result %5.3f e(rate_se) as text ")"
 	else di as text "Actors: " as result e(nodes) _col(40) as text "Estimated rate: " as result %6.3f e(rate) as text " (" as result %5.3f e(rate_se) as text ")"
