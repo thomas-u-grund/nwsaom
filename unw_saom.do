@@ -5720,7 +5720,7 @@ real scalar SaomNativeNetStat(class SaomGraph scalar G, real scalar code, real s
 	ne = rows(E)
 	// protocol 61: the primary-setting effects also need the START network of the period (the arcs go in the last two columns)
 	E0 = J(0, 2, 0)
-	if (code >= 296 & code <= 304 & findexternal("__saom_sg") != NULL) {
+	if (((code >= 296 & code <= 304) | (code >= 700 & code < 720)) & findexternal("__saom_sg") != NULL) {
 		if (__saom_curpd >= 1 & __saom_curpd <= cols(__saom_sg)) {
 			G0 = *__saom_sg[__saom_curpd]
 			for (i=1; i<=n; i++) {
@@ -6067,7 +6067,7 @@ real scalar SaomModelHasTV(class SaomModel scalar M) {
 		pt = M.td[t]
 		if (rows(pt->attrpd) > 0) return(1)
 		if (cols(pt->edgecovpd) > 0) return(1)
-		if (rows(pt->levels) >= 2) if (pt->levels[1] >= 296 & pt->levels[1] <= 304) return(1)		// protocol 61: the primary-setting effects read the start network of the period
+		if (rows(pt->levels) >= 2) if ((pt->levels[1] >= 296 & pt->levels[1] <= 304) | (pt->levels[1] >= 700 & pt->levels[1] < 720)) return(1)		// protocol 61: the primary-setting effects read the start network of the period
 	}
 	return(0)
 }
@@ -10434,6 +10434,312 @@ struct SaomFit scalar SaomEstimateRMMulti(pointer(class SaomGraph scalar) rowvec
 		fit.ratecoef_tratio = nf.tratio[(k+1)..C.ptot]
 		fit.ratecoef_fixed = nf.rmfixed[(k+1)..C.ptot]
 	}
+	return(fit)
+}
+
+/* ===================================================================
+   Generalized method of moments (RSiena's siena07(gmm = TRUE), includeGMoMStatistics()).
+
+   Besides the statistics of the effects of the model, extra statistics (the "gmm" statistics: new / real / persistent reciprocated
+   ties, real and agreement transitive triplets) enter the moment conditions. They have no parameter of their own: the model has p
+   parameters (effects and rates) and q = p + g moment conditions, g >= 1 the number of extra statistics. The statistics are native
+   terms of the plugin (codes 700 .. 704, functions of the START and the END network of a period, no contribution to the objective
+   function, a zero score), added to the model for the duration of the estimation. With the covariance S of the q statistics at the
+   starting values, W = S^-1 and the q x p derivative matrix Gamma (the covariance of every statistic with the scores of the
+   parameters; the columns of the extra statistics are dropped), RSiena's estimator solves B (E[s] - target) = 0 with B the
+   row-normalised Gamma' W; the step of the Robbins-Monro algorithm is (B Gamma)^-1 B times the deviations; the covariance of the
+   estimate is (B Gamma)^-1 B S B' (B Gamma)^-T, with W and Gamma re-estimated in phase 3. (R/phase1.r, phase2.r, phase3.r.)
+   Unconditional estimation (rates are parameters), no Dolby correction (RSiena: dolby && !gmm). The same effect statistics of
+   the objective function enter as moment conditions as in the usual Method of Moments.
+   =================================================================== */
+real scalar SaomGmmCode(string scalar nm) {
+	if (nm == "newrecip") return(700)
+	if (nm == "realrecip") return(701)
+	if (nm == "persistrecip") return(702)
+	if (nm == "realtrans") return(703)
+	if (nm == "agreetrans") return(704)
+	return(0)
+}
+
+void SaomGmmRegOne(class SaomModel scalar M, string scalar nm, real scalar n) {
+	class SaomTermData scalar td
+	td = SaomTermData()
+	td.levels = (SaomGmmCode(nm) \ 0)
+	td.decay = 0
+	td.attr = J(n, 1, 0)
+	M.addterm("nat_gmm_" + nm, 1, &stat_saom_nat(), &change_saom_nat(), td, ("gmm_" + nm))
+}
+
+/* adds the gmm statistics (a rowvector of names) as terms; returns their number */
+real scalar SaomGmmAdd(class SaomModel scalar M, string rowvector nms, real scalar n) {
+	real scalar k
+	for (k=1; k<=cols(nms); k++) {
+		if (SaomGmmCode(nms[k]) == 0) {
+			errprintf("{p 0 2 2}gmm(): %s is not a GMoM statistic; the statistics are newrecip, realrecip, persistrecip, realtrans and agreetrans.{p_end}\n", nms[k])
+			exit(198)
+		}
+		SaomGmmRegOne(M, nms[k], n)
+	}
+	return(cols(nms))
+}
+
+/* back to the first `keep' term instances (every term has one coefficient) */
+void SaomGmmTrim(class SaomModel scalar M, real scalar keep) {
+	real scalar nc
+	nc = sum(M.npar[1..keep])
+	M.nterms = keep
+	M.names = M.names[1..keep]
+	M.statfn = M.statfn[1..keep]
+	M.chgfn = M.chgfn[1..keep]
+	M.td = M.td[1..keep]
+	M.coefnames = M.coefnames[1..nc]
+	M.curved = M.curved[1..keep]
+	M.isfixed = M.isfixed[1..nc]
+	M.fixedvalue = M.fixedvalue[1..nc]
+	M.npar = M.npar[1..keep]
+}
+
+/* W, B, D0 for the statistics `U' (index vector) and the parameters `F': Gamma = D[U, F] */
+void SaomGmmBD(real matrix D, real matrix Sg, real rowvector U, real rowvector F, real matrix B, real matrix D0) {
+	real matrix W, gamma, B0, Su
+	real colvector rn
+	Su = Sg[U, U]
+	W = invsym(Su)
+	if (any(diagonal(W) :== 0)) W = invsym(Su + 0.01 * diag(diagonal(Su)))
+	gamma = D[U, F]
+	B0 = gamma' * W
+	rn = sqrt(rowsum(B0 :* B0))
+	rn = rn :+ (rn :== 0)
+	B = B0 :/ rn
+	D0 = B * gamma
+}
+
+struct SaomNetFit scalar SaomRMCoreGMM(transmorphic C, pointer(function) scalar simfn,
+	real rowvector par0, real scalar p, real scalar pall, real rowvector israte,
+	real scalar K0, real scalar K3, real scalar firstg) {
+
+	struct SaomNetFit scalar fit
+	real matrix Zdev, Zsco, Dhat, Sg, B, D0, Dg, Dg3, msf, sfinvcov, Z1, S1, Z3, S3, Sc3, Dhat3, Zp1, Sp1, Zp3, Sp3, B3, D03, SB, Dinv3
+	real rowvector par, par1, dev, prevdev, prod0, prod1, ac, stdcap, thav, fchange, changestep, thprev, m3, mB
+	real rowvector F, U, israteF, boundedF, gm, vv, parF, thF
+	real scalar ptot, k, nsub, subphase, gain, reduceg, n2min0, maxRatio, thavn, nit, maxacor, minacor, reprun, nF, nU, kp1, diverged, trace
+	real rowvector n2minimum, n2maximum, dv
+
+	ptot = cols(par0)
+	trace = (strtoreal(st_global("NWSAOM_TRACE")) == 1)
+	gm = J(1, ptot, 0)
+	gm[(p+1)..pall] = J(1, pall - p, 1)
+	F = selectindex(!gm)
+	nF = cols(F)
+	israteF = israte[F]
+	boundedF = 1 :- israteF
+
+	// --- phase 1: the Jacobian by the score-function method and the covariance of all q statistics
+	kp1 = (K0 > 0 ? K0 : 100 + 7 * ptot)		// RSiena's n1 for gmm (robmon.r)
+	while (1) {
+		(*simfn)(C, par0, kp1, 1, Zdev, Zsco, Zp1, Sp1)
+		Dhat = SaomJacobianPerPeriod(Zp1, Sp1, cols(Zp1) / ptot, ptot)
+		if (any(diagonal(Dhat)[F] :<= 0) & kp1 < 200) {
+			kp1 = kp1 * 2
+			continue
+		}
+		break
+	}
+	Sg = variance(Zdev)
+	vv = diagonal(Sg)'
+	U = selectindex(vv :> 1e-10)
+	nU = cols(U)
+	if (nU < nF) {
+		errprintf("{p 0 2 2}nwsaom, gmm: only %f of the moment conditions vary in the simulations at the starting values, but %f parameters are estimated; GMoM needs at least as many statistics as parameters. Choose other statistics in gmm().{p_end}\n", nU, nF)
+		exit(498)
+	}
+	if (nU < ptot) printf("{txt}{p 0 2 2}note: %f statistic(s) without variation in the simulations are left out of the moment conditions.{p_end}\n", ptot - nU)
+	SaomGmmBD(Dhat, Sg, U, F, B, D0)
+	Dg = luinv(0.8 * D0 + 0.2 * diag(diagonal(D0))) * B
+	msf = Sg[U, U]
+	if (hasmissing(Dg)) {
+		errprintf("{p 0 2 2}nwsaom, gmm: the derivative matrix of phase 1 cannot be inverted; use other statistics in gmm() or more phase-1 simulations (k0()).{p_end}\n")
+		exit(498)
+	}
+	if (trace) {
+		printf("TRACE gmm phase 1: replicates %f, parameters %f, statistics %f\n", kp1, nF, nU)
+		mean(Zdev)
+	}
+
+	// quasi-Newton step after phase 1
+	par1 = (Dg * mean(Zdev)[U]')' * (0.5 * firstg)
+	if (hasmissing(par1)) par1 = J(1, nF, 0)
+	if (max(abs(par1)) > 1) par1 = par1 / max(abs(par1))
+	for (k=1; k<=nF; k++) if (israteF[k] & par1[k] >= par0[F[k]]) par1[k] = 0.5 * par0[F[k]]
+	parF = par0[F] - par1
+
+	// --- phase 2
+	nsub = 4
+	reduceg = 0.5
+	n2min0 = max((5, 7 + ptot))
+	n2minimum = J(1, nsub, 0)
+	n2maximum = J(1, nsub, 0)
+	n2minimum[1] = trunc(n2min0 * 2.52)
+	n2maximum[1] = n2minimum[1] + 200
+	for (k=2; k<=nsub; k++) {
+		n2minimum[k] = trunc(n2minimum[k-1] * 2.52)
+		n2maximum[k] = n2minimum[k] + 200
+	}
+	stdcap = J(1, nF, 1)
+	for (k=1; k<=nF; k++) {
+		stdcap[k] = 1 / sqrt(max((Dg[k,.] * msf * Dg[k,.]', 0)))
+		if (stdcap[k] > 1) stdcap[k] = 1
+	}
+	sfinvcov = invsym(msf + 0.0001 * I(nU))
+	fit.theta_path = J(nsub, p, 0)
+	par = par0
+	par[F] = parF
+	gain = firstg
+	diverged = 0
+	for (subphase=1; subphase<=nsub; subphase++) {
+		reprun = 0
+		while (1) {
+			reprun = reprun + 1
+			thav = par
+			thavn = 1
+			prod0 = J(1, ptot, 0)
+			prod1 = J(1, ptot, 0)
+			prevdev = J(1, ptot, 0)
+			nit = 0
+			maxacor = 1
+			minacor = 1
+			while (1) {
+				nit = nit + 1
+				(*simfn)(C, par, 1, 1, Z1, S1)
+				dev = Z1[1,.]
+				if (mod(nit,2) == 1) prevdev = dev
+				else {
+					prod0 = prod0 + dev:^2
+					prod1 = prod1 + dev:*prevdev
+				}
+				dv = dev[U]
+				maxRatio = sqrt((dv * sfinvcov * dv') / nU)
+				if (maxRatio > 5 & maxRatio > 0) dv = 5 * dv / maxRatio
+				if (nit == 1) changestep = dv
+				else changestep = changestep + dv
+				fchange = gain * ((changestep * Dg') :* stdcap)
+				thF = (thav[F] / thavn)
+				for (k=1; k<=nF; k++) if (israteF[k] & fchange[k] > thF[k]) fchange[k] = 0.5 * thF[k]
+				thprev = par
+				par[F] = thF - fchange
+				thav = thav + par
+				thavn = thavn + 1
+				if (trace) if (nit <= 3 | mod(nit, 25) == 0) {
+					printf("TRACE gmm sub %f it %f gain %5.3f par =", subphase, nit, gain)
+					par
+				}
+				if (any(boundedF :& (abs(par[F]) :> 50))) {
+					diverged = 1
+					break
+				}
+				if (nit >= 2) {
+					ac = J(1, ptot, -1)
+					for (k=1; k<=ptot; k++) if (prod0[k] > 1e-12) ac[k] = prod1[k] / prod0[k]
+					maxacor = -99
+					for (k=1; k<=nF; k++) if (ac[F[k]] > maxacor) maxacor = ac[F[k]]
+					minacor = 1
+					for (k=1; k<=nF; k++) if (ac[F[k]] > -1 & ac[F[k]] < minacor) minacor = ac[F[k]]
+				}
+				if (nit >= n2maximum[subphase]) break
+				if (nit >= n2minimum[subphase] & maxacor < 1e-10) break
+				if (nit >= 50 & minacor < -0.8 & reprun < 4) break
+			}
+			if (diverged) break
+			if (nit >= n2maximum[subphase] | maxacor < 1e-10 | reprun >= 4) break
+		}
+		if (diverged) break
+		par = thav / thavn
+		par[(p+1)..pall] = J(1, pall - p, 0)
+		fit.theta_path[subphase, .] = par[1..p]
+		gain = gain * reduceg
+	}
+	if (diverged) {
+		SaomCheckThetaBound(select(par[F], boundedF), 50)
+		exit(498)
+	}
+
+	// --- phase 3: new W and Gamma at the estimate, convergence check, sandwich covariance
+	(*simfn)(C, par, K3, 1, Z3, Sc3, Zp3, Sp3)
+	m3 = mean(Z3)
+	S3 = variance(Z3)
+	vv = diagonal(S3)'
+	U = selectindex(vv :> 1e-10)
+	Dhat3 = SaomJacobianPerPeriod(Zp3, Sp3, cols(Zp3) / ptot, ptot)
+	SaomGmmBD(Dhat3, S3, U, F, B3, D03)
+	SaomDerivativeRule(D03)
+	mB = (B3 * m3[U]')'
+	SB = B3 * S3[U, U] * B3'
+	fit.tconv = J(1, nF, 0)
+	for (k=1; k<=nF; k++) if (SB[k,k] > 1e-10) fit.tconv[k] = mB[k] / sqrt(SB[k,k])
+	fit.tratio = fit.tconv
+	fit.tconvMax = sqrt(max((mB * invsym(SB) * mB', 0)))
+	Dinv3 = luinv(D03)
+	fit.Vfull = Dinv3 * SB * Dinv3'
+	SaomCheckCovarianceFinite(fit.Vfull)
+	fit.par = par[F]
+	fit.rmfixed = J(1, nF, 0)
+	fit.T = J(0, 0, 0)
+	return(fit)
+}
+
+/* GMoM estimation of a network-only model of two or more waves (unconditional, directed or any network the plain path handles); `nms' the
+   gmm statistics. M must not yet contain them; it does again after the call. */
+struct SaomFit scalar SaomEstimateRMGMM(pointer(class SaomGraph scalar) rowvector Gwaves,
+	class SaomModel scalar M, real rowvector theta0, string rowvector nms, real scalar K0, real scalar K3,
+	real scalar firstg, real rowvector rates0) {
+
+	struct SaomFit scalar fit
+	struct SaomNetCtx scalar C
+	struct SaomNetFit scalar nf
+	external pointer(class SaomGraph scalar) rowvector __saom_sg
+	real rowvector par0, r0, israte
+	real scalar P, pd, p, pall, g, ver
+
+	P = cols(Gwaves) - 1
+	p = M.nparam()
+	g = SaomGmmAdd(M, nms, (*Gwaves[1]).n)
+	pall = p + g
+	__saom_sg = Gwaves
+	C.cond = 0
+	SaomNetCtxInit(C, Gwaves, M, J(0, 0, 0), J(1, 0, NULL), J(1, 0, 0), J(0, 1, 0), 0, J(0, 0, 0))
+	if (strtoreal(st_global("NWSAOM_TRACE")) == 5) st_matrix("__nwsaom_tr_target", C.target)
+	ver = (C.use_native ? SaomNativePluginVersion() : 0)
+	if (!C.use_batch | ver < 163) {
+		SaomGmmTrim(M, p)
+		errprintf("{p 0 2 2}nwsaom, gmm: the generalized method of moments needs the native plugin of this release (update nwsaom: net install ... replace, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
+		exit(198)
+	}
+	r0 = J(1, P, .)
+	if (cols(rates0) == P) r0 = rates0
+	else if (cols(rates0) == 1) r0 = J(1, P, rates0)
+	for (pd=1; pd<=P; pd++) if (!(r0[pd] < . & r0[pd] > 0)) r0[pd] = SaomRateStart(C.npresentPd[pd], C.targetRate[pd])
+	par0 = (theta0, J(1, g, 0), r0)
+	israte = J(1, C.ptot, 0)
+	israte[(pall+1)..(pall+P)] = J(1, P, 1)
+	C.Mp = &M
+	nf = SaomRMCoreGMM(C, &SaomNetSimManyCB(), par0, p, pall, israte, K0, K3, firstg)
+	if (C.use_batch) SaomBatchCleanup()
+	if (C.use_native) SaomNativeCleanupFrame()
+	SaomGmmTrim(M, p)
+
+	fit.theta = nf.par[1..p]
+	fit.tratio = nf.tratio[1..p]
+	fit.theta_path = nf.theta_path
+	fit.Vfull = nf.Vfull
+	fit.V = nf.Vfull[1..p, 1..p]
+	fit.tconv = nf.tconv
+	fit.tconvMax = nf.tconvMax
+	fit.rmfixed = nf.rmfixed
+	fit.cond = 0
+	fit.rates = nf.par[(p+1)..(p+P)]
+	fit.rate_tratios = nf.tratio[(p+1)..(p+P)]
+	fit.rate_ses = sqrt(diagonal(nf.Vfull)[(p+1)..(p+P)])'
+	fit.rates_actor = fit.rates
 	return(fit)
 }
 

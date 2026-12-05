@@ -151,7 +151,7 @@ program nwsaom, eclass
 	// the command as typed, stored in e(cmdline); nwsaom refit reruns it
 	local __ns_cmdline = trim(`"`0'"')
 	local __ns_cmdline `"nwsaom`=cond(substr(`"`__ns_cmdline'"', 1, 1) == ",", "", " ")'`__ns_cmdline'"'
-	syntax [, NOALLOWonly ML MLOPTIONS(string) WAVE1(string) WAVE2(string) WAVES(string) OUTDEGREE DEGREE DENSITY RECIPROCITY NODEMATCH(string) ///
+	syntax [, GMM(string) NOALLOWonly ML MLOPTIONS(string) WAVE1(string) WAVE2(string) WAVES(string) OUTDEGREE DEGREE DENSITY RECIPROCITY NODEMATCH(string) ///
 		OUTDEGREEENDOW OUTDEGREECREATION RECIPROCITYENDOW RECIPROCITYCREATION TRANSTIESENDOW TRANSTIESCREATION ///
 		NODECOV(string) NODEICOV(string) NODEOCOV(string) ///
 		GWESPFB(string) GWESPBF(string) GWESPBB(string) GWESPRR(string) SQRTCYCLE4 DBLNBRDIST2 NBRDIST2 GWDSPFF(string) GWDSPFB(string) BETWEEN RECIPOP RECIPOPSQRT RECIACT RECIACTSQRT OUTTRUNC(numlist >=1) OUTMORE(numlist >=1) OUTTHRESHOLD(numlist >=1) OUTINV(numlist >=1) OUTSQINV(numlist >=1) INDEGPOPULARITY OUTACTIVITY TRANSTRIP TRANSMEDTRIP CYCLE3 CYCLE4 OUTPOPULARITY INACTIVITY INPOP OUTPOP INACT OUTACTSQRT SIMCOV(string) ///
@@ -176,6 +176,7 @@ program nwsaom, eclass
 
 	// ml: refuse the options it does not cover before the method-of-moments fit it starts from
 	if "`ml'" != "" _nwsaom_precheck ml, opts(`=cond("`present'`joinat'`leaveat'" != "", "present()/joinat()/leaveat() ", "")'`=cond("`missnet'`missbeh'" != "", "missnet()/missbeh() ", "")'`=cond("`structural'" != "", "structural() ", "")'`=cond("`endow'`creation'`outdegreeendow'`outdegreecreation'`reciprocityendow'`reciprocitycreation'`transtiesendow'`transtiescreation'`linearendow'`linearcreation'`quadraticendow'`quadraticcreation'`avaltendow'`avaltcreation'`avsimendow'`avsimcreation'" != "", "endow/creation", "")') other(`=("`symmetric'`symtype'`ratecov'" != "") | (`actormode' != 0) | (strpos(`"`behavior'"', "|") > 0)')
+	if `"`gmm'"' != "" _nwsaom_gmm check, cmd(`"`__ns_cmdline'"')
 
 	// --- endow(effects) creation(effects): RSiena's effect "types" (includeEffects(type = "endow" /
 	// "creation")) as two role lists instead of a pair of options per effect. An effect named in
@@ -3258,6 +3259,7 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', __nwsaom_presentmat, J(1, 0, NULL), __ns_rates0)
 		}
+		else if `"`gmm'"' != "" _nwsaom_gmm run, k0(`k0') k3(`k3') firstg(`firstg')
 		else {
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', J(0, 0, 0), J(1, 0, NULL), __ns_rates0)
@@ -3525,6 +3527,7 @@ program nwsaom, eclass
 	ereturn local estat_cmd "nwsaom_estat"
 	mata: SaomRatesReset()
 	ereturn local title "Stochastic actor-oriented model (Method of Moments)"
+	if `"`gmm'"' != "" ereturn local gmm "$NWSAOM_GMM"
 	ereturn local waves "`__ns_wavelist'"
 	ereturn scalar N = `nodes'
 	ereturn scalar nodes = `nodes'
@@ -3789,7 +3792,7 @@ program nwsaom, eclass
 		matrix rownames `ratetab' = rate se
 
 		di
-		di as text "{p 0 0 2}SAOM (Method of Moments, " as result cond(`__ns_iscond', "conditional", "unconditional") as text "), waves: " as result "`__ns_wavelist'{p_end}"
+		di as text "{p 0 0 2}SAOM (`=cond(`"`gmm'"' != "", "Generalized ", "")'Method of Moments, " as result cond(`__ns_iscond', "conditional", "unconditional") as text "), waves: " as result "`__ns_wavelist'{p_end}"
 		di as text "Actors: " as result `nodes' _col(40) as text "Periods: " as result `=`__ns_nwaves'-1'
 		if `__ns_isgrp' _nwsaom_groups show, groups(`groups') w(`__ns_gW')
 		if `__ns_tm' di as text "Two-mode network: " as result `__ns_tm_na' as text " actors choose among " as result `__ns_tm_ne' as text " events"
