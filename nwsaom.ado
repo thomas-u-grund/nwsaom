@@ -169,9 +169,17 @@ program nwsaom, eclass
 		PRESENT(string) JOINAT(string) LEAVEAT(string) MISSNET(string) MISSBEH(string) STRUCTURAL(string) ///
 		RATECOV(string) RATECOVCOEF(string) BEHRATECOV(string) BEHRATE(string) BEHRATECOEF(string) SYMMETRIC SYMTYPE(string) ///
 		RATE0(numlist >0) THETA0(string) FIX(string) K0(integer 0) K3(integer 1000) ///
-		FIRSTG(real 0.2) SEED(integer -1) CORES(integer 0) UNCONDitional NOCENTER UNCENTERED(string) ///
+		FIRSTG(real 0.2) SEED(integer -1) CORES(integer 0) UNCONDitional SETTINGS NOCENTER UNCENTERED(string) ///
 		ENDOW(string) CREATION(string) ACTORMODE(integer 0) TVCOV(string) DETail GROUPS(string) GWAVES(string) * ]
 	global NWSAOM_NOALLOWONLY "`noallowonly'"
+	global NWSAOM_SETTINGS "`settings'"
+	// RSiena's settings model (createSettings): the helper checks the options and turns wave1()/wave2() into waves()
+	if "`settings'" != "" {
+		_nwsaom_settings check, wave1(`wave1') wave2(`wave2') waves(`waves') ml(`ml') behavior(`behavior') ratecov(`ratecov') behratecov(`behratecov') behrate(`behrate') symmetric(`symmetric') symtype(`symtype') missnet(`missnet') missbeh(`missbeh') present(`present') joinat(`joinat') leaveat(`leaveat') structural(`structural') groups(`groups') endow(`endow') creation(`creation')
+		local waves "`r(waves)'"
+		local wave1 ""
+		local wave2 ""
+	}
 	// display options of the coefficient table (ci, level(), noci, nopvalues, cformat(), ...); any other option is
 	// refused here with Stata's usual message. With ml they also apply to the table of nwsaom_ml.
 	local __ns_tabopts `"`options'"'
@@ -623,7 +631,7 @@ program nwsaom, eclass
 	// from that period's own simulation entirely. Optional - omitting
 	// present() entirely is a true no-op (every actor present the whole
 	// time), matching every pre-existing model.
-	local __ns_haspresent = 0
+	local __ns_hpr = 0
 	// a two-mode network with a co-evolving behavior: the events are ABSENT actors (they never act and stay among the alters; protocol 26), one 0/1 variable per wave
 	forvalues __w = 1/`=cond(`__ns_tm' & "`behavior'" != "", `__ns_nwaves', 0)' {
 		tempvar __tmp`__w'
@@ -637,7 +645,7 @@ program nwsaom, eclass
 			di "{p 0 0 2}{err}option {bf:present()} must supply exactly `__ns_nwaves' variable name(s), one per wave, in the same temporal order.{p_end}"
 			error 198
 		}
-		local __ns_haspresent = 1
+		local __ns_hpr = 1
 	}
 
 	// --- joinat()/leaveat(): composition change with joiners and leavers at
@@ -653,7 +661,7 @@ program nwsaom, eclass
 			if "``__opt''" != "" local __ns_timedopts "`__ns_timedopts' `__opt'"
 		}
 		_nwsaom_precheck timed, joinat(`joinat') leaveat(`leaveat') present(`present') opts(`__ns_timedopts')
-		local __ns_haspresent = 1
+		local __ns_hpr = 1
 		local __ns_hastimed = 1
 	}
 	_nwsaom_precheck miss, nwaves(`__ns_nwaves') coev(`__ns_coev') missnet(`missnet') missbeh(`missbeh')
@@ -777,10 +785,10 @@ program nwsaom, eclass
 		}
 		mata: __saom_srtypes = (`=subinstr("`__ns_srtypes'", " ", ",", .)')
 	}
-	local __ns_hasratecov = ("`ratecov'" != "" | `__ns_nsr' > 0)
+	local __ns_hrc = ("`ratecov'" != "" | `__ns_nsr' > 0)
 	local __ns_nratecov 0
 	local __ns_rclist ""
-	if `__ns_hasratecov' {
+	if `__ns_hrc' {
 		_nwsaom_rates parse, coev(`__ns_coev') ratecov(`ratecov') tvcov(`"`tvcov'"') behavior(`behavior')
 		local ratecov "`r(ratecov)'"
 		local __ns_behstem "`r(behstem)'"
@@ -812,9 +820,9 @@ program nwsaom, eclass
 	// optional-argument machinery, not yet extended to co-evolution/
 	// multi-wave/composition-change/missing-data.
 	local __ns_hasbr = ("`behratecov'" != "" | "`behrate'" != "")
-	_nwsaom_rates check, hasratecov(`__ns_hasratecov') hasbr(`__ns_hasbr') coev(`__ns_coev') multi(`__ns_multi') mb(`__ns_mb') haspresent(`__ns_haspresent') tm(`__ns_tm') hastimed(`__ns_hastimed') hasmiss(`__ns_hasmiss') nsr(`__ns_nsr')
-	if `__ns_hasratecov' {
-		if `__ns_haspresent' & "`symmetric'" != "" & !`__ns_coev' {
+	_nwsaom_rates check, hasratecov(`__ns_hrc') hasbr(`__ns_hasbr') coev(`__ns_coev') multi(`__ns_multi') mb(`__ns_mb') haspresent(`__ns_hpr') tm(`__ns_tm') hastimed(`__ns_hastimed') hasmiss(`__ns_hasmiss') nsr(`__ns_nsr')
+	if `__ns_hrc' {
+		if `__ns_hpr' & "`symmetric'" != "" & !`__ns_coev' {
 			di "{p 0 0 2}{err}{bf:ratecov()} with {bf:present()}/{bf:joinat()}/{bf:leaveat()} is not yet supported for a non-directed relation ({bf:symmetric}): siena07 itself fails on that combination, so there is no reference to check against.{p_end}"
 			error 198
 		}
@@ -951,7 +959,7 @@ program nwsaom, eclass
 	// nwaves `__nwsaom_presentmat' is what SaomEstimateRMMulti()/
 	// SaomEstimateRMCoevMulti() derive per-period presence from
 	// themselves.
-	if `__ns_haspresent' & !`__ns_hastimed' {
+	if `__ns_hpr' & !`__ns_hastimed' {
 		capture mata: mata drop __nwsaom_presentmat __ns_present1
 		mata: __nwsaom_presentmat = J(`nodes', `__ns_nwaves', 1)
 		forvalues __w = 1/`__ns_nwaves' {
@@ -974,13 +982,13 @@ program nwsaom, eclass
 		foreach __o in structural tvdyadcov tvdyadcovrecip tvdyadx dyadx netx ml {
 			if `"``__o''"' != "" local __ns_gbad "`__ns_gbad' `__o'"
 		}
-		_nwsaom_groups build, groups(`groups') nodes(`nodes') nwaves(`__ns_nwaves') multi(`__ns_multi') tm(`__ns_tm') coev(`__ns_coev') haspres(`__ns_haspresent') hasmissnet(`__ns_hasmissnet') gwaves(`gwaves') bad(`__ns_gbad') tvcov(`"`tvcov'"') joinat(`joinat') leaveat(`leaveat')
+		_nwsaom_groups build, groups(`groups') nodes(`nodes') nwaves(`__ns_nwaves') multi(`__ns_multi') tm(`__ns_tm') coev(`__ns_coev') haspres(`__ns_hpr') hasmissnet(`__ns_hasmissnet') gwaves(`gwaves') bad(`__ns_gbad') tvcov(`"`tvcov'"') joinat(`joinat') leaveat(`leaveat')
 		local __ns_gW = `__ns_nwaves'
 		local __ns_nwaves = r(nwaves)
 		local __ns_gpn "`r(pnames)'"
 		if `"`tvcov'"' != "" local tvcov `"`r(tvcov)'"'
-		local __ns_userpres = `__ns_haspresent'
-		local __ns_haspresent = 1
+		local __ns_userpres = `__ns_hpr'
+		local __ns_hpr = 1
 		if `__ns_coev' {
 			local __gbl ""
 			local __gbl2 ""
@@ -1111,7 +1119,7 @@ program nwsaom, eclass
 	// new ties lives entirely OUTSIDE SaomModel, in
 	// SaomNetworkFullChangeGated()/SaomNetworkPatchEndowCreation()
 	// (unw_saom.do), driven by the PARALLEL `__ns_netfntype_list'
-	// built alongside `__ns_efflist' below (0=eval, 1=endow, 2=creation,
+	// built alongside `__ns_el' below (0=eval, 1=endow, 2=creation,
 	// one code per network term in the SAME order they were added to
 	// __nwsaom_last_M - padded with trailing zeros for every later,
 	// always-eval network effect once every option has been processed,
@@ -1123,14 +1131,14 @@ program nwsaom, eclass
 		mata: `__td_odc' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("outdegreeendow", 1, &sn_stat_edges(), &sn_change_edges(), `__td_ode', ("outdegreeendow"))
 		mata: __nwsaom_last_M.addterm("outdegreecreation", 1, &sn_stat_edges(), &sn_change_edges(), `__td_odc', ("outdegreecreation"))
-		local __ns_efflist "outdegreeendow outdegreecreation"
+		local __ns_el "outdegreeendow outdegreecreation"
 		local __ns_netfntype_list "1 2"
 	}
 	else {
 		local __td_od "__nstd_`++__ns_n'"
 		mata: `__td_od' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("outdegree", 1, &sn_stat_edges(), &sn_change_edges(), `__td_od', ("`__ns_dlab'"))
-		local __ns_efflist "`__ns_dlab'"
+		local __ns_el "`__ns_dlab'"
 		local __ns_netfntype_list "0"
 	}
 
@@ -1141,14 +1149,14 @@ program nwsaom, eclass
 		mata: `__td_recc' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("reciprocityendow", 1, &sn_stat_mutual(), &sn_change_mutual(), `__td_rece', ("reciprocityendow"))
 		mata: __nwsaom_last_M.addterm("reciprocitycreation", 1, &sn_stat_mutual(), &sn_change_mutual(), `__td_recc', ("reciprocitycreation"))
-		local __ns_efflist "`__ns_efflist' reciprocityendow reciprocitycreation"
+		local __ns_el "`__ns_el' reciprocityendow reciprocitycreation"
 		local __ns_netfntype_list "`__ns_netfntype_list' 1 2"
 	}
 	else if "`reciprocity'" != "" {
 		local __td_recip "__nstd_`++__ns_n'"
 		mata: `__td_recip' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("reciprocity", 1, &sn_stat_mutual(), &sn_change_mutual(), `__td_recip', ("reciprocity"))
-		local __ns_efflist "`__ns_efflist' reciprocity"
+		local __ns_el "`__ns_el' reciprocity"
 		local __ns_netfntype_list "`__ns_netfntype_list' 0"
 	}
 
@@ -1157,7 +1165,7 @@ program nwsaom, eclass
 	// their mean (missing values imputed by it, i.e. 0); nocenter keeps
 	// the raw values (RSiena's centered = FALSE). sameX and simX do not
 	// depend on centring (simX is centred by its similarity mean).
-	local __ns_center = ("`nocenter'" == "")
+	local __ns_ctr = ("`nocenter'" == "")
 	// uncentered(varlist): RSiena's coCovar(centered = FALSE) for single covariates; the variables listed keep their raw values
 	if "`uncentered'" != "" confirm numeric variable `uncentered'
 	local __ns_cmeans ""
@@ -1243,14 +1251,14 @@ program nwsaom, eclass
 							di "{err}`__eff'() is not available for a two-mode network."
 							error 198
 						}
-						mata: SaomRegCovTV(__nwsaom_last_M, "`__eff'", "`__ns_tvv_`__t''", `nodes', `=`__ns_nwaves'-1', `__ns_center', `__td_tv', ("`__lab'"), __ns_cm, `=cond("`__eff'" == "nodeocov", "__nwsaom_tm_actidx", "__nwsaom_tm_evidx")')
+						mata: SaomRegCovTV(__nwsaom_last_M, "`__eff'", "`__ns_tvv_`__t''", `nodes', `=`__ns_nwaves'-1', `__ns_ctr', `__td_tv', ("`__lab'"), __ns_cm, `=cond("`__eff'" == "nodeocov", "__nwsaom_tm_actidx", "__nwsaom_tm_evidx")')
 					}
-					else mata: SaomRegCovTV(__nwsaom_last_M, "`__eff'", "`__ns_tvv_`__t''", `nodes', `=`__ns_nwaves'-1', `__ns_center', `__td_tv', ("`__lab'"), __ns_cm)
+					else mata: SaomRegCovTV(__nwsaom_last_M, "`__eff'", "`__ns_tvv_`__t''", `nodes', `=`__ns_nwaves'-1', `__ns_ctr', `__td_tv', ("`__lab'"), __ns_cm)
 					if inlist("`__eff'", "nodecov", "nodeicov", "nodeocov") {
 						mata: st_local("__m", strofreal(__ns_cm, "%21.0g"))
 						if !strpos(" `__ns_cmeans' ", " `__t' ") local __ns_cmeans "`__ns_cmeans' `__t' `__m'"
 					}
-					local __ns_efflist "`__ns_efflist' `__efl'"
+					local __ns_el "`__ns_el' `__efl'"
 				}
 				else local __plain "`__plain' `__t'"
 			}
@@ -1266,8 +1274,8 @@ program nwsaom, eclass
 		foreach __v of local nodematch {
 			local __td_nm "__nstd_`++__ns_n'"
 			mata: `__td_nm' = SaomTermData()
-			mata: SaomRegCov(__nwsaom_last_M, "nodematch", "`__v'", `nodes', `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', `__td_nm', ("`__ns_samelab'_`__v'"), __ns_cm)
-			local __ns_efflist "`__ns_efflist' `__ns_samelab'(`__v')"
+			mata: SaomRegCov(__nwsaom_last_M, "nodematch", "`__v'", `nodes', `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', `__td_nm', ("`__ns_samelab'_`__v'"), __ns_cm)
+			local __ns_el "`__ns_el' `__ns_samelab'(`__v')"
 		}
 	}
 
@@ -1281,10 +1289,10 @@ program nwsaom, eclass
 		foreach __v of local nodecov {
 			local __td_nc "__nstd_`++__ns_n'"
 			mata: `__td_nc' = SaomTermData()
-			mata: SaomRegCov(__nwsaom_last_M, "nodecov", "`__v'", `nodes', `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', `__td_nc', ("nodecov_`__v'"), __ns_cm)
+			mata: SaomRegCov(__nwsaom_last_M, "nodecov", "`__v'", `nodes', `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', `__td_nc', ("nodecov_`__v'"), __ns_cm)
 			mata: st_local("__m", strofreal(__ns_cm, "%21.0g"))
 			if !strpos(" `__ns_cmeans' ", " `__v' ") local __ns_cmeans "`__ns_cmeans' `__v' `__m'"
-			local __ns_efflist "`__ns_efflist' nodecov(`__v')"
+			local __ns_el "`__ns_el' nodecov(`__v')"
 		}
 	}
 	if "`nodeicov'" != "" {
@@ -1292,10 +1300,10 @@ program nwsaom, eclass
 		foreach __v of local nodeicov {
 			local __td_nic "__nstd_`++__ns_n'"
 			mata: `__td_nic' = SaomTermData()
-			mata: SaomRegCov(__nwsaom_last_M, "nodeicov", "`__v'", `nodes', `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', `__td_nic', ("`__ns_altlab'_`__v'"), __ns_cm`__ns_idxE')
+			mata: SaomRegCov(__nwsaom_last_M, "nodeicov", "`__v'", `nodes', `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', `__td_nic', ("`__ns_altlab'_`__v'"), __ns_cm`__ns_idxE')
 			mata: st_local("__m", strofreal(__ns_cm, "%21.0g"))
 			if !strpos(" `__ns_cmeans' ", " `__v' ") local __ns_cmeans "`__ns_cmeans' `__v' `__m'"
-			local __ns_efflist "`__ns_efflist' `__ns_altlab'(`__v')"
+			local __ns_el "`__ns_el' `__ns_altlab'(`__v')"
 		}
 	}
 	if "`nodeocov'" != "" {
@@ -1303,10 +1311,10 @@ program nwsaom, eclass
 		foreach __v of local nodeocov {
 			local __td_noc "__nstd_`++__ns_n'"
 			mata: `__td_noc' = SaomTermData()
-			mata: SaomRegCov(__nwsaom_last_M, "nodeocov", "`__v'", `nodes', `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', `__td_noc', ("`__ns_egolab'_`__v'"), __ns_cm`__ns_idxA')
+			mata: SaomRegCov(__nwsaom_last_M, "nodeocov", "`__v'", `nodes', `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', `__td_noc', ("`__ns_egolab'_`__v'"), __ns_cm`__ns_idxA')
 			mata: st_local("__m", strofreal(__ns_cm, "%21.0g"))
 			if !strpos(" `__ns_cmeans' ", " `__v' ") local __ns_cmeans "`__ns_cmeans' `__v' `__m'"
-			local __ns_efflist "`__ns_efflist' `__ns_egolab'(`__v')"
+			local __ns_el "`__ns_el' `__ns_egolab'(`__v')"
 		}
 	}
 
@@ -1342,8 +1350,8 @@ program nwsaom, eclass
 		local __td_s2 "__nstd_`++__ns_n'"
 		mata: `__td_s1' = SaomTermData()
 		mata: `__td_s2' = SaomTermData()
-		mata: SaomRegCovSplit(__nwsaom_last_M, "`__kind'", "`__vv'", `nodes', `=`__ns_center'*(`:list posof "`__vv'" in uncentered'==0)', `__td_s1', `__td_s2', ("`__ef'endow_`__vv'", "`__ef'creation_`__vv'"), __ns_cm)
-		local __ns_efflist "`__ns_efflist' `__ef'endow(`__vv') `__ef'creation(`__vv')"
+		mata: SaomRegCovSplit(__nwsaom_last_M, "`__kind'", "`__vv'", `nodes', `=`__ns_ctr'*(`:list posof "`__vv'" in uncentered'==0)', `__td_s1', `__td_s2', ("`__ef'endow_`__vv'", "`__ef'creation_`__vv'"), __ns_cm)
+		local __ns_el "`__ns_el' `__ef'endow(`__vv') `__ef'creation(`__vv')"
 	}
 
 	// --- absdiffx(varlist) / egoxaltx(varlist): RSiena's absDiffX (|x_j - x_i|) and egoXaltX (x_i * x_j).
@@ -1378,11 +1386,11 @@ program nwsaom, eclass
 					}
 					local __td_tvx "__nstd_`++__ns_n'"
 					mata: `__td_tvx' = SaomTermData()
-					if `__ns_tm' mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_center', __ns_cm, `=cond("`__dk'" == "egosqx", "__nwsaom_tm_actidx", "__nwsaom_tm_evidx")')
-					else mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_center', __ns_cm)
+					if `__ns_tm' mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_ctr', __ns_cm, `=cond("`__dk'" == "egosqx", "__nwsaom_tm_actidx", "__nwsaom_tm_evidx")')
+					else mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_ctr', __ns_cm)
 					mata: `__td_tvx'.decay = `=cond(inlist("`__dk'", "egolthresholdx", "egorthresholdx", "altlthresholdx", "altrthresholdx"), real("`covthreshold'"), 0)'
 					mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_tvx', ("`__dk'_`__v'"))
-					local __ns_efflist "`__ns_efflist' `__dk'(`__v')"
+					local __ns_el "`__ns_el' `__dk'(`__v')"
 					continue
 				}
 				local __td_cv "__nstd_`++__ns_n'"
@@ -1396,11 +1404,11 @@ program nwsaom, eclass
 				}
 				else if `__ns_tm' {
 					local __tmidx = cond("`__dk'" == "egosqx", "__nwsaom_tm_actidx", "__nwsaom_tm_evidx")
-					mata: `__td_cv'.attr = SaomCovPrepIdx(st_data(1::`nodes', "`__v'"), `__tmidx', `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
+					mata: `__td_cv'.attr = SaomCovPrepIdx(st_data(1::`nodes', "`__v'"), `__tmidx', `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
 				}
-				else mata: `__td_cv'.attr = SaomCovPrep(st_data(1::`nodes', "`__v'"), `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
+				else mata: `__td_cv'.attr = SaomCovPrep(st_data(1::`nodes', "`__v'"), `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
 				mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_cv', ("`__dk'_`__v'"))
-				local __ns_efflist "`__ns_efflist' `__dk'(`__v')"
+				local __ns_el "`__ns_el' `__dk'(`__v')"
 			}
 		}
 	}
@@ -1439,10 +1447,10 @@ program nwsaom, eclass
 					}
 					local __td_tvx "__nstd_`++__ns_n'"
 					mata: `__td_tvx' = SaomTermData()
-					mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_center', __ns_cm)
+					mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_ctr', __ns_cm)
 					mata: `__td_tvx'.decay = `=cond(inlist("`__dk'", "egolthresholdx", "egorthresholdx", "altlthresholdx", "altrthresholdx"), real("`covthreshold'"), 0)'
 					mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_tvx', ("`__dk'_`__v'"))
-					local __ns_efflist "`__ns_efflist' `__dk'(`__v')"
+					local __ns_el "`__ns_el' `__dk'(`__v')"
 					continue
 				}
 				if !`__ns_tm' {
@@ -1464,11 +1472,11 @@ program nwsaom, eclass
 				}
 				else if `__ns_tm' {
 					local __tmidx = cond(`: list __dk in __tm_actcov', "__nwsaom_tm_actidx", "__nwsaom_tm_evidx")
-					mata: `__td_cv'.attr = SaomCovPrepIdx(st_data(1::`nodes', "`__v'"), `__tmidx', `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
+					mata: `__td_cv'.attr = SaomCovPrepIdx(st_data(1::`nodes', "`__v'"), `__tmidx', `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
 				}
-				else mata: `__td_cv'.attr = SaomCovPrep(st_data(1::`nodes', "`__v'"), `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
+				else mata: `__td_cv'.attr = SaomCovPrep(st_data(1::`nodes', "`__v'"), `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
 				mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_cv', ("`__dk'_`__v'"))
-				local __ns_efflist "`__ns_efflist' `__dk'(`__v')"
+				local __ns_el "`__ns_el' `__dk'(`__v')"
 			}
 		}
 	}
@@ -1518,7 +1526,7 @@ program nwsaom, eclass
 				mata: `__td_df'.attr[1] = `__ns_tm_na'
 			}
 			mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_df', ("`__dk'"))
-			local __ns_efflist "`__ns_efflist' `__dk'"
+			local __ns_el "`__ns_el' `__dk'"
 		}
 	}
 	// protocol 41: covariate threshold / contrast effects (native only; the observed statistic is evaluated in Mata)
@@ -1554,10 +1562,10 @@ program nwsaom, eclass
 					}
 					local __td_tvx "__nstd_`++__ns_n'"
 					mata: `__td_tvx' = SaomTermData()
-					mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_center', __ns_cm)
+					mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_ctr', __ns_cm)
 					mata: `__td_tvx'.decay = `=cond(inlist("`__dk'", "egolthresholdx", "egorthresholdx", "altlthresholdx", "altrthresholdx"), real("`covthreshold'"), 0)'
 					mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_tvx', ("`__dk'_`__v'"))
-					local __ns_efflist "`__ns_efflist' `__dk'(`__v')"
+					local __ns_el "`__ns_el' `__dk'(`__v')"
 					continue
 				}
 				if !`__ns_tm' {
@@ -1572,19 +1580,19 @@ program nwsaom, eclass
 				mata: `__td_ct'.levels = J(0, 1, 0)
 				if `__ns_tm' {
 					local __tmidx = cond(`: list __dk in __tm_actcov', "__nwsaom_tm_actidx", "__nwsaom_tm_evidx")
-					mata: `__td_ct'.attr = SaomCovPrepIdx(st_data(1::`nodes', "`__v'"), `__tmidx', `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
+					mata: `__td_ct'.attr = SaomCovPrepIdx(st_data(1::`nodes', "`__v'"), `__tmidx', `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
 				}
-				else mata: `__td_ct'.attr = SaomCovPrep(st_data(1::`nodes', "`__v'"), `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
+				else mata: `__td_ct'.attr = SaomCovPrep(st_data(1::`nodes', "`__v'"), `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
 				// RSiena compares the threshold with the CENTRED covariate value
 				mata: `__td_ct'.decay = `covthreshold'
 				mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_ct', ("`__dk'_`__v'"))
-				local __ns_efflist "`__ns_efflist' `__dk'(`__v')"
+				local __ns_el "`__ns_el' `__dk'(`__v')"
 			}
 		}
 	}
 	// the native-only network options (netx ownx dyadx tvdyadcov tvdyadcovrecip tvdyadx) live in _nwsaom_nx.ado (one ado program is capped at ~141 KB)
-	_nwsaom_nx, nodes(`nodes') nwaves(`__ns_nwaves') center(`__ns_center') xparam(`xparam') tm(`__ns_tm') tmna(`=max(0, real("`__ns_tm_na'"))') tmne(`=max(0, real("`__ns_tm_ne'"))') netx(`netx') ownx(`ownx') dyadx(`dyadx') tvdyadcov(`tvdyadcov') tvdyadcovrecip(`tvdyadcovrecip') tvdyadx(`tvdyadx') tvnames(`__ns_tvnames')
-	local __ns_efflist "`__ns_efflist' `r(efflist)'"
+	_nwsaom_nx, nodes(`nodes') nwaves(`__ns_nwaves') center(`__ns_ctr') xparam(`xparam') tm(`__ns_tm') tmna(`=max(0, real("`__ns_tm_na'"))') tmne(`=max(0, real("`__ns_tm_ne'"))') netx(`netx') ownx(`ownx') dyadx(`dyadx') tvdyadcov(`tvdyadcov') tvdyadcovrecip(`tvdyadcovrecip') tvdyadx(`tvdyadx') tvnames(`__ns_tvnames')
+	local __ns_el "`__ns_el' `r(efflist)'"
 	foreach __dk in absdiffx egoxaltx {
 		if "``__dk''" != "" {
 			local __ul ""
@@ -1609,19 +1617,19 @@ program nwsaom, eclass
 					}
 					local __td_tvx "__nstd_`++__ns_n'"
 					mata: `__td_tvx' = SaomTermData()
-					mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_center', __ns_cm)
+					mata: SaomCovTVAttr(`__td_tvx', "`__ns_tvv_`__v''", `nodes', `=`__ns_nwaves'-1', `__ns_ctr', __ns_cm)
 					mata: `__td_tvx'.decay = `=cond(inlist("`__dk'", "egolthresholdx", "egorthresholdx", "altlthresholdx", "altrthresholdx"), real("`covthreshold'"), 0)'
 					mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_tvx', ("`__dk'_`__v'"))
-					local __ns_efflist "`__ns_efflist' `__dk'(`__v')"
+					local __ns_el "`__ns_el' `__dk'(`__v')"
 					continue
 				}
 				local __td_ad "__nstd_`++__ns_n'"
 				mata: `__td_ad' = SaomTermData()
 				mata: __ns_xx = st_data(1::`nodes', "`__v'")
 				mata: `__td_ad'.levels = (any(__ns_xx :>= .) ? (__ns_xx :>= .) : J(0, 1, 0))
-				mata: `__td_ad'.attr = SaomCovPrep(st_data(1::`nodes', "`__v'"), `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
+				mata: `__td_ad'.attr = SaomCovPrep(st_data(1::`nodes', "`__v'"), `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', __ns_cm)
 				mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_ad', ("`__dk'_`__v'"))
-				local __ns_efflist "`__ns_efflist' `__dk'(`__v')"
+				local __ns_el "`__ns_el' `__dk'(`__v')"
 			}
 		}
 	}
@@ -1646,17 +1654,17 @@ program nwsaom, eclass
 						di "{p 0 0 2}{err}{bf:`__dk'()}: for a two-mode network matrix {bf:`__dm'} must be `__ns_tm_na' x `__ns_tm_ne' (one row per actor, one column per event).{p_end}"
 						error 198
 					}
-					mata: `__td_dc'.edgecovmat = SaomDyadPrepTm(st_matrix("`__dm'"), __nwsaom_tm_actidx, __nwsaom_tm_evidx, `nodes', `__ns_center', __ns_cm)
+					mata: `__td_dc'.edgecovmat = SaomDyadPrepTm(st_matrix("`__dm'"), __nwsaom_tm_actidx, __nwsaom_tm_evidx, `nodes', `__ns_ctr', __ns_cm)
 				}
 				else {
 					if `__dcn' != `nodes' | colsof(`__dm') != `nodes' {
 						di "{p 0 0 2}{err}{bf:`__dk'()}: matrix {bf:`__dm'} must be `nodes' x `nodes' (one row/column per actor).{p_end}"
 						error 198
 					}
-					mata: `__td_dc'.edgecovmat = SaomDyadPrep(st_matrix("`__dm'"), `__ns_center', __ns_cm)
+					mata: `__td_dc'.edgecovmat = SaomDyadPrep(st_matrix("`__dm'"), `__ns_ctr', __ns_cm)
 				}
 				mata: __nwsaom_last_M.addterm("`__dk'", 1, &stat_saom_`__dk'(), &change_saom_`__dk'(), `__td_dc', ("`__dk'_`__dm'"))
-				local __ns_efflist "`__ns_efflist' `__dk'(`__dm')"
+				local __ns_el "`__ns_el' `__dk'(`__dm')"
 			}
 		}
 	}
@@ -1669,7 +1677,7 @@ program nwsaom, eclass
 		local __td_ip "__nstd_`++__ns_n'"
 		mata: `__td_ip' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("indegpopularity", 1, &stat_saom_indegpop(), &change_saom_indegpop(), `__td_ip', ("indegpopularity"))
-		local __ns_efflist "`__ns_efflist' indegpopularity"
+		local __ns_el "`__ns_el' indegpopularity"
 	}
 	// RSiena inPop / outPop / inAct / outActSqrt (protocol 22)
 	if "`outpop'" != "" & "`inact'" != "" {
@@ -1682,7 +1690,7 @@ program nwsaom, eclass
 			local __tn = cond("`__e'" == "outpop", "outpoplin", cond("`__e'" == "inact", "inactlin", "`__e'"))
 			mata: `__td_dg' = SaomTermData()
 			mata: __nwsaom_last_M.addterm("`__tn'", 1, &stat_saom_`__tn'(), &change_saom_`__tn'(), `__td_dg', ("`__e'"))
-			local __ns_efflist "`__ns_efflist' `__e'"
+			local __ns_el "`__ns_el' `__e'"
 		}
 	}
 	// RSiena's functions of the outdegree with a parameter c (outTrunc, outMore, outThreshold, outInv, outSqInv; protocol 30):
@@ -1694,7 +1702,7 @@ program nwsaom, eclass
 				mata: `__td_df' = SaomTermData()
 				mata: `__td_df'.decay = `__cv'
 				mata: __nwsaom_last_M.addterm("`__e'", 1, &stat_saom_`__e'(), &change_saom_`__e'(), `__td_df', ("`__e'_`__cv'"))
-				local __ns_efflist "`__ns_efflist' `__e'(`__cv')"
+				local __ns_el "`__ns_el' `__e'(`__cv')"
 			}
 		}
 	}
@@ -1714,7 +1722,7 @@ program nwsaom, eclass
 			mata: `__td_gd' = SaomTermData()
 			mata: `__td_gd'.decay = ``__e''
 			mata: __nwsaom_last_M.addterm("`__e'", 1, &stat_saom_`__e'(), &change_saom_`__e'(), `__td_gd', ("`__e'"))
-			local __ns_efflist "`__ns_efflist' `__e'(``__e'')"
+			local __ns_el "`__ns_el' `__e'(``__e'')"
 		}
 	}
 	// (Stata's syntax rejects an option name with a digit followed by letters, see in3plus: nbrDist2twice is the option dblnbrdist2)
@@ -1730,7 +1738,7 @@ program nwsaom, eclass
 		local __td_c4s "__nstd_`++__ns_n'"
 		mata: `__td_c4s' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("cycle4sqrt", 1, &stat_saom_cycle4sqrt(), &change_saom_cycle4sqrt(), `__td_c4s', ("cycle4sqrt"))
-		local __ns_efflist "`__ns_efflist' cycle4sqrt"
+		local __ns_el "`__ns_el' cycle4sqrt"
 	}
 	foreach __o in nbrdist2 dblnbrdist2 {
 		local __e "`__o'"
@@ -1739,14 +1747,14 @@ program nwsaom, eclass
 			local __td_nd "__nstd_`++__ns_n'"
 			mata: `__td_nd' = SaomTermData()
 			mata: __nwsaom_last_M.addterm("`__e'", 1, &stat_saom_`__e'(), &change_saom_`__e'(), `__td_nd', ("`__e'"))
-			local __ns_efflist "`__ns_efflist' `__e'"
+			local __ns_el "`__ns_el' `__e'"
 		}
 	}
 	if "`between'" != "" {
 		local __td_bt "__nstd_`++__ns_n'"
 		mata: `__td_bt' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("between", 1, &stat_saom_between(), &change_saom_between(), `__td_bt', ("between"))
-		local __ns_efflist "`__ns_efflist' between"
+		local __ns_el "`__ns_el' between"
 	}
 	// RSiena's reciprocated-degree effects (copied exactly, protocol 31)
 	foreach __e in recipop recipopsqrt reciact reciactsqrt {
@@ -1758,14 +1766,14 @@ program nwsaom, eclass
 			local __td_rc "__nstd_`++__ns_n'"
 			mata: `__td_rc' = SaomTermData()
 			mata: __nwsaom_last_M.addterm("`__e'", 1, &stat_saom_`__e'(), &change_saom_`__e'(), `__td_rc', ("`__e'"))
-			local __ns_efflist "`__ns_efflist' `__e'"
+			local __ns_el "`__ns_el' `__e'"
 		}
 	}
 	if "`outactivity'" != "" {
 		local __td_oa "__nstd_`++__ns_n'"
 		mata: `__td_oa' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("outactivity", 1, &stat_saom_outactivity(), &change_saom_outactivity(), `__td_oa', ("outactivity"))
-		local __ns_efflist "`__ns_efflist' outactivity"
+		local __ns_el "`__ns_el' outactivity"
 	}
 
 	// --- isolatenet/outiso (harmonisation unit 34): freshly-derived
@@ -1780,13 +1788,13 @@ program nwsaom, eclass
 		local __td_isn "__nstd_`++__ns_n'"
 		mata: `__td_isn' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("isolatenet", 1, &stat_saom_isolatenet(), &change_saom_isolatenet(), `__td_isn', ("isolatenet"))
-		local __ns_efflist "`__ns_efflist' isolatenet"
+		local __ns_el "`__ns_el' isolatenet"
 	}
 	if "`outiso'" != "" {
 		local __td_oiso "__nstd_`++__ns_n'"
 		mata: `__td_oiso' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("outiso", 1, &stat_saom_outiso(), &change_saom_outiso(), `__td_oiso', ("outiso"))
-		local __ns_efflist "`__ns_efflist' outiso"
+		local __ns_el "`__ns_el' outiso"
 	}
 
 	// --- antiiso/antiiniso/antiiniso2/isolatepop (harmonisation unit 36):
@@ -1802,19 +1810,19 @@ program nwsaom, eclass
 		local __td_aiso "__nstd_`++__ns_n'"
 		mata: `__td_aiso' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("antiiso", 1, &stat_saom_antiiso(), &change_saom_antiiso(), `__td_aiso', ("antiiso"))
-		local __ns_efflist "`__ns_efflist' antiiso"
+		local __ns_el "`__ns_el' antiiso"
 	}
 	if "`antiiniso'" != "" {
 		local __td_ains "__nstd_`++__ns_n'"
 		mata: `__td_ains' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("antiiniso", 1, &stat_saom_antiiniso(), &change_saom_antiiniso(), `__td_ains', ("antiiniso"))
-		local __ns_efflist "`__ns_efflist' antiiniso"
+		local __ns_el "`__ns_el' antiiniso"
 	}
 	if "`antiiniso2'" != "" {
 		local __td_ains2 "__nstd_`++__ns_n'"
 		mata: `__td_ains2' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("antiiniso2", 1, &stat_saom_antiiniso2(), &change_saom_antiiniso2(), `__td_ains2', ("antiiniso2"))
-		local __ns_efflist "`__ns_efflist' antiiniso2"
+		local __ns_el "`__ns_el' antiiniso2"
 	}
 	// in3plus (RSiena's real "in3Plus" - EffectFactory.cpp dispatches it to
 	// the SAME AntiIsolateEffect class as antiInIso/antiInIso2, just with
@@ -1833,13 +1841,13 @@ program nwsaom, eclass
 		local __td_in3p "__nstd_`++__ns_n'"
 		mata: `__td_in3p' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("in3plus", 1, &stat_saom_in3plus(), &change_saom_in3plus(), `__td_in3p', ("in3plus"))
-		local __ns_efflist "`__ns_efflist' in3plus"
+		local __ns_el "`__ns_el' in3plus"
 	}
 	if "`isolatepop'" != "" {
 		local __td_ipop "__nstd_`++__ns_n'"
 		mata: `__td_ipop' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("isolatepop", 1, &stat_saom_isolatepop(), &change_saom_isolatepop(), `__td_ipop', ("isolatepop"))
-		local __ns_efflist "`__ns_efflist' isolatepop"
+		local __ns_el "`__ns_el' isolatepop"
 	}
 
 	// --- transrectrip/outoutass (harmonisation unit 37): a small batch
@@ -1855,19 +1863,19 @@ program nwsaom, eclass
 		local __td_trt "__nstd_`++__ns_n'"
 		mata: `__td_trt' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("transrectrip", 1, &stat_saom_transrectrip(), &change_saom_transrectrip(), `__td_trt', ("transrectrip"))
-		local __ns_efflist "`__ns_efflist' transrectrip"
+		local __ns_el "`__ns_el' transrectrip"
 	}
 	if "`outoutass'" != "" {
 		local __td_ooa "__nstd_`++__ns_n'"
 		mata: `__td_ooa' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("outoutass", 1, &stat_saom_outoutass(), &change_saom_outoutass(), `__td_ooa', ("outoutass"))
-		local __ns_efflist "`__ns_efflist' outoutass"
+		local __ns_el "`__ns_el' outoutass"
 	}
 	if "`ininass'" != "" {
 		local __td_iia "__nstd_`++__ns_n'"
 		mata: `__td_iia' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("ininass", 1, &stat_saom_ininass(), &change_saom_ininass(), `__td_iia', ("ininass"))
-		local __ns_efflist "`__ns_efflist' ininass"
+		local __ns_el "`__ns_el' ininass"
 	}
 
 	// --- outinass/inoutass (harmonisation unit 165): the two remaining
@@ -1882,13 +1890,13 @@ program nwsaom, eclass
 		local __td_oia "__nstd_`++__ns_n'"
 		mata: `__td_oia' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("outinass", 1, &stat_saom_outinass(), &change_saom_outinass(), `__td_oia', ("outinass"))
-		local __ns_efflist "`__ns_efflist' outinass"
+		local __ns_el "`__ns_el' outinass"
 	}
 	if "`inoutass'" != "" {
 		local __td_ioa "__nstd_`++__ns_n'"
 		mata: `__td_ioa' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("inoutass", 1, &stat_saom_inoutass(), &change_saom_inoutass(), `__td_ioa', ("inoutass"))
-		local __ns_efflist "`__ns_efflist' inoutass"
+		local __ns_el "`__ns_el' inoutass"
 	}
 
 	// --- transtrip/cycle3: freshly-derived SAOM-native structural
@@ -1900,7 +1908,7 @@ program nwsaom, eclass
 		local __td_tt "__nstd_`++__ns_n'"
 		mata: `__td_tt' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("transtrip", 1, &stat_saom_transtrip(), &change_saom_transtrip(), `__td_tt', ("transtrip"))
-		local __ns_efflist "`__ns_efflist' transtrip"
+		local __ns_el "`__ns_el' transtrip"
 	}
 	// transMedTrip (RSiena's real, distinct sibling of transTrip - see
 	// unw_saom.do's own header comment on stat_saom_transmedtrip() for
@@ -1910,7 +1918,7 @@ program nwsaom, eclass
 		local __td_tmt "__nstd_`++__ns_n'"
 		mata: `__td_tmt' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("transmedtrip", 1, &stat_saom_transmedtrip(), &change_saom_transmedtrip(), `__td_tmt', ("transmedtrip"))
-		local __ns_efflist "`__ns_efflist' transmedtrip"
+		local __ns_el "`__ns_el' transmedtrip"
 	}
 	// reciact/recipop (RSiena's real "reciAct"/"reciPop") were investigated
 	// and NOT shipped - see unw_saom.do's own header comment (right after
@@ -1924,7 +1932,7 @@ program nwsaom, eclass
 		local __td_c3 "__nstd_`++__ns_n'"
 		mata: `__td_c3' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("cycle3", 1, &stat_saom_cycle3(), &change_saom_cycle3(), `__td_c3', ("cycle3"))
-		local __ns_efflist "`__ns_efflist' cycle3"
+		local __ns_el "`__ns_el' cycle3"
 	}
 	// cycle4 (harmonisation unit 168): RSiena's own four-cycles effect,
 	// deferred by unit 37 pending a directedness verification that unit
@@ -1934,7 +1942,7 @@ program nwsaom, eclass
 		local __td_c4 "__nstd_`++__ns_n'"
 		mata: `__td_c4' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("cycle4", 1, &stat_saom_cycle4(), &change_saom_cycle4(), `__td_c4', ("cycle4"))
-		local __ns_efflist "`__ns_efflist' cycle4"
+		local __ns_el "`__ns_el' cycle4"
 	}
 	if "`cycle4endow'" != "" {
 		local __td_c4e "__nstd_`++__ns_n'"
@@ -1943,7 +1951,7 @@ program nwsaom, eclass
 		mata: __nwsaom_last_M.addterm("cycle4endow", 1, &stat_saom_cycle4(), &change_saom_cycle4(), `__td_c4e', ("cycle4endow"))
 		mata: `__td_c4c' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("cycle4creation", 1, &stat_saom_cycle4(), &change_saom_cycle4(), `__td_c4c', ("cycle4creation"))
-		local __ns_efflist "`__ns_efflist' cycle4endow cycle4creation"
+		local __ns_el "`__ns_el' cycle4endow cycle4creation"
 	}
 
 	// --- gwesp(): harmonisation unit 22 ("GWESP reuse verification" per
@@ -1985,7 +1993,7 @@ program nwsaom, eclass
 		mata: `__td_gw'.decay = `gwesp'
 		mata: `__td_gw'.sptype = "OTP"
 		mata: __nwsaom_last_M.addterm("gwesp", 1, &sn_stat_gwesp(), &change_saom_gwesp(), `__td_gw', ("gwesp_`gwesp'"))
-		local __ns_efflist "`__ns_efflist' gwesp(`gwesp')"
+		local __ns_el "`__ns_el' gwesp(`gwesp')"
 	}
 	if "`gwespendow'" != "" {
 		confirm number `gwesp'
@@ -1999,7 +2007,7 @@ program nwsaom, eclass
 		mata: `__td_gwc'.decay = `gwesp'
 		mata: `__td_gwc'.sptype = "OTP"
 		mata: __nwsaom_last_M.addterm("gwespcreation", 1, &sn_stat_gwesp(), &change_saom_gwesp(), `__td_gwc', ("gwespcreation_`gwesp'"))
-		local __ns_efflist "`__ns_efflist' gwespendow(`gwesp') gwespcreation(`gwesp')"
+		local __ns_el "`__ns_el' gwespendow(`gwesp') gwespcreation(`gwesp')"
 	}
 
 	// --- transties: harmonisation unit 23. NO free parameter (unlike
@@ -2023,7 +2031,7 @@ program nwsaom, eclass
 		local __td_tt2 "__nstd_`++__ns_n'"
 		mata: `__td_tt2' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("transties", 1, &sn_stat_transitiveties(), &change_saom_transties(), `__td_tt2', ("transties"))
-		local __ns_efflist "`__ns_efflist' transties"
+		local __ns_el "`__ns_el' transties"
 	}
 	// transTies split into its endowment / creation roles (RSiena: transTies endow / creation).
 	// The role of every term is read off its name by SaomFntypeFromNames().
@@ -2034,7 +2042,7 @@ program nwsaom, eclass
 		mata: __nwsaom_last_M.addterm("transtiesendow", 1, &sn_stat_transitiveties(), &change_saom_transties(), `__td_tte', ("transtiesendow"))
 		mata: `__td_ttc' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("transtiescreation", 1, &sn_stat_transitiveties(), &change_saom_transties(), `__td_ttc', ("transtiescreation"))
-		local __ns_efflist "`__ns_efflist' transtiesendow transtiescreation"
+		local __ns_el "`__ns_el' transtiesendow transtiescreation"
 	}
 
 	// degree effects split into their endowment / creation roles (RSiena: inPop, outPop, inAct, outActSqrt and the
@@ -2064,7 +2072,7 @@ program nwsaom, eclass
 			mata: __nwsaom_last_M.addterm("`__tn'endow", 1, &stat_saom_`__sf'(), &change_saom_`__sf'(), `__td_dge', ("`__e'endow"))
 			mata: `__td_dgc' = SaomTermData()
 			mata: __nwsaom_last_M.addterm("`__tn'creation", 1, &stat_saom_`__sf'(), &change_saom_`__sf'(), `__td_dgc', ("`__e'creation"))
-			local __ns_efflist "`__ns_efflist' `__e'endow `__e'creation"
+			local __ns_el "`__ns_el' `__e'endow `__e'creation"
 		}
 	}
 
@@ -2092,7 +2100,7 @@ program nwsaom, eclass
 		mata: `__td_bal' = SaomTermData()
 		mata: `__td_bal'.decay = `__ns_balmean'
 		mata: __nwsaom_last_M.addterm("balance", 1, &stat_saom_balance(), &change_saom_balance(), `__td_bal', ("balance"))
-		local __ns_efflist "`__ns_efflist' balance"
+		local __ns_el "`__ns_el' balance"
 	}
 	// the triad-type effects with a simple tie statistic: one generic registration
 	foreach __e in transtrip cycle3 transmedtrip transrectrip {
@@ -2103,7 +2111,7 @@ program nwsaom, eclass
 			mata: __nwsaom_last_M.addterm("`__e'endow", 1, &stat_saom_`__e'(), &change_saom_`__e'(), `__td_x1', ("`__e'endow"))
 			mata: `__td_x2' = SaomTermData()
 			mata: __nwsaom_last_M.addterm("`__e'creation", 1, &stat_saom_`__e'(), &change_saom_`__e'(), `__td_x2', ("`__e'creation"))
-			local __ns_efflist "`__ns_efflist' `__e'endow `__e'creation"
+			local __ns_el "`__ns_el' `__e'endow `__e'creation"
 		}
 	}
 	if "`balanceendow'" != "" {
@@ -2115,7 +2123,7 @@ program nwsaom, eclass
 		mata: `__td_balc' = SaomTermData()
 		mata: `__td_balc'.decay = `__ns_balmean'
 		mata: __nwsaom_last_M.addterm("balancecreation", 1, &stat_saom_balance(), &change_saom_balance(), `__td_balc', ("balancecreation"))
-		local __ns_efflist "`__ns_efflist' balanceendow balancecreation"
+		local __ns_el "`__ns_el' balanceendow balancecreation"
 	}
 
 	// --- outpopularity/inactivity/simcov: harmonisation unit 9, each
@@ -2126,13 +2134,13 @@ program nwsaom, eclass
 		local __td_op "__nstd_`++__ns_n'"
 		mata: `__td_op' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("outpopularity", 1, &stat_saom_outpop(), &change_saom_outpop(), `__td_op', ("outpopularity"))
-		local __ns_efflist "`__ns_efflist' outpopularity"
+		local __ns_el "`__ns_el' outpopularity"
 	}
 	if "`inactivity'" != "" {
 		local __td_ia "__nstd_`++__ns_n'"
 		mata: `__td_ia' = SaomTermData()
 		mata: __nwsaom_last_M.addterm("inactivity", 1, &stat_saom_inact(), &change_saom_inact(), `__td_ia', ("inactivity"))
-		local __ns_efflist "`__ns_efflist' inactivity"
+		local __ns_el "`__ns_el' inactivity"
 	}
 	if "`simcov'" != "" {
 		unab simcov : `simcov'
@@ -2141,8 +2149,8 @@ program nwsaom, eclass
 			mata: `__td_sc' = SaomTermData()
 			// simX: missing values imputed by the mean (RSiena); centring
 			// does not change a similarity
-			mata: SaomRegCov(__nwsaom_last_M, "simcov", "`__v'", `nodes', `=`__ns_center'*(`:list posof "`__v'" in uncentered'==0)', `__td_sc', ("`__ns_simlab'_`__v'"), __ns_cm)
-			local __ns_efflist "`__ns_efflist' `__ns_simlab'(`__v')"
+			mata: SaomRegCov(__nwsaom_last_M, "simcov", "`__v'", `nodes', `=`__ns_ctr'*(`:list posof "`__v'" in uncentered'==0)', `__td_sc', ("`__ns_simlab'_`__v'"), __ns_cm)
+			local __ns_el "`__ns_el' `__ns_simlab'(`__v')"
 		}
 	}
 
@@ -2266,11 +2274,11 @@ program nwsaom, eclass
 			mata: SaomBuildInteractTd(__nwsaom_last_M, `nodes', "`__ns_ixa'", "`__ns_ixb'", "`__ns_ixc'", `__td_ix`__ns_ixn'')
 			if "`__ns_ixc'" == "" {
 				local __ns_ixname "interact_`__ns_ixa'_`__ns_ixb'"
-				local __ns_efflist "`__ns_efflist' interact(`__ns_ixa'#`__ns_ixb')"
+				local __ns_el "`__ns_el' interact(`__ns_ixa'#`__ns_ixb')"
 			}
 			else {
 				local __ns_ixname "interact_`__ns_ixa'_`__ns_ixb'_`__ns_ixc'"
-				local __ns_efflist "`__ns_efflist' interact(`__ns_ixa'#`__ns_ixb'#`__ns_ixc')"
+				local __ns_el "`__ns_el' interact(`__ns_ixa'#`__ns_ixb'#`__ns_ixc')"
 			}
 			// Stata's own matrix-colname/name length cap is 32 characters -
 			// long component names (e.g. transmedtrip/transrectrip, 12
@@ -2490,10 +2498,10 @@ program nwsaom, eclass
 				local beheff "`beheff' br`=`__fi'-1+`__bpar''_`__slot'"
 			}
 			foreach __v of local __bwmats {
-				mata: SaomBehDyAdd("`__v'", "`__v'", `__ns_center')
+				mata: SaomBehDyAdd("`__v'", "`__v'", `__ns_ctr')
 			}
 			foreach __v of local __bwtv {
-				mata: SaomBehDyAddTV("`__v'", "`__v'", `=`__ns_nwaves'-1', `__ns_center')
+				mata: SaomBehDyAddTV("`__v'", "`__v'", `=`__ns_nwaves'-1', `__ns_ctr')
 			}
 		}
 		// behshape(effect[:#] ...): RSiena's behavior shape effects (protocol 51): quad_cc quad_nc constant threshold:# simallnear:# simallfar:# avgroup[:#] totgroup[:#]
@@ -2614,7 +2622,7 @@ program nwsaom, eclass
 			}
 			local __ns_effbeh "`__ns_effbeh' `__ns_newadded'"
 		}
-		local __ns_efflist "`__ns_efflist' [behavior: `__ns_effbeh']"
+		local __ns_el "`__ns_el' [behavior: `__ns_effbeh']"
 
 		// --- behavior data: one Stata variable per wave, read from
 		// whatever dataset is current at call time (same convention
@@ -2772,7 +2780,7 @@ program nwsaom, eclass
 			mata: `__td_bs'.decay = __nwsaom_beh_maxval - __nwsaom_beh_minval
 			mata: `__td_bs'.center = __nwsaom_last_Mbeh.simMean
 			mata: __nwsaom_last_M.addterm("behsim", 1, &stat_saom_behsim(), &change_saom_behsim(), `__td_bs', ("behsim"))
-			local __ns_efflist : subinstr local __ns_efflist " [behavior:" " behsim [behavior:"
+			local __ns_el : subinstr local __ns_el " [behavior:" " behsim [behavior:"
 			mata: st_local("__ns_p", strofreal(__nwsaom_last_M.nparam()))
 		}
 
@@ -2791,7 +2799,7 @@ program nwsaom, eclass
 				mata: `__td_be'.attr = __ns_beh_w1
 				mata: `__td_be'.center = SaomBehCentre(SaomMBPooled(__nwsaom_last_Behwaves))
 				mata: __nwsaom_last_M.addterm("`__e'", 1, &stat_saom_`__e'(), &change_saom_`__e'(), `__td_be', ("`__e'"))
-				local __ns_efflist : subinstr local __ns_efflist " [behavior:" " `__e' [behavior:"
+				local __ns_el : subinstr local __ns_el " [behavior:" " `__e' [behavior:"
 				mata: st_local("__ns_p", strofreal(__nwsaom_last_M.nparam()))
 			}
 		}
@@ -2823,7 +2831,7 @@ program nwsaom, eclass
 						mata: SaomRegNatBehTm(__nwsaom_last_M, "`__e'", `__nbtmcode', __ns_beh_w1, SaomBehCentre(SaomMBPooled(__nwsaom_last_Behwaves)), `__nbtmp1', __nwsaom_tm_map)
 					}
 					else mata: SaomRegNatBeh(__nwsaom_last_M, "`__e'", `__nc', __ns_beh_w1, SaomBehCentre(SaomMBPooled(__nwsaom_last_Behwaves)), `__nbp', `__nbs')
-					local __ns_efflist : subinstr local __ns_efflist " [behavior:" " natb_`__e' [behavior:"
+					local __ns_el : subinstr local __ns_el " [behavior:" " natb_`__e' [behavior:"
 					mata: st_local("__ns_p", strofreal(__nwsaom_last_M.nparam()))
 					continue
 				}
@@ -2846,7 +2854,7 @@ program nwsaom, eclass
 				mata: `__td_nbv'.center = SaomBehCentre(SaomMBPooled(__nwsaom_last_Behwaves))
 				mata: `__td_nbv'.decay = `covthreshold'
 				mata: __nwsaom_last_M.addterm("bv_`__e'", 1, &stat_saom_bv_`__e'(), &change_saom_bv_`__e'(), `__td_nbv', ("bv_`__e'"))
-				local __ns_efflist : subinstr local __ns_efflist " [behavior:" " bv_`__e' [behavior:"
+				local __ns_el : subinstr local __ns_el " [behavior:" " bv_`__e' [behavior:"
 				mata: st_local("__ns_p", strofreal(__nwsaom_last_M.nparam()))
 			}
 		}
@@ -2925,11 +2933,11 @@ program nwsaom, eclass
 			mata: __ns_mbsim = (__ns_mbsim, __ns_mbM`__b'.simMean)
 			if "`__ns_mbn`__b''" != "" {
 				mata: st_local("__ns_x", SaomMBNetTerms(__nwsaom_last_M, `__b', "`__ns_mbname`__b''", "`__ns_mbn`__b''", __ns_mbBp`__b', __ns_mbM`__b', __ns_mbover[`__b'], `xparam', `covthreshold'))
-				local __ns_efflist : subinstr local __ns_efflist " [behavior:" " `__ns_x' [behavior:"
+				local __ns_el : subinstr local __ns_el " [behavior:" " `__ns_x' [behavior:"
 			}
 			local __ns_mbptrM "`__ns_mbptrM', &__ns_mbM`__b'"
 			local __ns_mbtotal = `__ns_mbtotal' + `__ns_mbp`__b''
-			local __ns_efflist "`__ns_efflist' [behavior `__ns_mbname`__b'': `__ns_mbeff`__b'']"
+			local __ns_el "`__ns_el' [behavior `__ns_mbname`__b'': `__ns_mbeff`__b'']"
 		}
 		capture mata: mata drop __ns_mbMb
 		mata: __ns_mbMb = (`__ns_mbptrM')
@@ -2969,7 +2977,7 @@ program nwsaom, eclass
 	else {
 		local __ns_nt : word count `theta0'
 		if `__ns_nt' != `__ns_p' {
-			di "{p 0 0 2}{err}theta0() must supply exactly `__ns_p' starting value(s) - one per requested effect, in the order: `__ns_efflist'.{p_end}"
+			di "{p 0 0 2}{err}theta0() must supply exactly `__ns_p' starting value(s) - one per requested effect, in the order: `__ns_el'.{p_end}"
 			error 198
 		}
 		mata: __nwsaom_theta0 = strtoreal(tokens("`theta0'"))
@@ -2986,7 +2994,7 @@ program nwsaom, eclass
 	if "`fix'" != "" {
 		local __ns_fn ""
 		forvalues __i = 1/`__ns_p' {
-			local __ns_fn `__ns_fn' `: word `__i' of `__ns_efflist''
+			local __ns_fn `__ns_fn' `: word `__i' of `__ns_el''
 		}
 		if `__ns_coev' {
 			foreach __t of local __ns_effbeh {
@@ -3085,16 +3093,16 @@ program nwsaom, eclass
 		mata: SaomClearStruct()
 	}
 	// changing covariates and the behavior among the ratecov() variables, the rate effects of the behavior (behratecov(), behrate())
-	_nwsaom_rates prep, nodes(`nodes') nwaves(`__ns_nwaves') center(`__ns_center') tm(`__ns_tm') coev(`__ns_coev') hasratecov(`__ns_hasratecov') hasbr(`__ns_hasbr') nratecov(`__ns_nratecov') ratecov(`ratecov') ratecovcoef(`ratecovcoef') behavior(`behavior') behratecov(`behratecov') behrate(`behrate') behratecoef(`behratecoef') tvnames(`__ns_tvnames') behstem(`__ns_behstem') symmetric(`=("`symmetric'" != "")') symtype(0`__ns_symtypeval')
+	_nwsaom_rates prep, nodes(`nodes') nwaves(`__ns_nwaves') center(`__ns_ctr') tm(`__ns_tm') coev(`__ns_coev') hasratecov(`__ns_hrc') hasbr(`__ns_hasbr') nratecov(`__ns_nratecov') ratecov(`ratecov') ratecovcoef(`ratecovcoef') behavior(`behavior') behratecov(`behratecov') behrate(`behrate') behratecoef(`behratecoef') tvnames(`__ns_tvnames') behstem(`__ns_behstem') symmetric(`=("`symmetric'" != "")') symtype(0`__ns_symtypeval')
 	local __ns_rcvars "`r(rcvars)'"
 	local __ns_brnames "`r(brnames)'"
 	local __ns_rc0 "`r(rc0)'"
 	local __ns_rctn "`r(tn)'"
 	// composition change in the simulations after the fit: the actors active at the start of every period (all paths)
-	mata: SaomLastPresSet(`__ns_haspresent' & (!`__ns_isgrp' | 0`__ns_userpres'), `__ns_hastimed' & !`__ns_isgrp')
+	mata: SaomLastPresSet(`__ns_hpr' & (!`__ns_isgrp' | 0`__ns_userpres'), `__ns_hastimed' & !`__ns_isgrp')
 	mata: __nwsaom_engine = ""
 	mata: __nwsaom_engine_why = ""
-	mata: __nwsaom_parnames = tokens("`__ns_efflist' `__ns_effbeh'")
+	mata: __nwsaom_parnames = tokens("`__ns_el' `__ns_effbeh'")
 	if `__ns_mb' {
 		// several co-evolving behaviors (protocol 19): SaomEstimateRMCoevMB() on SaomRMCore()
 		capture mata: mata drop __ns_fit_mb __ns_mbGw
@@ -3113,13 +3121,13 @@ program nwsaom, eclass
 		capture mata: mata drop __nwsaom_fit_coevmulti
 		local __ns_cn_sym = 0
 		if "`symmetric'" != "" local __ns_cn_sym = `__ns_symtypeval'
-		if `__ns_hasratecov' | `__ns_hasbr' {
-			_nwsaom_rates fit, nodes(`nodes') nwaves(`__ns_nwaves') k0(`k0') k3(`k3') firstg(`firstg') center(`__ns_center') cnsym(`__ns_cn_sym') haspresent(`__ns_haspresent') hasratecov(`__ns_hasratecov') tm(`__ns_tm') rc0(`__ns_rc0') rcvars(`__ns_rcvars')
+		if `__ns_hrc' | `__ns_hasbr' {
+			_nwsaom_rates fit, nodes(`nodes') nwaves(`__ns_nwaves') k0(`k0') k3(`k3') firstg(`firstg') center(`__ns_ctr') cnsym(`__ns_cn_sym') haspresent(`__ns_hpr') hasratecov(`__ns_hrc') tm(`__ns_tm') rc0(`__ns_rc0') rcvars(`__ns_rcvars')
 		}
 		else if `__ns_hasnetgate' | "`symmetric'" != "" {
 			// network endowment/creation + behavior: presentMat, the mask pointers and fntype are all
 			// supplied (real ones when present()/missnet()/missbeh() are active, placeholders otherwise)
-			if !`__ns_haspresent' & !`__ns_hasmiss' {
+			if !`__ns_hpr' & !`__ns_hasmiss' {
 				capture mata: mata drop __nwsaom_presentmat
 				mata: __nwsaom_presentmat = J(`nodes', `__ns_nwaves', 1)
 			}
@@ -3146,7 +3154,7 @@ program nwsaom, eclass
 				__nwsaom_theta0, __nwsaom_theta0beh, `k0', `k3', `firstg', __nwsaom_presentmat, ///
 				__ns_missmaskptr, __ns_missmaskbehptr)
 		}
-		else if `__ns_haspresent' {
+		else if `__ns_hpr' {
 			mata: __nwsaom_fit_coevmulti = SaomEstimateRMCoevMulti(__nwsaom_last_Gwaves, __nwsaom_last_M, ///
 				__nwsaom_last_Behwaves, __nwsaom_beh_minval, __nwsaom_beh_maxval, __nwsaom_last_Mbeh, ///
 				__nwsaom_theta0, __nwsaom_theta0beh, `k0', `k3', `firstg', __nwsaom_presentmat)
@@ -3166,7 +3174,7 @@ program nwsaom, eclass
 		local __ns_cn_sym = 0
 		if "`symmetric'" != "" local __ns_cn_sym = `__ns_symtypeval'
 		if `__ns_hasnetgate' | "`symmetric'" != "" {
-			if `__ns_haspresent' | `__ns_hasmiss' {
+			if `__ns_hpr' | `__ns_hasmiss' {
 				mata: __ns_cn_pres = __ns_present1
 			}
 			else {
@@ -3191,7 +3199,7 @@ program nwsaom, eclass
 				__nwsaom_theta0, __nwsaom_theta0beh, `k0', `k3', `firstg', __ns_present1, ///
 				__ns_missmask1, __ns_missmaskbeh1)
 		}
-		else if `__ns_haspresent' {
+		else if `__ns_hpr' {
 			mata: __nwsaom_fit_coev = SaomEstimateRMCoev(__nwsaom_last_G1, __nwsaom_last_G2, __nwsaom_last_M, ///
 				__ns_beh_startvals, __nwsaom_beh_endvals, __nwsaom_beh_minval, __nwsaom_beh_maxval, __nwsaom_last_Mbeh, ///
 				__nwsaom_theta0, __nwsaom_theta0beh, `k0', `k3', `firstg', __ns_present1)
@@ -3202,14 +3210,20 @@ program nwsaom, eclass
 				__nwsaom_theta0, __nwsaom_theta0beh, `k0', `k3', `firstg')
 		}
 	}
+	else if "`settings'" != "" {
+		// RSiena's settings model: two rates per period (universal and primary setting)
+		mata: __ns_rates0s = J(1, 0, .)
+		if "`rate0'" != "" mata: __ns_rates0s = strtoreal(tokens("`rate0'"))
+		mata: __nwsaom_fit = SaomEstimateRMSettings(__nwsaom_last_Gwaves, __nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', __ns_rates0s)
+	}
 	else if `__ns_multi' {
 		// harmonisation unit 17: theta is POOLED/shared across every
 		// period, rate is period-specific - see SaomEstimateRMMulti()'s
 		// own header comment (unw_saom.do) for the real-RSiena
 		// verification this pooling convention is based on.
-		if `__ns_hasstructural' & `__ns_hasratecov' {
+		if `__ns_hasstructural' & `__ns_hrc' {
 			// the two-mode embedding with covariate / structural rate effects
-			mata: __ns_mw_rcattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_center', `__ns_nsr', __nwsaom_tm_actidx)
+			mata: __ns_mw_rcattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_ctr', `__ns_nsr', __nwsaom_tm_actidx)
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', J(0, 0, 0), J(1, 0, NULL), __ns_rates0, J(1, 0, 0), 0, __ns_mw_rcattr, `ratecovcoef', __ns_structmat)
 		}
@@ -3218,11 +3232,11 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', J(0, 0, 0), J(1, 0, NULL), __ns_rates0, J(1, 0, 0), 0, J(0, 1, 0), J(1, 0, 0), __ns_structmat)
 		}
-		else if "`symmetric'" != "" | `__ns_hasnetgate' | `__ns_hasratecov' {
+		else if "`symmetric'" != "" | `__ns_hasnetgate' | `__ns_hrc' {
 			// symmetric / endowment-creation / ratecov(): reaching the trailing fntype and symtype
 			// arguments needs presentMat, the mask pointers and rates0 as well - real ones
 			// when present()/missnet() are active, no-op placeholders otherwise
-			if `__ns_haspresent' | `__ns_hasmiss' {
+			if `__ns_hpr' | `__ns_hasmiss' {
 				mata: __ns_mw_present = __nwsaom_presentmat
 			}
 			else {
@@ -3246,8 +3260,8 @@ program nwsaom, eclass
 			else {
 				local __ns_mw_sym = 0
 			}
-			if `__ns_hasratecov' {
-				mata: __ns_mw_rcattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_center', `__ns_nsr'`=cond(`__ns_tm', ", __nwsaom_tm_actidx", "")')
+			if `__ns_hrc' {
+				mata: __ns_mw_rcattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_ctr', `__ns_nsr'`=cond(`__ns_tm', ", __nwsaom_tm_actidx", "")')
 				mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 					__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', __ns_mw_present, __ns_mw_missptr, __ns_rates0, __ns_mw_fntype, `__ns_mw_sym', __ns_mw_rcattr, `ratecovcoef')
 			}
@@ -3260,7 +3274,7 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', __nwsaom_presentmat, __ns_missmaskptr, __ns_rates0)
 		}
-		else if `__ns_haspresent' {
+		else if `__ns_hpr' {
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', __nwsaom_presentmat, J(1, 0, NULL), __ns_rates0)
 		}
@@ -3285,7 +3299,7 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRM(__nwsaom_last_G1, __nwsaom_last_G2, ///
 				__nwsaom_last_M, __nwsaom_theta0, `__ns_rate0', `k0', `k3', `firstg', __ns_present1, __ns_missmask1, __ns_symmiss_fntype, __ns_symmiss_ratecovattr, 0, `__ns_symtypeval')
 		}
-		else if "`symmetric'" != "" & `__ns_haspresent' {
+		else if "`symmetric'" != "" & `__ns_hpr' {
 			// symmetric + present() only (composition change WITHOUT
 			// missnet()/missbeh()) - same reuse, no-miss mask built
 			// alongside __ns_present1 above whenever haspresent (see
@@ -3296,7 +3310,7 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRM(__nwsaom_last_G1, __nwsaom_last_G2, ///
 				__nwsaom_last_M, __nwsaom_theta0, `__ns_rate0', `k0', `k3', `firstg', __ns_present1, __ns_sympres_nomiss, __ns_sympres_fntype, __ns_sympres_ratecovattr, 0, `__ns_symtypeval')
 		}
-		else if "`symmetric'" != "" & `__ns_hasratecov' {
+		else if "`symmetric'" != "" & `__ns_hrc' {
 			// symmetric + ratecov() combined (native-first): native/
 			// saom_sim.c's own ministep loop already gates `hasratecov'
 			// (weighted actor/rate selection) and `symtype' (the two-
@@ -3311,7 +3325,7 @@ program nwsaom, eclass
 			mata: __ns_symrc_allpresent = J(`nodes', 1, 1)
 			mata: __ns_symrc_nomiss = J(`nodes', `nodes', 0)
 			mata: __ns_symrc_fntype = J(1, __nwsaom_last_M.nterms, 0)
-			mata: __ns_symrc_ratecovattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_center', `__ns_nsr'`=cond(`__ns_tm', ", __nwsaom_tm_actidx", "")')
+			mata: __ns_symrc_ratecovattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_ctr', `__ns_nsr'`=cond(`__ns_tm', ", __nwsaom_tm_actidx", "")')
 			mata: __nwsaom_fit = SaomEstimateRM(__nwsaom_last_G1, __nwsaom_last_G2, ///
 				__nwsaom_last_M, __nwsaom_theta0, `__ns_rate0', `k0', `k3', `firstg', __ns_symrc_allpresent, __ns_symrc_nomiss, __ns_symrc_fntype, __ns_symrc_ratecovattr, `ratecovcoef', `__ns_symtypeval')
 		}
@@ -3330,16 +3344,16 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRM(__nwsaom_last_G1, __nwsaom_last_G2, ///
 				__nwsaom_last_M, __nwsaom_theta0, `__ns_rate0', `k0', `k3', `firstg', __ns_sym_allpresent, __ns_sym_nomiss, __ns_sym_fntype, __ns_sym_ratecovattr, 0, `__ns_symtypeval')
 		}
-		else if `__ns_hasratecov' & `__ns_hasstructural' {
+		else if `__ns_hrc' & `__ns_hasstructural' {
 			// the two-mode embedding with covariate / structural rate effects
 			mata: __ns_ratecov_fntype = __nwsaom_last_fntype
 			mata: __ns_ratecov_allpresent = J(`nodes', 1, 1)
 			mata: __ns_ratecov_nomiss = J(`nodes', `nodes', 0)
-			mata: __ns_ratecovattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_center', `__ns_nsr', __nwsaom_tm_actidx)
+			mata: __ns_ratecovattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_ctr', `__ns_nsr', __nwsaom_tm_actidx)
 			mata: __nwsaom_fit = SaomEstimateRM(__nwsaom_last_G1, __nwsaom_last_G2, ///
 				__nwsaom_last_M, __nwsaom_theta0, `__ns_rate0', `k0', `k3', `firstg', __ns_ratecov_allpresent, __ns_ratecov_nomiss, __ns_ratecov_fntype, __ns_ratecovattr, `ratecovcoef', 0, __ns_structmat)
 		}
-		else if `__ns_hasratecov' {
+		else if `__ns_hrc' {
 			// Same chained-optional-argument placeholders `hasnetgate'
 			// already established above (all-present, all-eval fntype,
 			// no missing data) - ratecov() v1 scope requires the plain
@@ -3347,7 +3361,7 @@ program nwsaom, eclass
 			mata: __ns_ratecov_fntype = __nwsaom_last_fntype
 			mata: __ns_ratecov_allpresent = J(`nodes', 1, 1)
 			mata: __ns_ratecov_nomiss = J(`nodes', `nodes', 0)
-			mata: __ns_ratecovattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_center', `__ns_nsr'`=cond(`__ns_tm', ", __nwsaom_tm_actidx", "")')
+			mata: __ns_ratecovattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_ctr', `__ns_nsr'`=cond(`__ns_tm', ", __nwsaom_tm_actidx", "")')
 			mata: __nwsaom_fit = SaomEstimateRM(__nwsaom_last_G1, __nwsaom_last_G2, ///
 				__nwsaom_last_M, __nwsaom_theta0, `__ns_rate0', `k0', `k3', `firstg', __ns_ratecov_allpresent, __ns_ratecov_nomiss, __ns_ratecov_fntype, __ns_ratecovattr, `ratecovcoef')
 		}
@@ -3368,7 +3382,7 @@ program nwsaom, eclass
 			// finished registering its own term(s).
 			// the role of every term, read off the registered term names
 			mata: __ns_netfntype = __nwsaom_last_fntype
-			if `__ns_haspresent' | `__ns_hasmiss' {
+			if `__ns_hpr' | `__ns_hasmiss' {
 				mata: __ns_allpresent1 = __ns_present1
 			}
 			else {
@@ -3393,7 +3407,7 @@ program nwsaom, eclass
 			// all-present/all-zero no-op placeholder otherwise, matching
 			// this file's own established pattern for every other
 			// chained-optional case (symmetric/ratecov/hasnetgate above).
-			if `__ns_haspresent' | `__ns_hasmiss' {
+			if `__ns_hpr' | `__ns_hasmiss' {
 				mata: __ns_struct_present = __ns_present1
 			}
 			else {
@@ -3414,7 +3428,7 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRM(__nwsaom_last_G1, __nwsaom_last_G2, ///
 				__nwsaom_last_M, __nwsaom_theta0, `__ns_rate0', `k0', `k3', `firstg', __ns_present1, __ns_missmask1)
 		}
-		else if `__ns_haspresent' {
+		else if `__ns_hpr' {
 			mata: __nwsaom_fit = SaomEstimateRM(__nwsaom_last_G1, __nwsaom_last_G2, ///
 				__nwsaom_last_M, __nwsaom_theta0, `__ns_rate0', `k0', `k3', `firstg', __ns_present1)
 		}
@@ -3493,7 +3507,7 @@ program nwsaom, eclass
 	}
 	else mata: st_local("__ns_rslab", SaomRSienaLabels(__nwsaom_last_M, `__ns_symflag', ""))
 	ereturn local rsiena_labels `"`__ns_rslab'"'
-	if `__ns_hasratecov' {
+	if `__ns_hrc' {
 		foreach __v of local ratecov {
 			if `: list __v in __ns_tvnames' | ("`__v'" == "`__ns_behstem'" & `__ns_coev') continue
 			qui summarize `__v' in 1/`nodes', meanonly
@@ -3514,7 +3528,7 @@ program nwsaom, eclass
 		matrix colnames `__cm' = `__cmn'
 		ereturn matrix covmeans = `__cm'
 	}
-	ereturn scalar centered = `__ns_center'
+	ereturn scalar centered = `__ns_ctr'
 	if `__ns_coev' {
 		mata: st_numscalar("__ns_bmean", SaomBehCentre(SaomMBPooled(__nwsaom_last_Behwaves)))
 		ereturn scalar behmean = scalar(__ns_bmean)
@@ -3559,37 +3573,37 @@ program nwsaom, eclass
 		mata: st_matrix("`ratesbehse'", __ns_fit_mb.ratesBehSE)
 		mata: st_matrix("`tconv'", __ns_fit_mb.tconv)
 		mata: st_local("__ns_tconvmax", strofreal(__ns_fit_mb.tconvMax))
-		local __ns_periodnames ""
+		local __ns_pnm ""
 		local __ns_behrows ""
 		forvalues __p = 1/`=`__ns_nwaves'-1' {
-			local __ns_periodnames "`__ns_periodnames' period`__p'"
+			local __ns_pnm "`__ns_pnm' period`__p'"
 		}
-		if `__ns_isgrp' local __ns_periodnames "`__ns_gpn'"
+		if `__ns_isgrp' local __ns_pnm "`__ns_gpn'"
 		forvalues __b = 1/`__ns_nbehv' {
 			local __ns_behrows "`__ns_behrows' rate_`__ns_mbname`__b''"
 		}
-		matrix colnames `ratesnet' = `__ns_periodnames'
-		matrix colnames `ratetrnet' = `__ns_periodnames'
-		matrix colnames `ratesbeh' = `__ns_periodnames'
-		matrix colnames `ratetrbeh' = `__ns_periodnames'
-		matrix colnames `ratesnetse' = `__ns_periodnames'
-		matrix colnames `ratesbehse' = `__ns_periodnames'
+		matrix colnames `ratesnet' = `__ns_pnm'
+		matrix colnames `ratetrnet' = `__ns_pnm'
+		matrix colnames `ratesbeh' = `__ns_pnm'
+		matrix colnames `ratetrbeh' = `__ns_pnm'
+		matrix colnames `ratesnetse' = `__ns_pnm'
+		matrix colnames `ratesbehse' = `__ns_pnm'
 		matrix rownames `ratesnet' = rate
 		matrix rownames `ratetrnet' = rate_tratio
 		matrix rownames `ratesnetse' = rate_se
 		matrix rownames `ratesbeh' = `__ns_behrows'
 		matrix rownames `ratetrbeh' = `__ns_behrows'
 		matrix rownames `ratesbehse' = `__ns_behrows'
-		local __ns_tconvnames "`__ns_coefnames'"
-		foreach __pn of local __ns_periodnames {
-			local __ns_tconvnames "`__ns_tconvnames' rate_`__pn'"
+		local __ns_tcn "`__ns_coefnames'"
+		foreach __pn of local __ns_pnm {
+			local __ns_tcn "`__ns_tcn' rate_`__pn'"
 		}
 		forvalues __b = 1/`__ns_nbehv' {
-			foreach __pn of local __ns_periodnames {
-				local __ns_tconvnames "`__ns_tconvnames' rate_`__ns_mbname`__b''_`__pn'"
+			foreach __pn of local __ns_pnm {
+				local __ns_tcn "`__ns_tcn' rate_`__ns_mbname`__b''_`__pn'"
 			}
 		}
-		matrix colnames `tconv' = `__ns_tconvnames'
+		matrix colnames `tconv' = `__ns_tcn'
 		matrix rownames `tconv' = tconv
 		// the displayed table: each rate row followed by its standard errors, labelled se as in the other models
 		// (the stored e(rates_beh_se) keeps the behavior names as row names)
@@ -3646,41 +3660,41 @@ program nwsaom, eclass
 		mata: st_matrix("`ratesbehse'", __nwsaom_fit_coevmulti.ratesBehSE)
 		mata: st_matrix("`tconv'", __nwsaom_fit_coevmulti.tconv)
 		mata: st_local("__ns_tconvmax", strofreal(__nwsaom_fit_coevmulti.tconvMax))
-		local __ns_periodnames ""
+		local __ns_pnm ""
 		forvalues __p = 1/`=`__ns_nwaves'-1' {
-			local __ns_periodnames "`__ns_periodnames' period`__p'"
+			local __ns_pnm "`__ns_pnm' period`__p'"
 		}
-		if `__ns_isgrp' local __ns_periodnames "`__ns_gpn'"
-		matrix colnames `ratesnet' = `__ns_periodnames'
-		matrix colnames `ratetrnet' = `__ns_periodnames'
-		matrix colnames `ratesbeh' = `__ns_periodnames'
-		matrix colnames `ratetrbeh' = `__ns_periodnames'
-		matrix colnames `ratesnetse' = `__ns_periodnames'
-		matrix colnames `ratesbehse' = `__ns_periodnames'
+		if `__ns_isgrp' local __ns_pnm "`__ns_gpn'"
+		matrix colnames `ratesnet' = `__ns_pnm'
+		matrix colnames `ratetrnet' = `__ns_pnm'
+		matrix colnames `ratesbeh' = `__ns_pnm'
+		matrix colnames `ratetrbeh' = `__ns_pnm'
+		matrix colnames `ratesnetse' = `__ns_pnm'
+		matrix colnames `ratesbehse' = `__ns_pnm'
 		matrix rownames `ratesnet' = rate
 		matrix rownames `ratetrnet' = rate_tratio
 		matrix rownames `ratesbeh' = rate_beh
 		matrix rownames `ratetrbeh' = rate_beh_tratio
 		matrix rownames `ratesnetse' = rate_se
 		matrix rownames `ratesbehse' = rate_beh_se
-		local __ns_tconvnames "`__ns_coefnames'"
+		local __ns_tcn "`__ns_coefnames'"
 		forvalues __p = 1/`=`__ns_nwaves'-1' {
-			local __ns_tconvnames "`__ns_tconvnames' rate_period`__p'"
+			local __ns_tcn "`__ns_tcn' rate_period`__p'"
 		}
 		forvalues __p = 1/`=`__ns_nwaves'-1' {
-			local __ns_tconvnames "`__ns_tconvnames' rate_beh_period`__p'"
+			local __ns_tcn "`__ns_tcn' rate_beh_period`__p'"
 		}
 		if `__ns_isgrp' {
-			local __ns_tconvnames "`__ns_coefnames'"
+			local __ns_tcn "`__ns_coefnames'"
 			foreach __pn of local __ns_gpn {
-				local __ns_tconvnames "`__ns_tconvnames' rate_`__pn'"
+				local __ns_tcn "`__ns_tcn' rate_`__pn'"
 			}
 			foreach __pn of local __ns_gpn {
-				local __ns_tconvnames "`__ns_tconvnames' rate_beh_`__pn'"
+				local __ns_tcn "`__ns_tcn' rate_beh_`__pn'"
 			}
 		}
-		local __ns_tconvnames "`__ns_tconvnames' `__ns_rctn'"
-		matrix colnames `tconv' = `__ns_tconvnames'
+		local __ns_tcn "`__ns_tcn' `__ns_rctn'"
+		matrix colnames `tconv' = `__ns_tcn'
 		matrix rownames `tconv' = tconv
 		matrix `ratetab' = `ratesnet' \ `ratesnetse' \ `ratesbeh' \ `ratesbehse'
 		matrix rownames `ratetab' = network_rate se behavior_rate se
@@ -3706,7 +3720,7 @@ program nwsaom, eclass
 		ereturn matrix tconv = `tconv'
 		ereturn scalar tconv_max = `__ns_tconvmax'
 		if `__ns_isgrp' _nwsaom_groupspost, groups(`groups') w(`__ns_gW')
-		if `__ns_hasratecov' | `__ns_hasbr' _nwsaom_rates post, hasratecov(`__ns_hasratecov') hasbr(`__ns_hasbr') ratecov(`ratecov') brnames(`__ns_brnames') behratecov(`behratecov') behrate(`behrate')
+		if `__ns_hrc' | `__ns_hasbr' _nwsaom_rates post, hasratecov(`__ns_hrc') hasbr(`__ns_hasbr') ratecov(`ratecov') brnames(`__ns_brnames') behratecov(`behratecov') behrate(`behrate')
 		if "`symmetric'" != "" _nwsaom_sympost, val(`__ns_symtypeval') src(__nwsaom_fit_coevmulti.ratesNetActor)
 	}
 	else if `__ns_coev' {
@@ -3764,34 +3778,39 @@ program nwsaom, eclass
 		mata: st_matrix("`tconv'", __nwsaom_fit.tconv)
 		mata: st_local("__ns_tconvmax", strofreal(__nwsaom_fit.tconvMax))
 		mata: st_local("__ns_iscond", strofreal(__nwsaom_fit.cond))
-		local __ns_periodnames ""
-		local __ns_tconvnames "`__ns_coefnames'"
+		local __ns_pnm ""
+		local __ns_tcn "`__ns_coefnames'"
 		forvalues __p = 1/`=`__ns_nwaves'-1' {
-			local __ns_periodnames "`__ns_periodnames' period`__p'"
-			if !`__ns_iscond' local __ns_tconvnames "`__ns_tconvnames' rate_period`__p'"
+			if "`settings'" != "" {
+				local __ns_pnm "`__ns_pnm' universal`__p' primary`__p'"
+				local __ns_tcn "`__ns_tcn' rate_universal`__p' rate_primary`__p'"
+				continue
+			}
+			local __ns_pnm "`__ns_pnm' period`__p'"
+			if !`__ns_iscond' local __ns_tcn "`__ns_tcn' rate_period`__p'"
 		}
 		if `__ns_isgrp' {
-			local __ns_periodnames "`__ns_gpn'"
-			local __ns_tconvnames "`__ns_coefnames'"
+			local __ns_pnm "`__ns_gpn'"
+			local __ns_tcn "`__ns_coefnames'"
 			foreach __pn of local __ns_gpn {
-				if !`__ns_iscond' local __ns_tconvnames "`__ns_tconvnames' rate_`__pn'"
+				if !`__ns_iscond' local __ns_tcn "`__ns_tcn' rate_`__pn'"
 			}
 		}
-		if `__ns_hasratecov' {
+		if `__ns_hrc' {
 			if `__ns_nratecov' > 1 {
 				foreach __v of local __ns_rclist {
-					local __ns_tconvnames "`__ns_tconvnames' ratecoef_`__v'"
+					local __ns_tcn "`__ns_tcn' ratecoef_`__v'"
 				}
 			}
-			else local __ns_tconvnames "`__ns_tconvnames' ratecoef"
+			else local __ns_tcn "`__ns_tcn' ratecoef"
 		}
-		matrix colnames `rates' = `__ns_periodnames'
-		matrix colnames `ratetr' = `__ns_periodnames'
-		matrix colnames `ratese' = `__ns_periodnames'
+		matrix colnames `rates' = `__ns_pnm'
+		matrix colnames `ratetr' = `__ns_pnm'
+		matrix colnames `ratese' = `__ns_pnm'
 		matrix rownames `rates' = rate
 		matrix rownames `ratetr' = rate_tratio
 		matrix rownames `ratese' = rate_se
-		matrix colnames `tconv' = `__ns_tconvnames'
+		matrix colnames `tconv' = `__ns_tcn'
 		matrix rownames `tconv' = tconv
 		matrix `ratetab' = `rates' \ `ratese'
 		matrix rownames `ratetab' = rate se
@@ -3814,7 +3833,7 @@ program nwsaom, eclass
 		ereturn matrix tconv = `tconv'
 		ereturn scalar tconv_max = `__ns_tconvmax'
 		if `__ns_isgrp' _nwsaom_groupspost, groups(`groups') w(`__ns_gW')
-		if `__ns_hasratecov' {
+		if `__ns_hrc' {
 			// same layout as the two-wave path: e(ratecoef*) for one variable, e(ratecoefs*) always
 			tempname __rcb __rcse __rctr __rcfx
 			mata: st_matrix("`__rcb'", __nwsaom_fit.ratecoef)
@@ -3862,7 +3881,7 @@ program nwsaom, eclass
 				local __ns_rcnames "`__ns_rcnames' ratecoef_`__v'"
 			}
 		}
-		if `__ns_hasratecov' matrix colnames `tconv' = `__ns_coefnames' `__ns_tcrate' `__ns_rcnames'
+		if `__ns_hrc' matrix colnames `tconv' = `__ns_coefnames' `__ns_tcrate' `__ns_rcnames'
 		else matrix colnames `tconv' = `__ns_coefnames' `__ns_tcrate'
 		matrix rownames `tconv' = tconv
 		ereturn scalar rate = `__ns_rate'
@@ -3883,7 +3902,7 @@ program nwsaom, eclass
 			local __ns_mtnum : word `__ns_symtypeval' of 6 4 5 2 3
 			ereturn scalar modeltype = `__ns_mtnum'
 		}
-		if `__ns_hasratecov' {
+		if `__ns_hrc' {
 			// one variable: the scalars e(ratecoef) etc. as before; any
 			// number: 1 x K matrices e(ratecoefs) etc., columns named by
 			// the variables
@@ -3921,7 +3940,7 @@ program nwsaom, eclass
 			if `__ns_iscond' di as text "(pairwise model: RSiena's time scale, mean time / (actors - 1); per-actor" _n " rate e(rate_actor) = " as result %6.3f e(rate_actor) as text ")"
 			else di as text "(pairwise model: rate = RSiena's basic rate, sqrt(per-actor rate /" _n " (actors - 1)); per-actor rate e(rate_actor) = " as result %6.3f e(rate_actor) as text ")"
 		}
-		if `__ns_hasratecov' {
+		if `__ns_hrc' {
 			tempname __rcshow
 			matrix `__rcshow' = e(ratecoefs) \ e(ratecoefs_se) \ e(ratecoefs_fixed)
 			local __k 0
