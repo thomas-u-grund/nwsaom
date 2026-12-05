@@ -43,7 +43,7 @@ They also stop when the estimates in memory are not those of the last {cmd:nwsao
 {title:estat gof}
 
 {p 8 17 2}
-{cmd:estat gof} [{cmd:,} {opt nsim(int)} {opt seed(int)} {opt stats(namelist)} {opt maxdeg(int)} {opt maxdist(int)} {opt twotailed} {opt name(string)} {opt join(off)} {opt sav:ing(filename)} {opt exp:ort(filename [, options])} {it:graph_options}]
+{cmd:estat gof} [{cmd:,} {opt nsim(int)} {opt seed(int)} {opt stats(namelist)} {opt auxiliary(program)} {opt maxdeg(int)} {opt maxdist(int)} {opt twotailed} {opt name(string)} {opt join(off)} {opt sav:ing(filename)} {opt exp:ort(filename [, options])} {it:graph_options}]
 
 {synoptset 20 tabbed}{...}
 {synopthdr}
@@ -53,6 +53,7 @@ They also stop when the estimates in memory are not those of the last {cmd:nwsao
 {synopt:{opt stats(namelist)}}Auxiliary statistics to test, any of {bf:outdegree}, {bf:indegree}, {bf:geodesic}, {bf:triad}, {bf:behavior}; default
 the three network distribution statistics, plus {bf:behavior} automatically whenever the fit in memory used {opt behavior()} ({bf:behavior} itself
 requires a co-evolution fit; {bf:triad} is never added by default, request it explicitly){p_end}
+{synopt:{opt auxiliary(program)}}Your own auxiliary statistic (RSiena's {cmd:sienaGOF(auxiliaryFunction = )}): the name of an {cmd:rclass} program that gets the name of a network and returns the statistic as a row vector in {cmd:r(stat)}. It is called for the observed and for every simulated network of each period, enters the test as {bf:auxiliary} (also listed in {opt stats()}), and is returned as {cmd:r(p_auxiliary)} and {cmd:r(mhd_auxiliary)}{p_end}
 {synopt:{opt maxdeg(int)}}Highest EXACT out-/in-degree category before the ("maxdeg+") overflow bin; default 15{p_end}
 {synopt:{opt maxdist(int)}}Highest EXACT geodesic-distance category before the ("NR", not reached) overflow bin; default 6{p_end}
 {synopt:{opt twotailed}}Report a two-tailed p-value instead of the one-tailed default (RSiena's own {cmd:twoTailed=FALSE} default: reject for a SMALL p only, i.e. the observed network is an outlier
@@ -107,6 +108,10 @@ the rate/eval parameters themselves. {opt join(off)} switches to real RSiena's o
 report entirely for that call rather than adding to it.
 
 {pstd}
+{pstd}
+{bf:Your own statistic.} Example: {cmd:program ntiesaux, rclass} / {cmd:args nm} / {cmd:quietly nwtomata `nm', mat(A)} / {cmd:mata: st_matrix("v", sum(A))} / {cmd:return matrix stat = v} / {cmd:end}, then {cmd:estat gof, auxiliary(ntiesaux)}. Not available after several behaviors or groups.
+{p_end}
+
 {bf:Triad census.} {opt stats(triad)} adds the full 16-category MAN triad census (real RSiena's
 own {cmd:TriadCensus()}), reusing {helpb nwtriads}'s own census machinery on a temporary network
 built from each simulated/observed wave. Unlike the three distribution statistics above, the triad

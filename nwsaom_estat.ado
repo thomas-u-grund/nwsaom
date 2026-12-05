@@ -246,7 +246,7 @@ end
 
 capture program drop nwsaom_estat_gof
 program define nwsaom_estat_gof, rclass
-	syntax [, NSIM(integer 50) SEED(integer -1) STATS(string) MAXDEG(integer 15) ///
+	syntax [, NSIM(integer 50) SEED(integer -1) STATS(string) AUXiliary(string) MAXDEG(integer 15) ///
 		MAXDIST(integer 6) TWOTAILED NAME(string) JOIN(string) GRP(integer 0) SAVing(string) EXPort(string asis) *]
 	capture _nw_gfinish version
 	if _rc | r(api) < 1 {
@@ -310,9 +310,23 @@ program define nwsaom_estat_gof, rclass
 		if `__gof_coev' local stats "outdegree indegree geodesic behavior"
 		else local stats "outdegree indegree geodesic"
 	}
+	// auxiliary(prog): RSiena's sienaGOF(auxiliaryFunction = ) - a user program prog (class rclass) that gets the NAME of a network and returns the
+	// statistic as a row vector in r(stat); it is called for the observed and for every simulated network of each period
+	if `"`auxiliary'"' != "" {
+		capture program list `auxiliary'
+		if _rc {
+			di as err "{p 0 0 2}auxiliary(): program {bf:`auxiliary'} not found.{p_end}"
+			exit 111
+		}
+		if !strpos(" `stats' ", " auxiliary ") local stats "`stats' auxiliary"
+	}
 	foreach __gof_s of local stats {
-		if !inlist("`__gof_s'", "outdegree", "indegree", "geodesic", "behavior", "triad") {
-			di as err "{p 0 0 2}stats() only supports {bf:outdegree}, {bf:indegree}, {bf:geodesic}, {bf:behavior}, {bf:triad} (v1 scope; got `__gof_s').{p_end}"
+		if "`__gof_s'" == "auxiliary" & `"`auxiliary'"' == "" {
+			di as err "{p 0 0 2}stats(auxiliary) needs the option {bf:auxiliary(}{it:program}{bf:)}.{p_end}"
+			exit 198
+		}
+		if !inlist("`__gof_s'", "outdegree", "indegree", "geodesic", "behavior", "triad", "auxiliary") {
+			di as err "{p 0 0 2}stats() only supports {bf:outdegree}, {bf:indegree}, {bf:geodesic}, {bf:behavior}, {bf:triad}, {bf:auxiliary} (v1 scope; got `__gof_s').{p_end}"
 			exit 198
 		}
 		if "`__gof_s'" == "behavior" & !`__gof_coev' {
@@ -429,6 +443,13 @@ program define nwsaom_estat_gof, rclass
 			mata: st_local("__gof_kbehavior", strofreal(__nwsaom_beh_maxval - __nwsaom_beh_minval + 1))
 		}
 		else if "`__gof_s'" == "triad" local __gof_k`__gof_s' = 16
+		else if "`__gof_s'" == "auxiliary" {
+			// the length of the user's statistic: one call on the first observed end network
+			mata: __nwsaom_gof_densemat = SaomStructObsDense(`__gof_gname'2, 1)
+			nwsaom_gof_auxvec __nwsaom_gof_densemat __nwsaom_gof_thisval `auxiliary'
+			mata: st_local("__gof_kauxiliary", strofreal(cols(__nwsaom_gof_thisval)))
+			mata: mata drop __nwsaom_gof_densemat
+		}
 		else local __gof_k`__gof_s' = `maxdeg' + 2
 		mata: __nwsaom_gof_obs_`__gof_s' = J(1, `__gof_k`__gof_s'', 0)
 		// join(off): also need each period's own UN-pooled vector kept
@@ -493,6 +514,11 @@ program define nwsaom_estat_gof, rclass
 				mata: __nwsaom_gof_obs_triad = __nwsaom_gof_obs_triad + __nwsaom_gof_thisval
 				if !`__gof_join' mata: __nwsaom_gof_obsP`__pd'_triad = __nwsaom_gof_thisval
 			}
+			if "`__gof_s'" == "auxiliary" {
+				nwsaom_gof_auxvec __nwsaom_gof_densemat __nwsaom_gof_thisval `auxiliary'
+				mata: __nwsaom_gof_obs_auxiliary = __nwsaom_gof_obs_auxiliary + __nwsaom_gof_thisval
+				if !`__gof_join' mata: __nwsaom_gof_obsP`__pd'_auxiliary = __nwsaom_gof_thisval
+			}
 		}
 		mata: mata drop __nwsaom_gof_densemat
 	}
@@ -533,7 +559,7 @@ program define nwsaom_estat_gof, rclass
 	}
 	// 1.5.2: without the triad census the simulation loop runs in one Mata function (saom_gof_simloop(), the same calls
 	// in the same order, so the same random numbers and results; the triad census needs Stata commands per network)
-	local __gof_fast = !strpos(" `stats' ", " triad ")
+	local __gof_fast = !strpos(" `stats' ", " triad ") & !strpos(" `stats' ", " auxiliary ")
 	if `__gof_fast' {
 		local __gof_rl ""
 		local __gof_rbl ""
@@ -606,6 +632,11 @@ program define nwsaom_estat_gof, rclass
 					nwsaom_gof_triadvec __nwsaom_gof_densemat __nwsaom_gof_thisval
 					mata: __nwsaom_gof_row_triad = __nwsaom_gof_row_triad + __nwsaom_gof_thisval
 					if !`__gof_join' mata: __nwsaom_gof_simP`__pd'_triad[`__s',.] = __nwsaom_gof_thisval
+				}
+				if "`__gof_s'" == "auxiliary" {
+					nwsaom_gof_auxvec __nwsaom_gof_densemat __nwsaom_gof_thisval `auxiliary'
+					mata: __nwsaom_gof_row_auxiliary = __nwsaom_gof_row_auxiliary + __nwsaom_gof_thisval
+					if !`__gof_join' mata: __nwsaom_gof_simP`__pd'_auxiliary[`__s',.] = __nwsaom_gof_thisval
 				}
 			}
 			mata: mata drop __nwsaom_gof_densemat
@@ -868,6 +899,41 @@ end
 // (and nwergm_estat.ado's own identical `__gof_triadcats' ordering) -
 // nwsaom_estat_gofviolin's own triad x-axis labels below MUST stay in
 // this same order.
+// estat gof, auxiliary(): the user's statistic of one dense adjacency matrix. The matrix becomes a temporary network, the user's program gets its name
+// and returns the statistic as a row vector in r(stat).
+capture program drop nwsaom_gof_auxvec
+program define nwsaom_gof_auxvec
+	args matname outname prog
+
+	preserve
+	qui drop _all
+	mata: st_numscalar("__nwsaom_gof_auxn", rows(`matname'))
+	qui set obs `=__nwsaom_gof_auxn'
+	capture nwdrop __nwsaom_gof_auxtmp
+	qui nwset, mat(`matname') directed name(__nwsaom_gof_auxtmp) nooutput
+	capture noisily `prog' __nwsaom_gof_auxtmp
+	local __rc = _rc
+	if `__rc' == 0 {
+		capture confirm matrix r(stat)
+		if _rc {
+			di as err "{p 0 0 2}auxiliary(): the program {bf:`prog'} must return the statistic as a row vector in {bf:r(stat)}.{p_end}"
+			local __rc = 498
+		}
+	}
+	if `__rc' == 0 {
+		tempname __v
+		matrix `__v' = r(stat)
+		if rowsof(`__v') != 1 {
+			di as err "{p 0 0 2}auxiliary(): r(stat) of {bf:`prog'} must be a row vector.{p_end}"
+			local __rc = 498
+		}
+		else mata: `outname' = st_matrix("`__v'")
+	}
+	capture nwdrop __nwsaom_gof_auxtmp
+	restore
+	if `__rc' exit `__rc'
+end
+
 capture program drop nwsaom_gof_triadvec
 program define nwsaom_gof_triadvec
 	args matname outname
@@ -1289,6 +1355,11 @@ program define nwsaom_estat_gofviolin
 		forvalues __c = 1/`ncat' {
 			local __gv_thislab = `behminval' + `__c' - 1
 			local __gv_xlabopt `"`__gv_xlabopt' `__c' "`__gv_thislab'""'
+		}
+	}
+	else if "`statkind'" == "auxiliary" {
+		forvalues __c = 1/`ncat' {
+			local __gv_xlabopt `"`__gv_xlabopt' `__c' "`__c'""'
 		}
 	}
 	else if "`statkind'" == "triad" {
