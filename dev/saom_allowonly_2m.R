@@ -1,0 +1,12 @@
+# RSiena reference for allowOnly in a two-mode network that only gains ties (data dev/saom_twomode_w{1,2}.csv, wave 2 made gain-only). Rscript dev/saom_allowonly_2m.R (RSiena 1.6.14)
+suppressMessages(library(RSiena))
+rd <- function(k) { m <- as.matrix(read.csv(sprintf("dev/saom_twomode_w%d.csv", k))); dimnames(m) <- NULL; m }
+x1 <- rd(1); x2 <- pmax(rd(1), rd(2))
+write.csv(x2, "dev/saom_aotm_w2.csv", row.names=FALSE)
+A <- sienaNodeSet(40, nodeSetName="A"); B <- sienaNodeSet(20, nodeSetName="B")
+dep <- sienaDependent(array(c(x1,x2), dim=c(40,20,2)), type="bipartite", nodeSet=c("A","B"))
+d <- sienaDataCreate(dep, nodeSets=list(A,B)); ef <- getEffects(d); ef <- includeEffects(ef, inPopSqrt, cycle4)
+cat("EFF", ef$effectName[ef$include], "\n")
+res <- sapply(1:5, function(s) { al <- sienaAlgorithmCreate(projname=NULL, seed=600+s, n3=3000, nsub=4)
+  r <- siena07(al, data=d, effects=ef, batch=TRUE, verbose=FALSE); r$theta })
+res <- matrix(res, ncol=5); cat("REF mean theta:", paste(round(rowMeans(res),3), collapse=" "), "\n")

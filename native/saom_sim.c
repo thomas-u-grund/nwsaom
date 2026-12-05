@@ -5618,6 +5618,18 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 						else if (PD->haspresent) { do { alter = presentIdxArr[(long)(rng_unif(&rng) * (double)npresent)]; } while (alter == actor); }
 						else { do { alter = 1 + (long)(rng_unif(&rng) * (double)n); } while (alter == actor); }
 					}
+					if (M->updown) {	/* allowOnly (RSiena calculateModelTypeBProbabilities()): with at most one permitted change of the actor, or an alter whose tie may not change, nothing happens */
+						long jq, cntp = 0;
+						int altp = 0;
+						for (jq = 1; jq <= n; jq++) {
+							int perm;
+							if (jq == actor) continue;
+							perm = has_edge(&g, actor, jq) ? (M->updown != 1) : (M->updown != 2);
+							if (perm) cntp++;
+							if (jq == alter) altp = perm;
+						}
+						if (cntp <= 1 || !altp) skipB = 1;
+					}
 					if (sfl && saom_sf_isfixed(M, actor, alter)) skipB = 1;
 					ij_exists = has_edge(&g, actor, alter);
 					for (k = 0; k < M->nterms; k++) {

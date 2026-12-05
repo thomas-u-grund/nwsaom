@@ -8357,7 +8357,7 @@ void SaomUpDownApply(pointer(class SaomGraph scalar) rowvector Gw, real scalar P
 
 	rmexternal("__nwsaom_updown")
 	if (st_global("NWSAOM_NOALLOWONLY") != "") return
-	if (symtype != 0 | haspresent | SaomStructOn() | SaomGroupsMode()) return
+	if (haspresent | SaomGroupsMode()) return
 	f = SaomUpDownFlags(Gw, P, hasmiss, mm)
 	fb = J(1, P, 0)
 	if (args() >= 7) if (cols(Bw) >= P + 1) fb = SaomUpDownBehFlags(Bw, P, (args() >= 8 ? missBeh : J(0, 0, 0)))
@@ -8377,7 +8377,6 @@ void SaomUpDownApply(pointer(class SaomGraph scalar) rowvector Gw, real scalar P
 /* postestimation single-call simulations: the allowOnly flags of the period for the NEXT plugin simulation */
 void SaomUpDownSend1(| real scalar symtype) {
 	real colvector f
-	if (args() >= 1) if (symtype != 0) return
 	f = SaomUpDownGet(SaomStructPeriodGet())
 	if (all(f :== 0)) return
 	if (SaomNativePluginVersion() < 160) return
@@ -8544,7 +8543,7 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 			C.hasmiss, C.missDyadsPd, J(C.n, C.P, 0), C.haspresent, C.presentPd,
 			J(1, 0, 0), C.symtype, (C.hasratecov ? C.ratecovattr : J(0, 0, 0)), C.compEv)
 		if (SaomStructOn()) SaomStructSend(C.P, C.n)
-		SaomUpDownApply(Gwaves, C.P, C.symtype, C.hasmiss, (C.hasmiss ? missMaskPd : J(1, 0, NULL)), C.haspresent)
+		SaomUpDownApply(Gwaves, C.P, C.symtype, C.hasmiss, (C.hasmiss ? missMaskPd : J(1, 0, NULL)), (C.haspresent & !all(C.presentPd :== 1)))
 	}
 	else if (SaomStructOn()) {
 		errprintf("{p 0 2 2}nwsaom: structural zeros and ones (the codes 10 and 11) need the native plugin of this release (update nwsaom: net install ... replace, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")

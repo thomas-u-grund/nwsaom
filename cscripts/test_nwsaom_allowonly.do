@@ -73,3 +73,30 @@ quietly nwsaom multinet, net1(x1 x2) net2(z1 z2) eff1(outdegree reciprocity) eff
 matrix m2 = e(b)
 assert abs(m2[1, 3] - m[1, 3]) > 0.1 | abs(m2[1, 2] - m[1, 2]) > 0.1
 di "PASS multinet noallowonly gives other numbers"
+
+* 6. non-directed network that only gains ties; RSiena 1.6.14 (dev/saom_allowonly_sym.R, five seeds, conditional estimation, density dropped = 0):
+*    transitive triads -0.284 (modelType 2, forcing) and -0.173 (modelType 6, joint)
+nwclear
+quietly foreach w in 1 2 {
+	import delimited "dev/saom_aosym_w`w'.csv", clear varnames(1)
+	nwset v1-v30, name(u`w') undirected
+}
+nwsaom, wave1(u1) wave2(u2) outdegree transtriads symtype(forcing) fix(outdegree) theta0(0 0) seed(3) k0(20) k3(150)
+assert abs(el(e(b), 1, 2) - (-0.284)) < 0.15
+nwsaom, wave1(u1) wave2(u2) outdegree transtriads symtype(joint) fix(outdegree) theta0(0 0) seed(3) k0(20) k3(150)
+assert abs(el(e(b), 1, 2) - (-0.173)) < 0.15
+di "PASS non-directed network that only gains ties: forcing and joint equal RSiena's within Monte Carlo error"
+
+* 7. two-mode network that only gains ties (40 actors x 20 events); RSiena 1.6.14 (dev/saom_allowonly_2m.R, five seeds): inPopSqrt 0.192, cycle4 0.206
+nwclear
+quietly import delimited "dev/saom_twomode_w1.csv", clear varnames(1)
+mkmat v1-v20, matrix(T1)
+quietly import delimited "dev/saom_aotm_w2.csv", clear varnames(1)
+mkmat v1-v20, matrix(T2)
+clear
+forvalues w = 1/2 {
+	nwset, mat(T`w') bipartite name(tm`w') nooutput
+}
+nwsaom, wave1(tm1) wave2(tm2) outdegree indegpopularity cycle4 fix(outdegree) k0(30) k3(200) seed(3)
+assert abs(el(e(b), 1, 2) - 0.192) < 0.12 & abs(el(e(b), 1, 3) - 0.206) < 0.12
+di "PASS two-mode network that only gains ties: estimates equal RSiena's within Monte Carlo error"
