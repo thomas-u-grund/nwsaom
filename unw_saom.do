@@ -8302,6 +8302,98 @@ void SaomPeriodTimed(struct SaomNetCtx scalar C, class SaomModel scalar M, real 
 
 /* Fills the context: targets, native dispatch. presentPd is n x P (or
    0 x 0), missMaskPd one n x n mask per period (or empty). */
+/* allowOnly (RSiena's sienaDependent(allowOnly = TRUE), the default): in a period in which the observed network only gains ties (uponly) or only loses ties
+   (downonly) the simulations allow only that direction.  flags per period: 0 both, 1 uponly, 2 downonly.  Missing dyads are ignored, as RSiena. */
+real rowvector SaomUpDownFlags(pointer(class SaomGraph scalar) rowvector Gw, real scalar P, real scalar hasmiss, pointer(real matrix) rowvector mm) {
+	real rowvector f
+	real matrix t1, t2
+	real scalar pd, k, ups, downs
+
+	f = J(1, P, 0)
+	for (pd=1; pd<=P; pd++) {
+		ups = 0
+		downs = 0
+		t1 = (*Gw[pd]).all_ties()
+		t2 = (*Gw[pd+1]).all_ties()
+		for (k=1; k<=rows(t1); k++) {
+			if (hasmiss) if ((*mm[pd])[t1[k,1], t1[k,2]] != 0) continue
+			if (!(*Gw[pd+1]).has_edge(t1[k,1], t1[k,2])) downs++
+		}
+		for (k=1; k<=rows(t2); k++) {
+			if (hasmiss) if ((*mm[pd])[t2[k,1], t2[k,2]] != 0) continue
+			if (!(*Gw[pd]).has_edge(t2[k,1], t2[k,2])) ups++
+		}
+		if (ups > 0 & downs == 0) f[pd] = 1
+		else if (downs > 0 & ups == 0) f[pd] = 2
+	}
+	return(f)
+}
+
+/* the same for the first co-evolving behavior: flags per period (1 only increases, 2 only decreases), missing values ignored */
+real rowvector SaomUpDownBehFlags(pointer(real colvector) rowvector Bw, real scalar P, real matrix missBeh) {
+	real rowvector f
+	real colvector d, ok
+	real scalar pd
+
+	f = J(1, P, 0)
+	for (pd=1; pd<=P; pd++) {
+		d = *Bw[pd+1] - *Bw[pd]
+		ok = (*Bw[pd] :< .) :& (*Bw[pd+1] :< .)
+		if (rows(missBeh) == rows(d)) ok = ok :& (missBeh[., pd] :== 0)
+		if (any(ok :& (d :> 0)) & !any(ok :& (d :< 0))) f[pd] = 1
+		else if (any(ok :& (d :< 0)) & !any(ok :& (d :> 0))) f[pd] = 2
+	}
+	return(f)
+}
+
+/* detect the periods with only gains / only losses of a one-mode directed network (and of the first behavior) and tell the plugin (after BATCHSETUP); the flags stay
+   in an external for the postestimation commands */
+void SaomUpDownApply(pointer(class SaomGraph scalar) rowvector Gw, real scalar P, real scalar symtype, real scalar hasmiss,
+	pointer(real matrix) rowvector mm, real scalar haspresent, | pointer(real colvector) rowvector Bw, real matrix missBeh) {
+	real rowvector f, fb
+	pointer(real matrix) scalar pf
+	real scalar pd
+	string scalar txt
+
+	rmexternal("__nwsaom_updown")
+	if (st_global("NWSAOM_NOALLOWONLY") != "") return
+	if (symtype != 0 | haspresent | SaomStructOn() | SaomGroupsMode()) return
+	f = SaomUpDownFlags(Gw, P, hasmiss, mm)
+	fb = J(1, P, 0)
+	if (args() >= 7) if (cols(Bw) >= P + 1) fb = SaomUpDownBehFlags(Bw, P, (args() >= 8 ? missBeh : J(0, 0, 0)))
+	if (all(f :== 0) & all(fb :== 0)) return
+	if (SaomNativePluginVersion() < 160) return
+	stata("plugin call saomnativesim, " + char(34) + "UPDOWN|" + strofreal(P) + " " + invtokens(strofreal(f)) + " " + invtokens(strofreal(fb)) + char(34))
+	pf = crexternal("__nwsaom_updown")
+	*pf = (f \ fb)
+	txt = ""
+	for (pd=1; pd<=P; pd++) if (f[pd] != 0) txt = txt + (txt == "" ? "" : ", ") + strofreal(pd) + (f[pd] == 1 ? " (only gained ties)" : " (only lost ties)")
+	if (txt != "") printf("{txt}{p 0 2 2}Note: the network of period %s changes in one direction only; as in RSiena, the simulations allow only that direction (option {bf:noallowonly} switches this off).{p_end}\n", txt)
+	txt = ""
+	for (pd=1; pd<=P; pd++) if (fb[pd] != 0) txt = txt + (txt == "" ? "" : ", ") + strofreal(pd) + (fb[pd] == 1 ? " (only increases)" : " (only decreases)")
+	if (txt != "") printf("{txt}{p 0 2 2}Note: the behavior of period %s changes in one direction only; as in RSiena, the simulations allow only that direction (option {bf:noallowonly} switches this off).{p_end}\n", txt)
+}
+
+/* postestimation single-call simulations: the allowOnly flags of the period for the NEXT plugin simulation */
+void SaomUpDownSend1(| real scalar symtype) {
+	real colvector f
+	if (args() >= 1) if (symtype != 0) return
+	f = SaomUpDownGet(SaomStructPeriodGet())
+	if (all(f :== 0)) return
+	if (SaomNativePluginVersion() < 160) return
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	stata("plugin call saomnativesim, " + char(34) + "UPDOWN1|" + strofreal(f[1]) + " " + strofreal(f[2]) + char(34))
+}
+
+/* the flags (network, first behavior) of period pd for the postestimation simulations */
+real colvector SaomUpDownGet(real scalar pd) {
+	pointer(real matrix) scalar pf
+	pf = findexternal("__nwsaom_updown")
+	if (pf == NULL) return((0 \ 0))
+	if (pd < 1 | pd > cols(*pf)) return((0 \ 0))
+	return((*pf)[., pd])
+}
+
 void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) rowvector Gwaves,
 	class SaomModel scalar M, real matrix presentPd, pointer(real matrix) rowvector missMaskPd,
 	real rowvector fntype, real matrix ratecovattr, real scalar symtype, real matrix structural) {
@@ -8452,6 +8544,7 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 			C.hasmiss, C.missDyadsPd, J(C.n, C.P, 0), C.haspresent, C.presentPd,
 			J(1, 0, 0), C.symtype, (C.hasratecov ? C.ratecovattr : J(0, 0, 0)), C.compEv)
 		if (SaomStructOn()) SaomStructSend(C.P, C.n)
+		SaomUpDownApply(Gwaves, C.P, C.symtype, C.hasmiss, (C.hasmiss ? missMaskPd : J(1, 0, NULL)), C.haspresent)
 	}
 	else if (SaomStructOn()) {
 		errprintf("{p 0 2 2}nwsaom: structural zeros and ones (the codes 10 and 11) need the native plugin of this release (update nwsaom: net install ... replace, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
@@ -13599,6 +13692,7 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	}
 	SaomStructNeedBatch(C.use_batch)
 	if (SaomStructOn()) SaomStructSend(P, n)
+	if (C.use_batch) SaomUpDownApply(Gwaves, P, C.symtype, C.hasmiss, (C.hasmiss ? C.missMaskNetPd : J(1, 0, NULL)), C.haspresent, Behwaves, C.missBehPd)
 	// the observed statistics of the covariate rate effects, from the start values of the plugin (one implementation of every effect)
 	C.targetRC = J(P, max((nrcT, 1)), 0)
 	if (nrcT > 0) {
@@ -16126,6 +16220,7 @@ real scalar SaomGofSimNet(class SaomGraph scalar G, class SaomModel scalar M,
 		if (hasfn) cfg.fntype = fn
 		if (hasst) cfg.structpairs = SaomMaskToDyadList(st :== 1)
 		SaomStructSend1(G.n)
+		SaomUpDownSend1((args() >= 3 ? symtype : 0))
 		if (rows(rcattr) > 0) r = SaomSimulateIntervalNative(G, M, cfg, theta, rate, 1, 0, J(0, 2, 0), (haspr ? pr : J(0, 1, 0)), symtype, rcattr, rccoef)
 		else r = SaomSimulateIntervalNative(G, M, cfg, theta, rate, 1, 0, J(0, 2, 0), (haspr ? pr : J(0, 1, 0)), symtype)
 		return(1)
@@ -16163,6 +16258,7 @@ real scalar SaomGofSimCoev(class SaomGraph scalar G, class SaomModel scalar M, r
 	if (rows(pr) != G.n) pr = J(0, 1, 0)
 	if (native) {
 		SaomStructSend1(G.n)
+		SaomUpDownSend1((args() >= 4 ? symtype : 0))
 		// a non-directed relation: the model type of the fit (placeholders for the missing-data arguments)
 		st = 0
 		if (args() >= 9) st = symtype

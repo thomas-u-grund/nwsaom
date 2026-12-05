@@ -3,6 +3,11 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **Periods that change in one direction only follow RSiena (`allowOnly`).** When the observed network of a period only gains ties (or only loses ties), or the first behavior only increases (decreases), the simulations of that period now allow only that direction, as RSiena does by default. **Default results change for such data**: before, both directions were simulated and, for example, the density estimate of a creation-only period was meaningless. A note names the periods. The density and the linear shape effect are not identified then (RSiena leaves them out): hold them fixed with `fix()`. New option `noallowonly` restores the earlier numbers. Directed one-mode networks, Method of Moments, also in the `estat` simulations; non-directed, two-mode, multi-network, groups, maximum likelihood and Bayes are unchanged. Needs the native plugin of this release (protocol 160). No existing test of the suite changed its numbers.
+
 ## [1.10.2] - 2026-12-01
 
 Help files only. No command and no result changes.
