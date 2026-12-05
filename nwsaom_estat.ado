@@ -188,13 +188,18 @@ program define nwsaom_estat_run, rclass
 		di as err "{p 0 0 2}estat `subcmd' is not available after nwsaom multiplex; fit the model with {bf:nwsaom multinet}, after which {bf:estat score} and {bf:estat timetest} are available.{p_end}"
 		exit 321
 	}
+	if `"`e(cmd)'"' == "nwsaom_multinet" & "`subcmd'" == "simulate" {
+		nwsaom_estat_simmn `rest'
+		return add
+		exit
+	}
 	if `"`e(cmd)'"' == "nwsaom_multinet" & "`subcmd'" == "gof" {
 		nwsaom_estat_gofmn `rest'
 		return add
 		exit
 	}
 	if `"`e(cmd)'"' == "nwsaom_multinet" & !inlist("`subcmd'", "score", "timetest") {
-		di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom multinet (available: {bf:gof}, {bf:score}, {bf:timetest}).{p_end}"
+		di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom multinet (available: {bf:gof}, {bf:simulate}, {bf:score}, {bf:timetest}).{p_end}"
 		exit 198
 	}
 	if `"`e(cmd)'"' == "nwsaom" {
@@ -985,6 +990,8 @@ capture mata: mata drop saom_gof_geodist()
 capture mata: mata drop saom_gof_simloop()
 capture mata: mata drop saom_gof_mhdtest()
 capture mata: mata drop SaomMNGof()
+capture mata: mata drop SaomMNSimulate()
+capture mata: mata drop SaomMNSimNet()
 mata:
 // OUT-degree distribution (rowsum of the directed adjacency matrix - RSiena's
 // own OutdegreeDistribution()). counts[1..maxdeg+1] = exact out-degree
@@ -1256,6 +1263,37 @@ void saom_gof_mhdtest(real matrix sims, real rowvector obs, real scalar twotaile
 
 	st_numscalar(pname, p)
 	st_numscalar(obsmhdname, obsMHD)
+}
+/* estat simulate after nwsaom multinet (network-only): nsim runs from the observed first wave of every period; ties, mutual dyads and transitive triples of both networks */
+void SaomMNSimulate(real scalar nsim, real scalar sym1, real scalar sym2) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	external pointer(real matrix) colvector __nwsaom_mnsim_F
+	real rowvector par
+	real matrix rt, D, simm, obsm
+	real scalar P, n, p1, p2, k, pd, net, r
+	P = cols(__nwsaom_mn_Gs1) - 1
+	n = (*__nwsaom_mn_Gs1[1]).n
+	p1 = __nwsaom_mn_M1.nparam(); p2 = __nwsaom_mn_M2.nparam()
+	rt = st_matrix("e(rates)")
+	par = (st_matrix("e(b)")[1, 1..(p1+p2)], rt[1, 1..P], rt[2, 1..P])
+	__nwsaom_mnsim_F = SaomMNFinals(nsim, par, p1, P, n, sym1, sym2)
+	simm = J(2 * P, 3, 0); obsm = J(2 * P, 3, 0)
+	for (net=1; net<=2; net++) for (pd=1; pd<=P; pd++) {
+		r = (net - 1) * P + pd
+		D = (net == 1 ? (*__nwsaom_mn_Gs1[pd+1]).to_dense() : (*__nwsaom_mn_Gs2[pd+1]).to_dense())
+		obsm[r,.] = (sum(D), sum(D :* D') / 2, sum((D * D) :* D))
+		for (k=1; k<=nsim; k++) {
+			D = *__nwsaom_mnsim_F[((k-1) * P + pd - 1) * 2 + net]
+			simm[r,.] = simm[r,.] + (sum(D), sum(D :* D') / 2, sum((D * D) :* D)) / nsim
+		}
+	}
+	st_matrix("__nwsaom_mnsim_sim", simm)
+	st_matrix("__nwsaom_mnsim_obs", obsm)
+}
+void SaomMNSimNet(real scalar k, real scalar pd, real scalar net, real scalar P, string scalar mname) {
+	external pointer(real matrix) colvector __nwsaom_mnsim_F
+	st_matrix(mname, *__nwsaom_mnsim_F[((k-1) * P + pd - 1) * 2 + net])
 }
 /* estat gof after nwsaom multinet (network-only): outdegree, indegree and geodesic distributions of both networks, pooled over the periods, Mahalanobis test as sienaGOF */
 void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, real scalar maxdist, real scalar twotailed, real scalar sym1, real scalar sym2) {
@@ -1838,4 +1876,64 @@ program define nwsaom_estat_gofmn, rclass
 			return scalar mhd_net`n'_`s' = scalar(r_mhd_net`n'_`s')
 		}
 	}
+end
+
+/* estat simulate after nwsaom multinet (two one-mode networks, no behavior) */
+program define nwsaom_estat_simmn, rclass
+	syntax [, NSIM(integer 100) SEED(integer -1) GENerate(string) NAme(string) REPlace]
+	if "`generate'" == "" local generate "`name'"
+	if rowsof(e(rates)) != 4 | e(twomode1) == 1 | e(twomode2) == 1 {
+		di as err "{p 0 0 2}estat simulate after nwsaom multinet is available for two one-mode networks without a behavior.{p_end}"
+		exit 198
+	}
+	if `nsim' < 1 {
+		di as err "nsim() must be positive"
+		exit 198
+	}
+	local P = e(nwaves) - 1
+	if "`generate'" != "" & "`replace'" == "" {
+		forvalues net = 1/2 {
+			forvalues pd = 1/`P' {
+				capture _nwsyntax `generate'_`net'_1_p`pd', max(1)
+				if !_rc {
+					di as err "{p 0 0 2}network {bf:`generate'_`net'_1_p`pd'} already exists; use {opt replace}.{p_end}"
+					exit 110
+				}
+			}
+		}
+	}
+	if `seed' >= 0 set seed `seed'
+	mata: SaomMNSimulate(`nsim', `=regexm(`"`e(cmdline)'"', "[, ]sym1")', `=regexm(`"`e(cmdline)'"', "[, ]sym2")')
+	tempname S O
+	matrix `S' = __nwsaom_mnsim_sim
+	matrix `O' = __nwsaom_mnsim_obs
+	matrix colnames `S' = ties mutual transtrip
+	matrix colnames `O' = ties mutual transtrip
+	di
+	di as txt "Simulated (mean of " as res `nsim' as txt " runs) and observed end networks"
+	di as txt "{hline 14}{c TT}{hline 44}"
+	di as txt %13s "Network/period" " {c |}" %9s "Ties" %9s "(obs)" %9s "Mutual" %9s "(obs)"
+	di as txt "{hline 14}{c +}{hline 44}"
+	forvalues net = 1/2 {
+		forvalues pd = 1/`P' {
+			local r = (`net' - 1) * `P' + `pd'
+			di as txt %13s "net`net' period `pd'" " {c |}" as res %9.1f `S'[`r', 1] %9.0f `O'[`r', 1] %9.1f `S'[`r', 2] %9.0f `O'[`r', 2]
+		}
+	}
+	di as txt "{hline 14}{c BT}{hline 44}"
+	if "`generate'" != "" {
+		forvalues k = 1/`nsim' {
+			forvalues net = 1/2 {
+				forvalues pd = 1/`P' {
+					mata: SaomMNSimNet(`k', `pd', `net', `P', "__nwsaom_mnsim_one")
+					if "`replace'" != "" capture nwdrop `generate'_`net'_`k'_p`pd'
+					qui nwset, mat(__nwsaom_mnsim_one) directed name(`generate'_`net'_`k'_p`pd') nooutput
+				}
+			}
+		}
+		di as txt "Saved " as res `nsim' * 2 * `P' as txt " networks named `generate'_{it:net}_{it:run}_p{it:period}."
+	}
+	return matrix sim = `S'
+	return matrix obs = `O'
+	capture matrix drop __nwsaom_mnsim_sim __nwsaom_mnsim_obs __nwsaom_mnsim_one
 end

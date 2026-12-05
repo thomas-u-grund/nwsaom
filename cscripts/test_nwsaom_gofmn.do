@@ -29,3 +29,16 @@ di "PASS estat gof after multinet: every statistic of both networks fits (as sie
 capture estat gof, nsim(10) stats(triad)
 assert _rc == 198
 di "PASS estat gof after multinet: triad is refused"
+
+* estat simulate after multinet: the simulated tie counts are close to the observed end networks, and generate() saves the networks
+estat simulate, nsim(60) seed(2) generate(sm) replace
+matrix S = r(sim)
+matrix O = r(obs)
+forvalues r = 1/2 {
+	assert abs(S[`r', 1] - O[`r', 1]) < 0.35 * O[`r', 1] + 15
+}
+_nwsyntax sm_1_1_p1, max(1)
+_nwsyntax sm_2_60_p1, max(1)
+capture estat simulate, nsim(5) generate(sm)
+assert _rc == 110
+di "PASS estat simulate after multinet"

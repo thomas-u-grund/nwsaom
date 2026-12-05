@@ -33,7 +33,7 @@ The following postestimation command is available after {helpb nwsaom}:
 {pstd}
 All of them stop with an error after a fit with time-varying covariates ({opt tvcov()}), or with a behavior together with
 {opt ratecov()}, {opt behratecov()} or {opt behrate()}. After a fit with several behaviors in {opt behavior()} all but {cmd:estat mems}
-are available (not together with {opt groups()}); they need the native plugin. After {cmd:nwsaom multinet} {cmd:estat score}, {cmd:estat timetest} and (two one-mode networks without a behavior) {cmd:estat gof} are available, the last with {opt stats()} {bf:outdegree}, {bf:indegree} and {bf:geodesic} of both networks; after a fit with
+are available (not together with {opt groups()}); they need the native plugin. After {cmd:nwsaom multinet} {cmd:estat score}, {cmd:estat timetest} and (two one-mode networks without a behavior) {cmd:estat gof} and {cmd:estat simulate} are available, the last with {opt stats()} {bf:outdegree}, {bf:indegree} and {bf:geodesic} of both networks; after a fit with
 {opt groups()} all but {cmd:estat mems}; after {cmd:nwsaom multiplex} none (fit the model with {cmd:nwsaom multinet}).
 They also stop when the estimates in memory are not those of the last {cmd:nwsaom} fit (after {cmd:estimates restore} of an earlier fit, or after a later
 {cmd:nwsaom} call that stopped with an error once it had begun to set up its model): the model they simulate is kept in memory for the last fit only; rerun the fit
@@ -217,6 +217,9 @@ randomness.
 
 {p 8 17 2}
 {cmd:estat simulate} [{cmd:,} {opt nsim(int)} {opt seed(int)} {opt theta(matname)} {opt rates(numlist)} {opt ratesbeh(numlist)} {opt gen:erate(stub)} {opt na:me(stub)} {opt replace}]
+
+{pstd}
+After {cmd:nwsaom multinet} (two one-mode networks, no behavior) the same options {opt nsim()}, {opt seed()}, {opt generate()} (or {opt name()}) and {opt replace} are available (not {opt theta()} and {opt rates()}): both networks are simulated together from the observed start wave of every period at the fitted coefficients and rates, the table gives the mean number of ties and of mutual dyads of every network and period beside the observed ones, {cmd:r(sim)} and {cmd:r(obs)} have one row per network and period (ties, mutual, transtrip), and {opt generate(stub)} saves the networks as {it:stub}{cmd:_}{it:net}{cmd:_}{it:run}{cmd:_p}{it:period}.
 
 {pstd}
 Simulates the fitted model {opt nsim()} times (default 100). Every inter-wave period starts at the observed
