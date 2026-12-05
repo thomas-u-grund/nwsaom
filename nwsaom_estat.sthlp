@@ -33,7 +33,7 @@ The following postestimation command is available after {helpb nwsaom}:
 {pstd}
 All of them stop with an error after a fit with time-varying covariates ({opt tvcov()}), or with a behavior together with
 {opt ratecov()}, {opt behratecov()} or {opt behrate()}. After a fit with several behaviors in {opt behavior()} all but {cmd:estat mems}
-are available (not together with {opt groups()}); they need the native plugin. After {cmd:nwsaom multinet} only {cmd:estat score} and {cmd:estat timetest} are available; after a fit with
+are available (not together with {opt groups()}); they need the native plugin. After {cmd:nwsaom multinet} {cmd:estat score}, {cmd:estat timetest} and (two one-mode networks without a behavior) {cmd:estat gof} are available, the last with {opt stats()} {bf:outdegree}, {bf:indegree} and {bf:geodesic} of both networks; after a fit with
 {opt groups()} all but {cmd:estat mems}; after {cmd:nwsaom multiplex} none (fit the model with {cmd:nwsaom multinet}).
 They also stop when the estimates in memory are not those of the last {cmd:nwsaom} fit (after {cmd:estimates restore} of an earlier fit, or after a later
 {cmd:nwsaom} call that stopped with an error once it had begun to set up its model): the model they simulate is kept in memory for the last fit only; rerun the fit
@@ -120,7 +120,7 @@ matching it exactly (not merely "similar in spirit"). All 16 categories are alwa
 waves) every dyad is mutual or null, so only the categories without asymmetric dyads can be non-zero.
 
 {pstd}
-{bf:Limits.} {cmd:estat gof} is not yet available after a two-mode (bipartite) fit (it stops with an error), and not after {cmd:nwsaom multinet} (only {cmd:estat score} and {cmd:estat timetest}
+{bf:Limits.} {cmd:estat gof} is not yet available after a two-mode (bipartite) fit (it stops with an error), and, after {cmd:nwsaom multinet}, only for two one-mode networks without a behavior (otherwise only {cmd:estat score} and {cmd:estat timetest}
 are). It works after directed and non-directed one-mode fits with the native-only effects.
 
 {pstd}

@@ -12438,6 +12438,55 @@ real matrix SaomMNRun(real scalar P, real scalar K, real scalar want_score, real
 	st_framecurrent(origframe)
 	return(out)
 }
+/* the end networks of nsim simulated runs of a multinet model (network-only), from the observed first wave of each period: one dense matrix per run, period and network */
+/* the plugin's batch state of a network-only multinet model, as SaomEstimateMN sets it up (the fit cleans it up at its end) */
+void SaomMNSetupBatch(real scalar sym1, real scalar sym2) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	struct SaomNativeConfig scalar cfg1, cfg2
+	pointer(real matrix) rowvector noev
+	real scalar P, n
+	P = cols(__nwsaom_mn_Gs1) - 1
+	n = (*__nwsaom_mn_Gs1[1]).n
+	cfg1 = SaomNativeSetup(__nwsaom_mn_M1)
+	cfg2 = SaomNativeSetup(__nwsaom_mn_M2)
+	SaomSetEngine(1, "")
+	noev = J(1, P, NULL)
+	SaomSetBatchSlot(0)
+	SaomBatchSetup(__nwsaom_mn_Gs1, P, cfg1, J(1, 0, 0), J(1, 0, NULL), 0, 0, 0, 0, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), J(1, 0, 0), 4 * sym1, J(0, 0, 0), noev)
+	SaomSetBatchSlot(1)
+	SaomBatchSetup(__nwsaom_mn_Gs2, P, cfg2, J(1, 0, 0), J(1, 0, NULL), 0, 0, 0, 0, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), J(1, 0, 0), 4 * sym2, J(0, 0, 0), noev)
+	SaomSetBatchSlot(0)
+	SaomStructSendMN(P, n)
+}
+pointer(real matrix) colvector SaomMNFinals(real scalar nsim, real rowvector par, real scalar p1, real scalar P, real scalar n, real scalar sym1, real scalar sym2) {
+	real scalar p, k, pd, net, i
+	real matrix out, A
+	string scalar origframe, argstr
+	string rowvector names
+	pointer(real matrix) colvector res
+	p = cols(par) - 2 * P
+	res = J(nsim * P * 2, 1, NULL)
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	SaomMNSetupBatch(sym1, sym2)
+	stata("plugin call saomnativesim, " + char(34) + "MNKEEP|1" + char(34))
+	out = SaomMNRun(P, nsim, 0, par[1..p1], par[(p1+1)..p], par[(p+1)..(p+P)], par[(p+P+1)..(p+2*P)])
+	names = J(1, n, "")
+	for (i=1; i<=n; i++) names[i] = "o" + strofreal(i)
+	origframe = st_framecurrent()
+	st_framecurrent("__saom_batch_out")
+	if (st_nvar() < n) for (i=st_nvar()+1; i<=n; i++) (void) st_addvar("double", names[i])
+	if (st_nobs() < n) st_addobs(n - st_nobs())
+	for (k=1; k<=nsim; k++) for (pd=1; pd<=P; pd++) for (net=1; net<=2; net++) {
+		argstr = "MNFIN|" + strofreal(k-1) + " " + strofreal(pd-1) + " " + strofreal(net-1)
+		stata("plugin call saomnativesim " + invtokens(names) + ", " + char(34) + argstr + char(34))
+		res[((k-1) * P + pd - 1) * 2 + net] = &(st_data((1::n), names))
+	}
+	st_framecurrent(origframe)
+	SaomBatchCleanup()
+	SaomNativeCleanupFrame()
+	return(res)
+}
 /* the observed statistics of the end networks: P x (p1 + p2) and the distances (P x 2) */
 void SaomMNObs(pointer(class SaomGraph scalar) rowvector G1, pointer(class SaomGraph scalar) rowvector G2, real scalar P, real scalar p1, real scalar p2,
 	real matrix target, real rowvector tr1, real rowvector tr2) {

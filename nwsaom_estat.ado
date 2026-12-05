@@ -188,8 +188,13 @@ program define nwsaom_estat_run, rclass
 		di as err "{p 0 0 2}estat `subcmd' is not available after nwsaom multiplex; fit the model with {bf:nwsaom multinet}, after which {bf:estat score} and {bf:estat timetest} are available.{p_end}"
 		exit 321
 	}
+	if `"`e(cmd)'"' == "nwsaom_multinet" & "`subcmd'" == "gof" {
+		nwsaom_estat_gofmn `rest'
+		return add
+		exit
+	}
 	if `"`e(cmd)'"' == "nwsaom_multinet" & !inlist("`subcmd'", "score", "timetest") {
-		di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom multinet (available: {bf:score}, {bf:timetest}).{p_end}"
+		di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom multinet (available: {bf:gof}, {bf:score}, {bf:timetest}).{p_end}"
 		exit 198
 	}
 	if `"`e(cmd)'"' == "nwsaom" {
@@ -979,6 +984,7 @@ capture mata: mata drop saom_gof_indegdist()
 capture mata: mata drop saom_gof_geodist()
 capture mata: mata drop saom_gof_simloop()
 capture mata: mata drop saom_gof_mhdtest()
+capture mata: mata drop SaomMNGof()
 mata:
 // OUT-degree distribution (rowsum of the directed adjacency matrix - RSiena's
 // own OutdegreeDistribution()). counts[1..maxdeg+1] = exact out-degree
@@ -1250,6 +1256,48 @@ void saom_gof_mhdtest(real matrix sims, real rowvector obs, real scalar twotaile
 
 	st_numscalar(pname, p)
 	st_numscalar(obsmhdname, obsMHD)
+}
+/* estat gof after nwsaom multinet (network-only): outdegree, indegree and geodesic distributions of both networks, pooled over the periods, Mahalanobis test as sienaGOF */
+void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, real scalar maxdist, real scalar twotailed, real scalar sym1, real scalar sym2) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	pointer(real matrix) colvector F
+	real rowvector par, v, ob
+	real matrix rt, sm, D
+	real scalar P, n, p1, p2, k, pd, net, si, K, pv, mhd
+	string scalar s, lab
+	P = cols(__nwsaom_mn_Gs1) - 1
+	n = (*__nwsaom_mn_Gs1[1]).n
+	p1 = __nwsaom_mn_M1.nparam(); p2 = __nwsaom_mn_M2.nparam()
+	rt = st_matrix("e(rates)")
+	par = (st_matrix("e(b)")[1, 1..(p1+p2)], rt[1, 1..P], rt[2, 1..P])
+	F = SaomMNFinals(nsim, par, p1, P, n, sym1, sym2)
+	printf("\n{txt}Goodness of fit: Mahalanobis distance test\n{res}%g{txt} simulations at the estimates, %g periods pooled\n\n", nsim, P)
+	printf("{txt}{hline 21}{c TT}{hline 32}\n{txt}%20s {c |}%14s%9s%9s\n{hline 21}{c +}{hline 32}\n", "Statistic", "Mahalanobis", "P-value", "Fit")
+	for (net=1; net<=2; net++) for (si=1; si<=cols(stats); si++) {
+		s = stats[si]
+		for (pd=1; pd<=P; pd++) {
+			D = (net == 1 ? (*__nwsaom_mn_Gs1[pd+1]).to_dense() : (*__nwsaom_mn_Gs2[pd+1]).to_dense())
+			v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
+			ob = (pd == 1 ? v : ob + v)
+		}
+		K = cols(ob)
+		sm = J(nsim, K, 0)
+		for (k=1; k<=nsim; k++) for (pd=1; pd<=P; pd++) {
+			D = *F[((k-1) * P + pd - 1) * 2 + net]
+			v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
+			sm[k,.] = sm[k,.] + v
+		}
+		pv = .; mhd = .
+		st_numscalar("__nwsaom_gof_p", .); st_numscalar("__nwsaom_gof_obsmhd", .)
+		saom_gof_mhdtest(sm, ob, twotailed, "__nwsaom_gof_p", "__nwsaom_gof_obsmhd")
+		pv = st_numscalar("__nwsaom_gof_p"); mhd = st_numscalar("__nwsaom_gof_obsmhd")
+		lab = "net" + strofreal(net) + " " + s
+		printf("{txt}%20s {c |}{res}%14.3f%9.3f{txt}%9s\n", lab, mhd, pv, (pv < 0.05 ? "rejected" : "ok"))
+		st_numscalar("r_p_net" + strofreal(net) + "_" + s, pv)
+		st_numscalar("r_mhd_net" + strofreal(net) + "_" + s, mhd)
+	}
+	printf("{txt}{hline 21}{c BT}{hline 32}\n{p 0 0 2}rejected: P < 0.05 (%s-tailed); the model does not reproduce this statistic{p_end}\n", twotailed ? "two" : "one")
 }
 end
 
@@ -1762,4 +1810,32 @@ real rowvector saom_mems_report(real matrix outdata, real scalar nint) {
 
 	return((est, sd, lo, hi, pval, propest))
 }
+end
+
+/* estat gof after nwsaom multinet (two one-mode networks, no behavior): the degree and geodesic distributions of both networks, pooled over the periods */
+program define nwsaom_estat_gofmn, rclass
+	syntax [, NSIM(integer 50) SEED(integer -1) STATS(string) MAXDEG(integer 15) MAXDIST(integer 6) TWOTAILED]
+	if `nsim' < 5 {
+		di as err "{p 0 0 2}nsim() must be at least 5 - the Mahalanobis test needs a genuine reference distribution, not a handful of draws.{p_end}"
+		exit 198
+	}
+	if "`stats'" == "" local stats "outdegree indegree geodesic"
+	foreach s of local stats {
+		if !inlist("`s'", "outdegree", "indegree", "geodesic") {
+			di as err "{p 0 0 2}after nwsaom multinet, stats() supports {bf:outdegree}, {bf:indegree} and {bf:geodesic} (got `s').{p_end}"
+			exit 198
+		}
+	}
+	if rowsof(e(rates)) != 4 | e(twomode1) == 1 | e(twomode2) == 1 {
+		di as err "{p 0 0 2}estat gof after nwsaom multinet is available for two one-mode networks without a behavior.{p_end}"
+		exit 198
+	}
+	if `seed' >= 0 set seed `seed'
+	mata: SaomMNGof(`nsim', tokens("`stats'"), `maxdeg', `maxdist', `=("`twotailed'" != "")', `=regexm(`"`e(cmdline)'"', "[, ]sym1")', `=regexm(`"`e(cmdline)'"', "[, ]sym2")')
+	foreach n in 1 2 {
+		foreach s of local stats {
+			return scalar p_net`n'_`s' = scalar(r_p_net`n'_`s')
+			return scalar mhd_net`n'_`s' = scalar(r_mhd_net`n'_`s')
+		}
+	}
 end
