@@ -27,7 +27,7 @@ command in Stata 17 against the built library. The core has `_nwlibcheck.ado` (c
 failure into a readable message with exit 3499. An OLD library in the user's PLUS folder (for example from a Sep 2026 install) shadows
 the new one and gives r(3021) or other class errors; the message tells the user to `ado uninstall nwcommands` first.
 
-## `nwsaom`'s native backend can leave state that crashes a later, unrelated `nwsaom` call
+## `nwsaom`'s native backend can leave state that crashes a later, unrelated `nwsaom` call (not reproducible since 1.10.2)
 
 Found while building the SAOM chapter's own convergence-workflow example: in one continuous Stata
 session, fitting a multi-wave structural model (`nwsaom, waves(...) outdegree reciprocity transtrip
@@ -51,21 +51,21 @@ most likely mechanism is that this persistent per-wave object isn't fully invali
 the *shape* of the fit changes (network-only vs. co-evolution) between calls, especially after a
 call that takes a non-standard exit path like `estat gof`'s own simulation or a divergence.
 
-**Not fixed** — the root cause almost certainly lives in the native C plugin, not the `.ado` layer,
-and wasn't chased further given the scope of the task that found it (writing the book chapter, not
-debugging the native backend). **Workaround that IS verified to work**: never run `estat gof` and a
-`behavior()`/co-evolution `nwsaom` call in the same Stata session with anything else `nwsaom`-shaped
-between them — if a chapter, script, or analysis needs both, do the co-evolution work in its own
-process (or before any `estat gof` call), never after. The SAOM chapter's own do-file structures
-its command order specifically to route around this: every clean/successful demonstration runs
-first, and the (intentionally diverging) co-evolution attempt runs last, with no `estat gof` call
-anywhere in the same script.
+**Status (GitHub issue 12 of nwcommands, closed 3 December 2026): not reproducible any more.** No release
+names a fix for it. The repro above, run with nwcommands 3.43.2 and nwsaom 1.10.2 (Stata 17), ends with a
+converged co-evolution fit and no Mata error, so the crash was probably removed by one of the changes in the
+native plugin or in the handling of the persistent per-wave Mata objects between the release that found it and
+1.10.2; which change is not known. The mechanism described above was never confirmed. If it appears again,
+reopen the issue with the exact command sequence, the Stata version and the versions of both packages.
 
-**For whoever picks this up next**: start from `dev/`'s own existing SAOM cross-check scripts
-(`dev/dynam_unit*_crosscheck.*` show the pattern used elsewhere in this codebase for isolating a
-native-backend discrepancy) and reproduce the minimal repro above (`waves()` fit with `transtrip`
-+ `nodematch()`, then `estat gof`, then any `behavior()` fit) as a permanent regression test before
-touching `native/saom_sim.c` itself.
+**Workaround used while it was open** (no longer needed for the repro above, still harmless): run the co-evolution
+fit before any `estat gof` call or in its own Stata process. The SAOM chapter's do-file keeps the command order
+it was written with for this reason.
+
+**If it comes back**: start from `dev/`'s SAOM cross-check scripts (`dev/dynam_unit*_crosscheck.*` show the pattern
+for isolating a native-backend discrepancy) and make the minimal repro above (`waves()` fit with `transtrip`
++ `nodematch()`, then `estat gof`, then any `behavior()` fit) a permanent regression test before touching
+`native/saom_sim.c`.
 
 ## `nwsaom` co-evolution: rates were never estimated; cross statistics must be lagged (fixed 2026-09-30)
 
