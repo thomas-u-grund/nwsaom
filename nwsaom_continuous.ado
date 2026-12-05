@@ -1,0 +1,211 @@
+*! version 1.10.2  01dec2026 nwsaom continuous: a continuous behavior variable (RSiena's sienaDependent(type = "continuous"))
+* Copyright (C) 2026 Thomas U. Grund
+* This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
+* nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
+* Public License, version 3, as published by the Free Software Foundation. It is distributed in the hope
+* that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+* or FITNESS FOR A PARTICULAR PURPOSE. See the file LICENSE for the full text.
+// The Mata block below is compiled when this file is loaded and uses classes of the Mata library of the package, so the
+// library must be visible by then (Stata indexes the .mlib files once per session): index it first if needed.
+capture quietly _nwsaom_libcheck
+capture mata: mata drop __nwsaom_ct_post()
+mata:
+/* nwsaom continuous: estimates the model and posts the results (the network waves are in __nwsaom_mn_Gs1, the continuous waves in __nwsaom_mn_Bw) */
+void __nwsaom_ct_post(string rowvector conteff, real rowvector theta0, real scalar K0, real scalar K3, real scalar firstg,
+	string scalar bname, string scalar Vname, string scalar ratename, string scalar tcname, string scalar ncoefname, string scalar targetname) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1
+	external class SaomModel scalar __nwsaom_mn_M1
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	struct SaomContFit scalar fit
+	string rowvector nm, cn
+	real rowvector codes, t0N, t0C, allc
+	real scalar p, P, k, j, pN
+	nm = SaomContNames()
+	allc = SaomContCodes()
+	codes = (allc[1], allc[2])
+	cn = ("cont_feedback", "cont_intercept")
+	for (k=1; k<=cols(conteff); k++) {
+		j = selectindex(nm :== conteff[k])
+		codes = (codes, allc[j])
+		cn = (cn, "cont_" + conteff[k])
+	}
+	pN = __nwsaom_mn_M1.nparam()
+	t0N = J(1, pN, .)
+	t0C = J(1, cols(codes), .)
+	if (cols(theta0) > 0) {
+		t0N = theta0[1..pN]
+		t0C = theta0[(pN+1)..(pN+cols(codes))]
+	}
+	else {
+		for (k=1; k<=pN; k++) t0N[k] = 0
+		if (SaomHasOutdegree(__nwsaom_mn_M1)) t0N[SaomOutdegreeIdx(__nwsaom_mn_M1)] = SaomOutdegreeStart(__nwsaom_mn_Gs1, 0)
+	}
+	fit = SaomEstimateCont(__nwsaom_mn_Gs1, __nwsaom_mn_M1, __nwsaom_mn_Bw, codes, t0N, t0C, K0, K3, firstg)
+	p = fit.pN + fit.pC
+	P = fit.P
+	st_matrix(bname, fit.par[1..p])
+	st_matrix(Vname, fit.Vfull[1..p, 1..p])
+	st_matrix(ratename, (fit.par[(p+1)..(p+P)] \ fit.par[(p+P+1)..(p+2*P)] \ sqrt(diagonal(fit.Vfull)[(p+1)..(p+P)])' \ sqrt(diagonal(fit.Vfull)[(p+P+1)..(p+2*P)])'))
+	st_matrix(tcname, fit.tconv)
+	st_matrix(targetname, fit.target)
+	st_numscalar(tcname + "_max", fit.tconvMax)
+	st_global(ncoefname, invtokens((__nwsaom_mn_M1.coefnames, cn)))
+}
+real scalar SaomHasOutdegree(class SaomModel scalar M) return(any(M.coefnames :== "outdegree"))
+real scalar SaomOutdegreeIdx(class SaomModel scalar M) return(selectindex(M.coefnames :== "outdegree")[1])
+end
+
+capture program drop nwsaom_continuous
+program define nwsaom_continuous, eclass
+	version 14
+	_nwsaom_libcheck
+	// the command as typed, stored in e(cmdline)
+	local __ct_cmdline = trim(`"`0'"')
+	while substr(`"`__ct_cmdline'"', 1, 1) == "," {
+		local __ct_cmdline = trim(substr(`"`__ct_cmdline'"', 2, .))
+	}
+	local __ct_cmdline `"nwsaom continuous, `__ct_cmdline'"'
+	syntax , NET(string) Z(string) [ EFFects(string) ZEFFects(string) THETA0(numlist) FIX(string) ///
+		K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) * ]
+	local __ct_tabopts `"`options'"'
+	_nwsaom_tabopts __ct_t check, `__ct_tabopts'
+	if `seed' != -1 set seed `seed'
+	foreach __m in fixmask score_D score_S score_m score_fix score_par score_Zp score_Sp mn_theta0 {
+		capture mata: mata drop __nwsaom_`__m'
+	}
+	local nw : word count `net'
+	local nc : word count `z'
+	if `nw' < 2 | `nw' != `nc' {
+		di "{err}net() and z() need the same number (at least two) of waves."
+		error 198
+	}
+	mata: __nwsaom_engine = ""
+	mata: __nwsaom_engine_why = ""
+	capture mata: mata drop __nwsaom_mn_Gs1 __nwsaom_mn_Gs2 __nwsaom_mn_M1 __nwsaom_mn_M2
+	mata: __nwsaom_mn_Gs1 = J(1, 0, NULL)
+	mata: __nwsaom_mn_Gs2 = J(1, 0, NULL)
+	capture mata: mata drop __nwsaom_mn_nA __nwsaom_mn_tm1 __nwsaom_mn_tm2 __nwsaom_mn_nsr
+	mata: __nwsaom_mn_nsr = J(1, 0, 0)
+	mata: SaomStructReset()
+	local nodes = .
+	forvalues __w = 1/`nw' {
+		local __wname : word `__w' of `net'
+		_nwsyntax `__wname', max(1) other(ct_`__w')
+		_nwsaom_chkbin, netobj(`ct_`__w'netobj') name(`__wname') valued(`ct_`__w'valued') wave(`__w')
+		if r(nstruct) > 0 {
+			di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11) are not available in nwsaom continuous.{p_end}"
+			error 198
+		}
+		_nwsaom_nomiss, netobj(`ct_`__w'netobj') name(`__wname') cmd(nwsaom continuous) tm(0) actormode(2)
+		if "`ct_`__w'is2mode'" == "true" | "`ct_`__w'directed'" != "true" {
+			di "{p 0 0 2}{err}nwsaom continuous needs a directed one-mode network.{p_end}"
+			error 198
+		}
+		if `nodes' == . local nodes = `ct_`__w'nodes'
+		if `ct_`__w'nodes' != `nodes' {
+			di "{err}every wave of net() must have the same number of nodes."
+			error 198
+		}
+		mata: SaomMNAddWave(`ct_`__w'netobj', `nodes', 1, 0, 2, `nodes', 0)
+	}
+	// the continuous behavior: one variable per wave, one observation per actor, in the order of the nodes
+	if _N < `nodes' {
+		di "{err}the data in memory have fewer observations than the network has nodes (one observation per actor, in the order of the nodes)."
+		error 198
+	}
+	mata: __nwsaom_mn_Bw = J(1, 0, NULL)
+	mata: __nwsaom_mn_Miss = J(1, 0, NULL)
+	foreach __v of local z {
+		confirm numeric variable `__v'
+		mata: SaomMNAddBeh("`__v'", `nodes')
+	}
+	mata: __nwsaom_mn_behmin = SaomMNBehMin(__nwsaom_mn_Bw)
+	mata: __nwsaom_mn_behmax = SaomMNBehMax(__nwsaom_mn_Bw)
+	mata: __nwsaom_last_Behwaves = __nwsaom_mn_Bw
+	mata: __nwsaom_mn_Mbeh = SaomBehaviorModel()
+	mata: __nwsaom_mn_Mbeh.init()
+	mata: __nwsaom_mn_Mbeh.setsimmean(saom_similarity_mean(__nwsaom_mn_Bw, __nwsaom_mn_behmax - __nwsaom_mn_behmin))
+	// the network model: effects of the network, those of the continuous behavior on it (behsim behegox behaltx behegoplusalt netbeh:effect)
+	if `"`effects'"' == "" local effects "outdegree reciprocity"
+	mata: __nwsaom_mn_M1 = SaomModel()
+	mata: __nwsaom_mn_M1.init()
+	foreach __t of local effects {
+		gettoken __e __v : __t, parse(":")
+		local __v = subinstr("`__v'", ":", "", 1)
+		mata: SaomMNAddEff(__nwsaom_mn_M1, "`__e'", "`__v'", `nodes', 0)
+	}
+	local __okc "avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg"
+	foreach __e of local zeffects {
+		if !`: list __e in __okc' {
+			di "{err}zeffects(): `__e' is not an effect of a continuous behavior; available: `__okc' (feedback and intercept are always in the model)."
+			error 198
+		}
+	}
+	local __conteff : list uniq zeffects
+	// theta0() / fix(): in the order of the coefficients (network effects, then cont_feedback cont_intercept and the zeffects())
+	mata: st_local("__cnnet", invtokens(__nwsaom_mn_M1.coefnames))
+	local __cnall `__cnnet' cont_feedback cont_intercept
+	foreach __e of local __conteff {
+		local __cnall `__cnall' cont_`__e'
+	}
+	local __pall : word count `__cnall'
+	if "`theta0'" != "" {
+		local __nt : word count `theta0'
+		if `__nt' != `__pall' {
+			di "{p 0 0 2}{err}theta0() must supply exactly `__pall' starting value(s), in the order: `__cnall'.{p_end}"
+			error 198
+		}
+	}
+	if "`fix'" != "" {
+		if "`fix'" == "_all" local fix "`__cnall'"
+		foreach __w of local fix {
+			if !`: list __w in __cnall' {
+				di "{err}fix(): `__w' is not one of the effects: `__cnall'."
+				error 198
+			}
+		}
+		local __fm ""
+		foreach __w of local __cnall {
+			local __fm `__fm' `: list __w in fix'
+		}
+		mata: __nwsaom_fixmask = strtoreal(tokens("`__fm'"))
+	}
+	tempname b V R tc tg
+	local __t0 "J(1, 0, 0)"
+	if "`theta0'" != "" local __t0 "strtoreal(tokens(`"`theta0'"'))"
+	capture noisily mata: __nwsaom_ct_post(tokens("`__conteff'"), `__t0', `k0', `k3', `firstg', "`b'", "`V'", "`R'", "`tc'", "__NWSAOM_CT_COEFNAMES__", "`tg'")
+	local __ct_rc = _rc
+	capture mata: rmexternal("__nwsaom_rm_dhook")
+	if `__ct_rc' exit `__ct_rc'
+	local __cn "$__NWSAOM_CT_COEFNAMES__"
+	macro drop __NWSAOM_CT_COEFNAMES__
+	matrix colnames `b' = `__cn'
+	matrix colnames `V' = `__cn'
+	matrix rownames `V' = `__cn'
+	matrix colnames `tg' = `__cn'
+	ereturn post `b' `V', depname(SAOM) obs(`nodes')
+	ereturn matrix target = `tg'
+	ereturn scalar nwaves = `nw'
+	local P = `nw' - 1
+	forvalues __k = 1/`P' {
+		local __rn "`__rn' period`__k'"
+	}
+	matrix colnames `R' = `__rn'
+	matrix rownames `R' = rate_net scale_cont se_net se_scale
+	ereturn matrix rates = `R'
+	matrix `tc' = `tc'
+	ereturn matrix tconv = `tc'
+	ereturn scalar tconv_max = scalar(`tc'_max)
+	ereturn local cmd "nwsaom_continuous"
+	ereturn local cmdline `"`__ct_cmdline'"'
+	ereturn local version "1.10.2"
+	_nwsaom_postengine
+	di
+	di as text "{p 0 0 2}Network and continuous behavior (Method of Moments), `nw' waves, `nodes' actors{p_end}"
+	di
+	_nwsaom_tabopts __ct_t, `__ct_tabopts'
+	ereturn display, `__ct_t'
+	di as text "Rates (estimated; the scale parameters belong to the continuous behavior):"
+	_nwsaom_matlist e(rates), format(%8.3f) border(top bottom)
+	di as text "Overall maximum convergence ratio: " as result %5.3f e(tconv_max) as text " (criterion: below 0.25; " cond(e(tconv_max) < 0.25, "met", "{bf:not met}") ")"
+end

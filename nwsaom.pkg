@@ -53,6 +53,7 @@ f nwsaom_estat_convergence.ado
 f nwsaom_meta.ado
 f nwsaom_ml.ado
 f nwsaom_multinet.ado
+f nwsaom_continuous.ado
 f nwsaom_multiplex.ado
 f nwsaom_simulate.ado
 f nwsaom_refit.ado
