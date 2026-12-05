@@ -192,6 +192,20 @@ Two networks on the same actors evolve together (RSiena's two dependent network 
   \item \opt{theta0()} and \opt{fix()} give the starting values and hold effects fixed; \texttt{estat score} and \texttt{estat timetest} are available afterwards.
 \end{itemize}
 
+\section{A continuous behavior: \texttt{nwsaom continuous}}
+
+\begin{lstlisting}
+nwsaom continuous, net(namelist) z(varlist) [effects(effects) zeffects(effects)
+        theta0(numlist) fix(namelist) k0(#) k3(#) firstg(#) seed(#)]
+\end{lstlisting}
+A directed network and a continuous behavior of the actors evolve together (RSiena's \texttt{sienaDependent(type = "continuous")}, Niezink and Snijders 2017). Between two network ministeps the behavior follows the stochastic differential equation $dz_i = (a z_i + \sum_k b_k s_{ik})\,dt + dW_i$, which is simulated exactly over the time to the next network ministep. Estimation is unconditional method of moments with a network rate and a scale parameter of the behavior per period. Native only; the postestimation commands are not available.
+\begin{itemize}[nosep]
+  \item \opt{net()} lists the waves of the network, \opt{z()} one variable per wave with the behavior (one observation per actor, in the order of the nodes).
+  \item \opt{effects()} are the effects of the network (default \opt{outdegree reciprocity}); \opt{behsim}, \opt{behegox}, \opt{behaltx} and \opt{behegoplusalt} use the continuous behavior as covariate.
+  \item \opt{zeffects()} are the effects of the behavior besides feedback and intercept, which are always in the model: \opt{avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg}.
+  \item \opt{theta0()} and \opt{fix()} give the starting values (order: network effects, \texttt{cont\_feedback}, \texttt{cont\_intercept}, then \opt{zeffects()}) and hold effects fixed. The default starting values of feedback, intercept and the scale parameters are those of RSiena. \texttt{e(rates)} holds the rates and the scale parameters with their standard errors.
+\end{itemize}
+
 \section{Postestimation commands}\label{sec:postest}
 
 \begin{description}[nosep,style=nextline]

@@ -90,6 +90,11 @@ program nwsaom, eclass
 			exit
 		}
 	}
+	if `"`1'"' == "continuous" | `"`1'"' == "continuous," {
+		gettoken __saom_sub 0 : 0
+		nwsaom_continuous , `0'
+		exit
+	}
 	if `"`1'"' == "multinet" | `"`1'"' == "multinet," {
 		gettoken __saom_sub 0 : 0
 		nwsaom_multinet , `0'

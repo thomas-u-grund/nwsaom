@@ -658,6 +658,27 @@ between waves is declared with
 jumpSharedIn, sameWXClosure, ..., covNetNet, homCovNetNet, ..., inPopIntnX, ..., altDist2W, ..., simEgoInDist2W; the number is RSiena's effect parameter).
 
 
+{marker continuous}{...}
+{title:A continuous behavior: nwsaom continuous}
+
+{p 8 17 2}
+{cmd:nwsaom continuous,} {opt net(namelist)} {opt z(varlist)} [{opt eff:ects(effects)} {opt ze:ffects(effects)} {opt theta0(numlist)} {opt fix(namelist)}
+{opt k0(#)} {opt k3(#)} {opt firstg(#)} {opt seed(#)} {opt ci} {opt level(#)} {it:display_options}]
+
+{p 4 4 2}
+A directed one-mode network and a {bf:continuous} behavior of the actors (RSiena's {cmd:sienaDependent(type = "continuous")}, Niezink and Snijders 2017) evolve together. Between the
+network ministeps the behavior follows a stochastic differential equation, dz = (a z + sum of b * effect) dt + dW, which is simulated exactly over the time to the next network
+ministep. {opt net()} lists the waves of the network, {opt z()} the variable with the behavior of each wave (one observation per actor, in the order of the nodes of the network; the same
+number of waves, at least two). The model has the feedback effect {cmd:a} and an intercept ({cmd:cont_feedback}, {cmd:cont_intercept}; always in the model), one rate of
+the network and one scale parameter of the behavior per period. {opt eff:ects()} gives the effects of the network (default {cmd:outdegree reciprocity}; also
+{cmd:behsim behegox behaltx behegoplusalt} for the continuous behavior as covariate and the other network effects of {cmd:nwsaom}); {opt ze:ffects()} the further effects of the behavior
+({cmd:avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg}; RSiena's avAlt, maxAlt, minAlt, indeg, indeg root, outdeg, outdeg root, isolateOut,
+recipDeg root, outInBalance, nonRecipDeg root). The estimation is unconditional Method of Moments; the starting values of feedback, intercept and the scale parameters are the maximum-likelihood
+values of the model without the network, as RSiena. {opt theta0()} gives the starting values of all effects in the order of the coefficients (network effects, then {cmd:cont_feedback},
+{cmd:cont_intercept} and {opt ze:ffects()}); {opt fix()} holds the named effects (or {cmd:_all}) at those values. {cmd:e(rates)} has the estimated network rates and scale parameters with their
+standard errors. {bf:Native plugin only.} Postestimation commands are not available after this command.
+
+
 {title:Performance}
 
 {pstd}

@@ -9168,6 +9168,8 @@ struct SaomNetFit scalar SaomRMCore(transmorphic C, pointer(function) scalar sim
 	while (1) {
 		(*simfn)(C, par0, kp1, 1, Zdev, Zsco, Zp1, Sp1)
 		Dhat = SaomJacobianPerPeriod(Zp1, Sp1, cols(Zp1) / ptot, ptot)
+		// an estimator may replace entries of the derivative matrix by analytic ones (the SDE parameters of a continuous behavior, as RSiena's updateDerivativeSde())
+		if (findexternal("__nwsaom_rm_dhook") != NULL) Dhat = (*(*findexternal("__nwsaom_rm_dhook")))(C, par0, Dhat)
 		if (any(select(diagonal(Dhat)', !userfix) :<= 0)) {
 			if (kp1 < 200) {
 				kp1 = kp1 * 2
@@ -12876,6 +12878,287 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	fit.Vfull = nf.Vfull
 	fit.tconvMax = nf.tconvMax
 	fit.p1 = p1; fit.p2 = p2; fit.pb = pb; fit.P = P
+	fit.target = C.target
+	SaomBatchCleanup()
+	SaomNativeCleanupFrame()
+	return(fit)
+}
+
+
+/* ===================================================================
+   CONTINUOUS BEHAVIOR (RSiena's sienaDependent(type = "continuous"), Niezink & Snijders 2017; plugin protocol 165)
+
+   One directed network and one continuous behavior z. The behavior follows a stochastic differential equation between the network ministeps
+   (see saom_sim.c): dz_i = (a z_i + sum_k b_k s_ik) dt + dW_i. Parameter order of the internal vector, as in RSiena's effect list: network effects,
+   the effects of the SDE (feedback a, intercept, further effects), the network rates (one per period), the scale parameters tau (one per period).
+   Targets of the moment equations: the network statistics of the observed end networks (the network terms that read z use the start values);
+   sum_i z_i(end) s_ik(start network, start z) for the SDE effects, sum_i (z_i(end) - z_i(start))^2 for tau.
+   =================================================================== */
+string rowvector SaomContNames() return(("feedback", "intercept", "avalt", "maxalt", "minalt", "indeg", "indegsqrt", "outdeg", "outdegsqrt", "isolateout", "recipdeg", "outinbalance", "nonrecipdeg"))
+real rowvector SaomContCodes() return((9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 9009, 9010, 9011, 9012, 9013))
+
+real matrix SaomContAdj(class SaomGraph scalar G) {
+	real matrix A, e
+	real scalar k
+	A = J(G.n, G.n, 0)
+	e = G.all_ties()
+	for (k=1; k<=rows(e); k++) A[e[k,1], e[k,2]] = 1
+	return(A)
+}
+
+/* the contribution s_ik of every actor to the effect with the plugin code `code': network A (n x n, 0/1), values z, overall mean om (RSiena's ContinuousEffect::calculateChangeContribution()) */
+real colvector SaomContContrib(real scalar code, real matrix A, real colvector z, real scalar om) {
+	real colvector od, id, v, x, rc
+	real scalar n, i
+	n = rows(z)
+	od = rowsum(A)
+	id = colsum(A)'
+	if (code == 9001) return(z)
+	if (code == 9002) return(J(n, 1, 1))
+	if (code == 9003) return((A * (z :- om)) :/ (od :+ (od :== 0)))
+	if (code == 9004 | code == 9005) {
+		v = J(n, 1, 0)
+		for (i=1; i<=n; i++) {
+			if (od[i] == 0) continue
+			x = select(z :- om, A[i,.]' :!= 0)
+			v[i] = (code == 9004 ? max(x) : min(x))
+		}
+		return(v)
+	}
+	if (code == 9006) return(id)
+	if (code == 9007) return(sqrt(id))
+	if (code == 9008) return(od)
+	if (code == 9009) return(sqrt(od))
+	if (code == 9010) return(od :== 0)
+	if (code == 9011 | code == 9013) {
+		rc = rowsum(A :* A')
+		return(code == 9011 ? sqrt(rc) : sqrt(od - rc))
+	}
+	if (code == 9012) {
+		v = od + id
+		return(((od - id) :/ (v :+ (v :== 0))) :* (v :> 0))
+	}
+	errprintf("nwsaom continuous: unknown effect code " + strofreal(code) + "\n")
+	exit(198)
+}
+
+/* RSiena's starting values (getContinuousStartingVals()): the exact transition density of the SDE with Wiener parameter 1, fitted to the consecutive waves: a, intercept, tau per period */
+void SaomContLL(real scalar todo, real rowvector th, pointer(real colvector) rowvector Zw, real scalar ll, real rowvector g, real matrix H) {
+	real scalar a, b0, pd, P, tau, s
+	real colvector r
+	P = cols(Zw) - 1
+	a = th[1]
+	b0 = th[2]
+	ll = 0
+	if (abs(a) < 1e-8) {
+		ll = .
+		return
+	}
+	for (pd=1; pd<=P; pd++) {
+		tau = th[2 + pd]
+		s = (exp(2 * a * tau) - 1) / (2 * a)
+		if (s <= 0 | s >= .) {
+			ll = .
+			return
+		}
+		r = *Zw[pd+1] - exp(a * tau) * *Zw[pd] :- (exp(a * tau) - 1) * b0 / a
+		ll = ll + 0.5 * rows(r) * ln(2 * pi() * s) + 0.5 * sum(r :^ 2) / s
+	}
+}
+real rowvector SaomContStart(pointer(real colvector) rowvector Zw) {
+	transmorphic S
+	real rowvector th0
+	real scalar P
+	P = cols(Zw) - 1
+	th0 = (-0.5, 3, J(1, P, 1))
+	S = optimize_init()
+	optimize_init_evaluator(S, &SaomContLL())
+	optimize_init_evaluatortype(S, "d0")
+	optimize_init_technique(S, "bfgs")
+	optimize_init_which(S, "min")
+	optimize_init_argument(S, 1, Zw)
+	optimize_init_params(S, th0)
+	optimize_init_conv_maxiter(S, 1000)
+	optimize_init_tracelevel(S, "none")
+	optimize_init_conv_warning(S, "off")
+	th0 = optimize(S)
+	return(th0)
+}
+
+struct SaomContCtx {
+	real scalar P, n, pN, pC, p
+	pointer(real colvector) rowvector Zw		// the waves of the continuous behavior
+	real matrix target		// P x p
+	real rowvector trN, trC		// observed distances (network: Hamming; continuous: sum of squared differences)
+}
+
+/* RSiena's updateDerivativeSde() (R/phase1.r): the derivative of the expected statistics of feedback, intercept and the scale parameters with respect to
+   these three parameters, analytic (Wiener parameter 1), replaces the entries of the score-based derivative matrix */
+real matrix SaomContDhook(struct SaomContCtx scalar C, real rowvector par, real matrix D) {
+	real matrix D2
+	real scalar P, p, pd, a, b, tau, n, iA, iB, iT, ea, e2
+	real colvector y, t1, t2, t3
+	real rowvector ids
+	P = C.P
+	p = C.p
+	iA = C.pN + 1
+	iB = C.pN + 2
+	D2 = D
+	ids = (iA, iB, (p + P + 1)..(p + 2 * P))
+	D2[ids, ids] = J(cols(ids), cols(ids), 0)
+	a = par[iA]
+	b = par[iB]
+	for (pd=1; pd<=P; pd++) {
+		iT = p + P + pd
+		tau = par[iT]
+		y = *C.Zw[pd]
+		n = rows(y)
+		ea = exp(a * tau)
+		e2 = exp(2 * a * tau)
+		D2[iA, iA] = D2[iA, iA] + sum(y :* (tau * ea * y :+ (1 + a * tau * ea - ea) * b / a^2))
+		D2[iA, iB] = D2[iA, iB] + sum((ea - 1) / a * y)
+		D2[iA, iT] = D2[iA, iT] + sum(ea * (b :+ a * y) :* y)
+		D2[iB, iA] = D2[iB, iA] + sum(tau * ea * y :+ (1 + a * tau * ea - ea) * b / a^2)
+		D2[iB, iB] = D2[iB, iB] + n * (ea - 1) / a
+		D2[iB, iT] = D2[iB, iT] + sum(ea * (b :+ a * y))
+		t1 = -4 * b^2 :+ a :- 4 * a * b * y
+		t2 = 4 * ea * (b :+ a * y) :* (b * (-2 + a * tau) :+ a^2 * tau * y)
+		t3 = e2 * (-4 * b^2 :+ 4 * a^3 * tau * (y :^ 2) :+ 2 * a^2 * tau * (1 :+ 4 * b * y) :- a * (1 :+ 4 * b * (-b * tau :+ y)))
+		D2[iT, iA] = D2[iT, iA] + sum(t1 :- t2 :+ t3) / (2 * a^3)
+		D2[iT, iB] = D2[iT, iB] + sum(1 / a^2 * (2 * (ea - 1)^2 * (b :+ a * y)))
+		D2[iT, iT] = D2[iT, iT] + sum((-2 * ea * (b :+ a * y) :^ 2 :+ e2 * (2 * b^2 :+ a * (1 :+ 2 * y :* (2 * b :+ a * y)))) / a)
+	}
+	return(D2)
+}
+struct SaomContFit {
+	real rowvector par, tconv
+	real matrix Vfull, target
+	real scalar tconvMax, pN, pC, P
+}
+
+/* SaomRMCore() callback */
+void SaomContSimManyCB(struct SaomContCtx scalar C, real rowvector par, real scalar K, real scalar want_score, real matrix Z, real matrix S, | real matrix Zp, real matrix Sp) {
+	real matrix out
+	real scalar P, p, pN, ptot, pd, b, base, n
+	real rowvector idx, ic
+	P = C.P; p = C.p; pN = C.pN; n = C.n
+	ptot = p + 2 * P
+	out = SaomBatchRun(P, pN, C.pC, par[1..pN], par[(pN+1)..p], par[(p+1)..(p+P)], par[(p+P+1)..ptot], J(1, 0, 0), K, want_score, 0, J(1, 0, 0), 1)
+	Z = J(K, ptot, 0)
+	S = J(K, ptot, 0)
+	Zp = J(K, P * ptot, 0)
+	Sp = J(K, P * ptot, 0)
+	Z[., 1..p] = out[., 1..p] :- colsum(C.target)
+	S[., 1..p] = out[., (p+1)..(2*p)]
+	idx = (1..p)
+	for (pd=1; pd<=P; pd++) {
+		b = 2*p + 6*(pd-1)
+		Z[., p+pd] = out[., b+1] :- C.trN[pd]
+		Z[., p+P+pd] = out[., b+2] :- C.trC[pd]
+		S[., p+pd] = out[., b+3] :/ par[p+pd] :- n
+		S[., p+P+pd] = out[., b+4]
+		base = 2*p + 6*P + 2*p*(pd-1)
+		ic = (pd-1)*ptot :+ idx
+		Zp[., ic] = out[., base :+ idx] :- C.target[pd, .]
+		Sp[., ic] = out[., (base + p) :+ idx]
+		Zp[., (pd-1)*ptot + p + pd] = Z[., p+pd]
+		Zp[., (pd-1)*ptot + p + P + pd] = Z[., p+P+pd]
+		Sp[., (pd-1)*ptot + p + pd] = S[., p+pd]
+		Sp[., (pd-1)*ptot + p + P + pd] = S[., p+P+pd]
+	}
+}
+
+/* Gw: the waves of the network, Zw: the waves of the continuous behavior, M: the network model (terms that read z registered as for a co-evolving behavior),
+   contcodes: the plugin codes of the SDE effects (feedback first, intercept second); theta0N / theta0C starting values (missing: data-derived) */
+struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowvector Gw, class SaomModel scalar M, pointer(real colvector) rowvector Zw,
+	real rowvector contcodes, real rowvector theta0N, real rowvector theta0C, real scalar K0, real scalar K3, real scalar firstg) {
+	struct SaomContFit scalar fit
+	struct SaomContCtx scalar C
+	struct SaomNativeConfig scalar cfg
+	struct SaomNetFit scalar nf
+	real scalar P, n, pN, pC, p, pd, k, ver, zmin, zmax, om, sm, hasdyn
+	real matrix A, A2
+	real rowvector par0, israte, rN0, rC0, sd0, thC, thN
+	real colvector allz
+	pointer(real matrix) rowvector noev
+	external pointer(function) scalar __nwsaom_rm_dhook
+	P = cols(Gw) - 1
+	if (cols(Zw) != P + 1) {
+		errprintf("{p 0 2 2}nwsaom continuous: the network and the continuous behavior need the same number of waves{p_end}\n")
+		exit(198)
+	}
+	n = (*Gw[1]).n
+	pN = M.nparam()
+	pC = cols(contcodes)
+	p = pN + pC
+	C.P = P; C.n = n; C.pN = pN; C.pC = pC; C.p = p
+	C.Zw = Zw
+	if (!SaomNativeAvailable()) {
+		errprintf("{p 0 2 2}nwsaom continuous needs the native plugin (there is no Mata engine for a continuous behavior).{p_end}\n")
+		exit(198)
+	}
+	ver = SaomNativePluginVersion()
+	if (ver < 165) {
+		errprintf("{p 0 2 2}nwsaom continuous needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	cfg = SaomNativeSetup(M)
+	if (!cfg.eligible) {
+		errprintf("nwsaom continuous: an effect has no native implementation.\n")
+		exit(198)
+	}
+	allz = *Zw[1]
+	for (pd=2; pd<=P+1; pd++) allz = allz \ *Zw[pd]
+	zmin = min(allz)
+	zmax = max(allz)
+	if (zmax <= zmin) {
+		errprintf("nwsaom continuous: all values of the continuous behavior are equal.\n")
+		exit(198)
+	}
+	om = mean(allz)
+	sm = saom_similarity_mean(Zw, zmax - zmin)
+	// the starting values
+	sd0 = SaomContStart(Zw)
+	thN = (cols(theta0N) == pN & !any(theta0N :>= .) ? theta0N : J(1, pN, 0))
+	thC = (cols(theta0C) == pC & !any(theta0C :>= .) ? theta0C : J(1, pC, 0))
+	if (!(cols(theta0C) == pC & !any(theta0C :>= .))) {
+		thC[1] = sd0[1]
+		thC[2] = sd0[2]
+	}
+	rC0 = sd0[3..(2+P)]
+	SaomSetEngine(1, "")
+	noev = J(1, P, NULL)
+	SaomSetBatchSlot(0)
+	SaomBatchSetup(Gw, P, cfg, contcodes, Zw, zmin, zmax, sm, om, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), J(1, pC, 0), 0, J(0, 0, 0), noev)
+	// the observed statistics
+	hasdyn = SaomHasBehSim(M)
+	C.target = J(P, p, 0)
+	C.trN = J(1, P, 0)
+	C.trC = J(1, P, 0)
+	rN0 = J(1, P, 0)
+	for (pd=1; pd<=P; pd++) {
+		if (hasdyn) SaomBehSimSync(M, *Zw[pd])
+		C.target[pd, 1..pN] = M.full_statistic(*Gw[pd+1])
+		A = SaomContAdj(*Gw[pd])
+		for (k=1; k<=pC; k++) {
+			if (contcodes[k] == 9003) C.target[pd, pN + k] = sum(*Zw[pd+1] :* ((A * *Zw[pd+1]) :/ (rowsum(A) :+ (rowsum(A) :== 0))))
+			else C.target[pd, pN + k] = sum(*Zw[pd+1] :* SaomContContrib(contcodes[k], A, *Zw[pd], om))
+		}
+		A2 = SaomContAdj(*Gw[pd+1])
+		C.trN[pd] = sum(A :!= A2)
+		C.trC[pd] = sum((*Zw[pd+1] - *Zw[pd]) :^ 2)
+		rN0[pd] = n * (0.2 + 2 * C.trN[pd]) / (n * (n - 1) + 1)
+	}
+	par0 = (thN, thC, rN0, rC0)
+	israte = (J(1, p, 0), J(1, 2 * P, 1))
+	__nwsaom_rm_dhook = &SaomContDhook()
+	nf = SaomRMCore(C, &SaomContSimManyCB(), par0, p, israte, 1 :- israte, K0, K3, firstg)
+	rmexternal("__nwsaom_rm_dhook")
+	fit.par = nf.par
+	fit.tconv = nf.tconv
+	fit.Vfull = nf.Vfull
+	fit.tconvMax = nf.tconvMax
+	fit.pN = pN; fit.pC = pC; fit.P = P
 	fit.target = C.target
 	SaomBatchCleanup()
 	SaomNativeCleanupFrame()
