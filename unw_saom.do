@@ -5721,8 +5721,7 @@ real scalar SaomNativeNetStat(class SaomGraph scalar G, real scalar code, real s
 	ne = rows(E)
 	// protocol 61: the primary-setting effects also need the START network of the period (the arcs go in the last two columns)
 	E0 = J(0, 2, 0)
-	if (((code >= 296 & code <= 304) | (code >= 700 & code < 720)) & findexternal("__saom_sg") != NULL) {
-	if (((code >= 296 & code <= 304) | (code >= 7000 & code < 7012)) & findexternal("__saom_sg") != NULL) {
+	if (((code >= 296 & code <= 304) | (code >= 700 & code < 720) | (code >= 7000 & code < 7012)) & findexternal("__saom_sg") != NULL) {
 		if (__saom_curpd >= 1 & __saom_curpd <= cols(__saom_sg)) {
 			G0 = *__saom_sg[__saom_curpd]
 			for (i=1; i<=n; i++) {
