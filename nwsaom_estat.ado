@@ -193,13 +193,18 @@ program define nwsaom_estat_run, rclass
 		return add
 		exit
 	}
+	if `"`e(cmd)'"' == "nwsaom_multinet" & "`subcmd'" == "importance" {
+		nwsaom_estat_impmn `rest'
+		return add
+		exit
+	}
 	if `"`e(cmd)'"' == "nwsaom_multinet" & "`subcmd'" == "gof" {
 		nwsaom_estat_gofmn `rest'
 		return add
 		exit
 	}
 	if `"`e(cmd)'"' == "nwsaom_multinet" & !inlist("`subcmd'", "score", "timetest") {
-		di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom multinet (available: {bf:gof}, {bf:simulate}, {bf:score}, {bf:timetest}).{p_end}"
+		di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom multinet (available: {bf:gof}, {bf:simulate}, {bf:importance}, {bf:score}, {bf:timetest}).{p_end}"
 		exit 198
 	}
 	if `"`e(cmd)'"' == "nwsaom" {
@@ -990,6 +995,7 @@ capture mata: mata drop saom_gof_geodist()
 capture mata: mata drop saom_gof_simloop()
 capture mata: mata drop saom_gof_mhdtest()
 capture mata: mata drop SaomMNGof()
+capture mata: mata drop SaomMNImportance()
 capture mata: mata drop SaomMNSimulate()
 capture mata: mata drop SaomMNSimNet()
 mata:
@@ -1294,6 +1300,53 @@ void SaomMNSimulate(real scalar nsim, real scalar sym1, real scalar sym2) {
 void SaomMNSimNet(real scalar k, real scalar pd, real scalar net, real scalar P, string scalar mname) {
 	external pointer(real matrix) colvector __nwsaom_mnsim_F
 	st_matrix(mname, *__nwsaom_mnsim_F[((k-1) * P + pd - 1) * 2 + net])
+}
+/* estat importance after nwsaom multinet (network-only): RSiena's sienaRI for each of the two networks, the other network held at its observed start of the period */
+void SaomMNImportance(real scalar sym1, real scalar sym2) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	pointer(real matrix) rowvector Cm
+	real rowvector th, thn
+	real matrix X0, mk0, RI, Iv, SG
+	real colvector eRI, eI, sg
+	real scalar P, n, p1, p2, net, K, w, k, rh, junk
+	string scalar origframe
+	P = cols(__nwsaom_mn_Gs1) - 1
+	n = (*__nwsaom_mn_Gs1[1]).n
+	p1 = __nwsaom_mn_M1.nparam(); p2 = __nwsaom_mn_M2.nparam()
+	th = st_matrix("e(b)")
+	SaomMNSetupBatch(sym1, sym2)
+	origframe = st_framecurrent()
+	stata("capture frame drop __saom_contrib")
+	stata("frame create __saom_contrib")
+	st_framecurrent("__saom_contrib")
+	st_addobs(n)
+	junk = st_addvar("double", "c" :+ strofreal(1..n))
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	for (net=1; net<=2; net++) {
+		thn = (net == 1 ? th[1..p1] : th[(p1+1)..(p1+p2)])
+		K = cols(thn)
+		RI = J(K, P, .); Iv = J(K, P, .); SG = J(K, P, .)
+		stata("plugin call saomnativesim, " + char(34) + "CONTRIBX|" + strofreal(net-1) + " " + strofreal(2-net) + char(34))
+		for (w=1; w<=P; w++) {
+			Cm = J(1, K, NULL)
+			for (k=1; k<=K; k++) {
+				stata("plugin call saomnativesim " + invtokens("c" :+ strofreal(1..n)) + ", " + char(34) + "CONTRIBK|" + strofreal(w) + " " + strofreal(k) + char(34))
+				X0 = st_data((1::n), (1..n))
+				Cm[k] = &(X0 :+ 0)
+			}
+			SaomImpPeriod(Cm, thn, eRI, eI, sg, rh)
+			RI[., w] = eRI; Iv[., w] = eI; SG[., w] = sg
+		}
+		st_matrix("__nwsaom_mnimp_RI" + strofreal(net), RI)
+		st_matrix("__nwsaom_mnimp_I" + strofreal(net), Iv)
+		st_matrix("__nwsaom_mnimp_sigma" + strofreal(net), SG)
+	}
+	stata("plugin call saomnativesim, " + char(34) + "CONTRIBX|0 -1" + char(34))
+	st_framecurrent(origframe)
+	stata("capture frame drop __saom_contrib")
+	SaomBatchCleanup()
+	SaomNativeCleanupFrame()
 }
 /* estat gof after nwsaom multinet (network-only): outdegree, indegree and geodesic distributions of both networks, pooled over the periods, Mahalanobis test as sienaGOF */
 void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, real scalar maxdist, real scalar twotailed, real scalar sym1, real scalar sym2) {
@@ -1936,4 +1989,54 @@ program define nwsaom_estat_simmn, rclass
 	return matrix sim = `S'
 	return matrix obs = `O'
 	capture matrix drop __nwsaom_mnsim_sim __nwsaom_mnsim_obs __nwsaom_mnsim_one
+end
+
+/* estat importance after nwsaom multinet (two one-mode networks, no behavior) */
+program define nwsaom_estat_impmn, rclass
+	syntax [, SEED(integer -1)]
+	if rowsof(e(rates)) != 4 | e(twomode1) == 1 | e(twomode2) == 1 {
+		di as err "{p 0 0 2}estat importance after nwsaom multinet is available for two one-mode networks without a behavior.{p_end}"
+		exit 198
+	}
+	mata: SaomMNImportance(`=regexm(`"`e(cmdline)'"', "[, ]sym1")', `=regexm(`"`e(cmdline)'"', "[, ]sym2")')
+	local names `"`e(coefnames)'"'
+	local cn : colnames e(b)
+	forvalues net = 1/2 {
+		tempname RI`net' I`net' SG`net' m`net'
+		matrix `RI`net'' = __nwsaom_mnimp_RI`net'
+		matrix `I`net'' = __nwsaom_mnimp_I`net'
+		matrix `SG`net'' = __nwsaom_mnimp_sigma`net'
+	}
+	local P = e(nwaves) - 1
+	local p1 = rowsof(__nwsaom_mnimp_RI1)
+	local p2 = rowsof(__nwsaom_mnimp_RI2)
+	di
+	di as txt "Relative importance of the effects (RSiena's sienaRI), averaged over the " as res `P' as txt " periods"
+	di as txt "{hline 28}{c TT}{hline 22}"
+	di as txt %27s "Effect" " {c |}" %11s "Importance" %11s "Rel. imp."
+	di as txt "{hline 28}{c +}{hline 22}"
+	local j = 0
+	forvalues net = 1/2 {
+		local K = `p`net''
+		forvalues k = 1/`K' {
+			local ++j
+			local nm : word `j' of `cn'
+			local ri = 0
+			local im = 0
+			forvalues pd = 1/`P' {
+				local ri = `ri' + `RI`net''[`k', `pd'] / `P'
+				local im = `im' + `I`net''[`k', `pd'] / `P'
+			}
+			di as txt %27s abbrev("`nm'", 27) " {c |}" as res %11.3f `im' %11.3f `ri'
+		}
+		if `net' == 1 di as txt "{hline 28}{c +}{hline 22}"
+	}
+	di as txt "{hline 28}{c BT}{hline 22}"
+	return matrix ri_net1 = `RI1'
+	return matrix ri_net2 = `RI2'
+	return matrix importance_net1 = `I1'
+	return matrix importance_net2 = `I2'
+	return matrix sigma_net1 = `SG1'
+	return matrix sigma_net2 = `SG2'
+	capture matrix drop __nwsaom_mnimp_RI1 __nwsaom_mnimp_RI2 __nwsaom_mnimp_I1 __nwsaom_mnimp_I2 __nwsaom_mnimp_sigma1 __nwsaom_mnimp_sigma2
 end

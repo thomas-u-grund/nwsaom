@@ -42,3 +42,18 @@ _nwsyntax sm_2_60_p1, max(1)
 capture estat simulate, nsim(5) generate(sm)
 assert _rc == 110
 di "PASS estat simulate after multinet"
+
+* estat importance after multinet: sigma of the change contributions equals RSiena 1.6.14's sienaRI (dev/saom_importance_mn.R) on the constraint data
+nwclear
+quietly foreach w in f1 f2 b1 b2 {
+	import delimited "dev/saom_constr_`w'.csv", clear
+	nwset v1-v30, name(`w') directed
+}
+quietly nwsaom multinet, net1(f1 f2) net2(b1 b2) eff1(outdegree reciprocity) eff2(outdegree reciprocity) seed(3)
+estat importance
+matrix s1 = r(sigma_net1)
+matrix s2 = r(sigma_net2)
+assert abs(s1[1, 1] - 0.7542) < 0.001 & abs(s1[2, 1] - 0.3924) < 0.001
+assert abs(s2[1, 1] - 0.5785) < 0.001 & abs(s2[2, 1] - 0.2836) < 0.001
+assert abs(r(ri_net1)[1, 1] + r(ri_net1)[2, 1] - 1) < 1e-6
+di "PASS estat importance after multinet: sigma equals sienaRI"
