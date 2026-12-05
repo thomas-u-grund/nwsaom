@@ -16,4 +16,5 @@ program define _nwsaom_postengine, eclass
 	if _rc local __why ""
 	ereturn local engine "`__eng'"
 	ereturn local engine_why "`__why'"
+	if "$NWSAOM_SETTINGS" != "" ereturn scalar settings = 1
 end

@@ -212,6 +212,10 @@ program define nwsaom_estat_run, rclass
 			exit 198
 		}
 	}
+	if e(settings) == 1 {
+		di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit of the settings model ({bf:settings}).{p_end}"
+		exit 198
+	}
 	if "`e(tvcov)'" != "" {
 		di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit with time-varying covariates ({bf:tvcov()}).{p_end}"
 		exit 198
