@@ -5221,6 +5221,7 @@ void SaomBRReset() {
 }
 void SaomRatesReset() {
 	rmexternal("__nwsaom_bsm")
+	rmexternal("__nwsaom_settings")
 	SaomRateTVReset()
 	SaomBRReset()
 	SaomGroupsReset()
@@ -8034,6 +8035,8 @@ struct SaomNetCtx {
 	real scalar hasmiss, haspresent, hasnetgate, hasstructural, hasratecov, symtype
 	real matrix target		// P x p
 	real rowvector targetRate	// 1 x P
+	real scalar settings		// 1: RSiena's settings model (createSettings): two rates per period (universal, primary setting), see SaomSettingsTargets()
+	real rowvector targetSet	// settings model: 1 x 2P, the observed setting distances (universal, primary) of period 1, 2, ...
 	real matrix targetRateCov	// P x K (ratecov only; K = ratecov() variables)
 	real matrix presentPd		// n x P, all ones without composition change; with timed composition change: active at the START of the period
 	real rowvector npresentPd	// active actors (timed composition change: time-integrated over the period)
@@ -8434,12 +8437,20 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 		if (C.haspresent & (!SaomGroupsMode() | SaomGroupsHasPres())) if (min(C.npresentPd) < C.n) C.cond = 0
 		if (C.hastimed) C.cond = 0
 	}
-	C.ptot = C.p + (C.cond ? 0 : C.P) + C.hasratecov
+	C.settings = SaomSettingsOn()
+	if (C.settings) {
+		// RSiena's settings model: unconditional, network only; two rates per period
+		C.cond = 0
+		C.ptot = C.p + 2 * C.P
+	}
+	else C.ptot = C.p + (C.cond ? 0 : C.P) + C.hasratecov
 
 	C.target = J(C.P, C.p, 0)
 	C.targetRate = J(1, C.P, 0)
 	C.targetRateCov = J(C.P, max((C.hasratecov, 1)), 0)
+	C.targetSet = J(1, 0, 0)
 	for (pd=1; pd<=C.P; pd++) {
+		if (C.settings) C.targetSet = C.targetSet, SaomSettingsTargets(*Gwaves[pd], *Gwaves[pd+1])
 		if (C.hastv) SaomTVSync(M, pd)
 		SaomGroupsSync(M, pd)
 		if (C.hasmiss) {
@@ -8539,12 +8550,20 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 		}
 	}
 	if (strtoreal(st_global("NWSAOM_TRACE")) == 4) printf("{p 0 2 2}TRACE ctx: ver %g native %g batch %g timed %g{p_end}\n", ver, C.use_native, C.use_batch, C.hastimed)
+	if (C.settings & (!C.use_batch | ver < 163)) {
+		errprintf("{p 0 2 2}nwsaom: the settings model needs the native plugin of this release (update nwsaom: net install ... replace, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
+		exit(198)
+	}
 	if (C.use_batch) {
 		SaomBatchSetup(Gwaves, C.P, C.cfg, J(1, 0, 0), J(1, 0, NULL), 0, 0, 0, 0,
 			C.hasmiss, C.missDyadsPd, J(C.n, C.P, 0), C.haspresent, C.presentPd,
 			J(1, 0, 0), C.symtype, (C.hasratecov ? C.ratecovattr : J(0, 0, 0)), C.compEv)
 		if (SaomStructOn()) SaomStructSend(C.P, C.n)
 		SaomUpDownApply(Gwaves, C.P, C.symtype, C.hasmiss, (C.hasmiss ? missMaskPd : J(1, 0, NULL)), C.haspresent)
+		if (C.settings) {
+			stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+			stata("plugin call saomnativesim, " + char(34) + "SETTINGS|1" + char(34))
+		}
 	}
 	else if (SaomStructOn()) {
 		errprintf("{p 0 2 2}nwsaom: structural zeros and ones (the codes 10 and 11) need the native plugin of this release (update nwsaom: net install ... replace, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
@@ -8880,6 +8899,10 @@ void SaomNetSimMany(struct SaomNetCtx scalar C, class SaomModel scalar M,
 		// not once per Robbins-Monro iteration
 		useint = 0
 		if (C.hasratecov) if (cols(SaomSRTypes()) > 0) if (want_score) useint = (SaomNativePluginVersion() >= 72)
+		if (C.settings) {
+			SaomSettingsSimMany(C, par, K, want_score, doperb, Z, S)
+			return
+		}
 		out = SaomBatchRun(C.P, p, 0, par[1..p], J(1, 0, 0), par[(p+1)..(p+C.P)], J(1, 0, 0), J(1, 0, 0), K, want_score, 0, rcc, doperb, useint)
 		Z[., 1..p] = out[., 1..p] :- colsum(C.target)
 		if (want_score) S[., 1..p] = out[., (p+1)..(2*p)]
@@ -8906,6 +8929,102 @@ void SaomNetSimMany(struct SaomNetCtx scalar C, class SaomModel scalar M,
 			C.Zper[k,.] = rowshape(devp, 1)
 			C.Sper[k,.] = rowshape(scop, 1)
 		}
+	}
+}
+
+/* ===================================================================
+   RSiena's settings model (createSettings(data, "net")). Each ego step is of one of two types, drawn with probability rate_s / (rate_u + rate_p):
+   a universal step (one other actor drawn uniformly, the tie is created or the step is void) or a primary-setting step (the ego chooses among the
+   actors at distance one or two of the current network, a tie to one of them changes). There is one rate parameter per setting and period and no
+   basic rate. The statistic of a setting rate is the setting distance: each dyad that differs between the start network and the end network counts
+   for the universal setting and, when the dyad lies in the primary setting of the start network, also for the primary setting
+   (StatisticCalculator::calcDifferences()); the score is the number of steps of that type over the rate minus the number of actors.
+   The plugin returns the two distances and the two step counts in the netdist, behdist, stepsNet and stepsBeh columns of every period.
+   Parameter order: theta, then per period the universal and the primary rate.
+   =================================================================== */
+real scalar SaomSettingsOn() {
+	pointer(real scalar) scalar ps
+	ps = findexternal("__nwsaom_settings")
+	if (ps == NULL) return(0)
+	return(*ps == 1)
+}
+
+/* the setting distances (universal, primary) between two observed waves */
+real rowvector SaomSettingsTargets(class SaomGraph scalar G1, class SaomGraph scalar G2) {
+	real matrix t1, t2, nb
+	real scalar k, cu, cp, n
+
+	n = G1.n
+	// the primary setting of the start network: undirected neighbours and their neighbours
+	nb = J(n, n, 0)
+	t1 = G1.all_ties()
+	for (k=1; k<=rows(t1); k++) {
+		nb[t1[k,1], t1[k,2]] = 1
+		nb[t1[k,2], t1[k,1]] = 1
+	}
+	t2 = G2.all_ties()
+	cu = 0
+	cp = 0
+	for (k=1; k<=rows(t1); k++) {
+		if (!G2.has_edge(t1[k,1], t1[k,2])) {
+			cu++
+			cp = cp + SaomSettingsInPrim(nb, t1[k,1], t1[k,2])
+		}
+	}
+	for (k=1; k<=rows(t2); k++) {
+		if (!G1.has_edge(t2[k,1], t2[k,2])) {
+			cu++
+			cp = cp + SaomSettingsInPrim(nb, t2[k,1], t2[k,2])
+		}
+	}
+	return((cu, cp))
+}
+
+/* 1 if j is a neighbour of i or shares a neighbour with i (the primary setting of i) in the 0/1 symmetric matrix nb */
+real scalar SaomSettingsInPrim(real matrix nb, real scalar i, real scalar j) {
+	if (nb[i, j]) return(1)
+	return(any(nb[i, .] :& nb[j, .]))
+}
+
+/* K replicates at par (unconditional, settings): the deviations and scores of the K x ptot matrices */
+void SaomSettingsSimMany(struct SaomNetCtx scalar C, real rowvector par, real scalar K, real scalar want_score, real scalar doperb,
+	real matrix Z, real matrix S) {
+	real matrix out
+	real rowvector ru, rp
+	real scalar p, pd, b, bb, blk, doper
+
+	p = C.p
+	ru = par[p + 1 :+ 2 * (0..(C.P-1))]
+	rp = par[p + 2 :+ 2 * (0..(C.P-1))]
+	doper = (C.wantper & want_score)
+	out = SaomBatchRun(C.P, p, 0, par[1..p], J(1, 0, 0), ru, rp, J(1, 0, 0), K, want_score, 0, J(1, 0, 0), doperb)
+	Z[., 1..p] = out[., 1..p] :- colsum(C.target)
+	if (want_score) S[., 1..p] = out[., (p+1)..(2*p)]
+	for (pd=1; pd<=C.P; pd++) {
+		b = 2*p + 6*(pd-1)
+		Z[., p+2*pd-1] = out[., b+1] :- C.targetSet[2*pd-1]
+		Z[., p+2*pd] = out[., b+2] :- C.targetSet[2*pd]
+		if (want_score) {
+			S[., p+2*pd-1] = out[., b+3] / ru[pd] :- C.npresentPd[pd]
+			S[., p+2*pd] = out[., b+4] / rp[pd] :- C.npresentPd[pd]
+		}
+	}
+	if (doperb) {
+		for (pd=1; pd<=C.P; pd++) {
+			blk = (pd-1) * C.ptot
+			b = 2*p + 6*C.P + 2*p*(pd-1)
+			C.Zper[., blk :+ (1..p)] = out[., b :+ (1..p)] :- C.target[pd, .]
+			C.Sper[., blk :+ (1..p)] = out[., (b + p) :+ (1..p)]
+			bb = 2*p + 6*(pd-1)
+			C.Zper[., blk + p + 2*pd - 1] = out[., bb+1] :- C.targetSet[2*pd-1]
+			C.Zper[., blk + p + 2*pd] = out[., bb+2] :- C.targetSet[2*pd]
+			C.Sper[., blk + p + 2*pd - 1] = out[., bb+3] / ru[pd] :- C.npresentPd[pd]
+			C.Sper[., blk + p + 2*pd] = out[., bb+4] / rp[pd] :- C.npresentPd[pd]
+		}
+	}
+	else if (doper) {
+		C.Zper = Z
+		C.Sper = S
 	}
 }
 
@@ -9381,7 +9500,8 @@ struct SaomNetFit scalar SaomEstimateNet(struct SaomNetCtx scalar C, class SaomM
 
 	C.Mp = &M
 	israte = J(1, C.ptot, 0)
-	if (!C.cond) israte[(C.p+1)..(C.p+C.P)] = J(1, C.P, 1)
+	if (C.settings) israte[(C.p+1)..(C.p+2*C.P)] = J(1, 2*C.P, 1)
+	else if (!C.cond) israte[(C.p+1)..(C.p+C.P)] = J(1, C.P, 1)
 	// thetaBound applies to the effects and ratecoef, not to the rates
 	fit = SaomRMCore(C, &SaomNetSimManyCB(), par0, C.p, israte, 1 :- israte, K0, K3, firstg)
 	// conditional: the rate of a period is the mean phase-3 time to reach
@@ -10409,6 +10529,54 @@ struct SaomFit scalar SaomEstimateRMMulti(pointer(class SaomGraph scalar) rowvec
 		fit.ratecoef_tratio = nf.tratio[(k+1)..C.ptot]
 		fit.ratecoef_fixed = nf.rmfixed[(k+1)..C.ptot]
 	}
+	return(fit)
+}
+
+/* The settings model (see SaomSettingsOn()): estimation over the waves; fit.rates holds 2 P entries, per period the universal and the primary setting rate. */
+struct SaomFit scalar SaomEstimateRMSettings(pointer(class SaomGraph scalar) rowvector Gwaves,
+	class SaomModel scalar M, real rowvector theta0, real scalar K0, real scalar K3,
+	real scalar firstg, | real rowvector rates0) {
+
+	struct SaomFit scalar fit
+	struct SaomNetCtx scalar C
+	struct SaomNetFit scalar nf
+	real rowvector par0, r0
+	real scalar P, pd, p
+
+	pointer(real scalar) scalar ps
+	P = cols(Gwaves) - 1
+	C.cond = 0
+	rmexternal("__nwsaom_settings")
+	ps = crexternal("__nwsaom_settings")
+	*ps = 1
+	SaomNetCtxInit(C, Gwaves, M, J(0, 0, 0), J(1, 0, NULL), J(1, 0, 0), J(0, 1, 0), 0, J(0, 0, 0))
+	p = C.p
+	r0 = J(1, 2*P, .)
+	if (args() >= 7) {
+		if (cols(rates0) == 2*P) r0 = rates0
+		else if (cols(rates0) == 1) r0 = J(1, 2*P, rates0)
+	}
+	for (pd=1; pd<=P; pd++) {
+		if (!(r0[2*pd-1] < . & r0[2*pd-1] > 0)) r0[2*pd-1] = 0.5
+		if (!(r0[2*pd] < . & r0[2*pd] > 0)) r0[2*pd] = 0.75 * SaomRateStart(C.npresentPd[pd], C.targetRate[pd])
+	}
+	par0 = (theta0, r0)
+	nf = SaomEstimateNet(C, M, par0, K0, K3, firstg)
+
+	fit.theta = nf.par[1..p]
+	fit.tratio = nf.tratio[1..p]
+	fit.theta_path = nf.theta_path
+	fit.Vfull = nf.Vfull
+	fit.V = nf.Vfull[1..p, 1..p]
+	fit.tconv = nf.tconv
+	fit.tconvMax = nf.tconvMax
+	fit.rmfixed = nf.rmfixed
+	fit.cond = 0
+	fit.rates = nf.par[(p+1)..(p+2*P)]
+	fit.rate_tratios = nf.tratio[(p+1)..(p+2*P)]
+	fit.rate_ses = sqrt(diagonal(nf.Vfull)[(p+1)..(p+2*P)])'
+	fit.rates_actor = fit.rates
+	rmexternal("__nwsaom_settings")
 	return(fit)
 }
 
