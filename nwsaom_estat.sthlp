@@ -120,7 +120,7 @@ matching it exactly (not merely "similar in spirit"). All 16 categories are alwa
 waves) every dyad is mutual or null, so only the categories without asymmetric dyads can be non-zero.
 
 {pstd}
-{bf:Limits.} {cmd:estat gof} is not yet available after a two-mode (bipartite) fit (it stops with an error), and, after {cmd:nwsaom multinet}, only for two one-mode networks without a behavior (otherwise only {cmd:estat score} and {cmd:estat timetest}
+{bf:Limits.} after a two-mode (bipartite) fit {cmd:estat gof} gives the {bf:outdegree} (events per actor) and {bf:indegree} (actors per event) distributions only, and, after {cmd:nwsaom multinet}, only for two one-mode networks without a behavior (otherwise only {cmd:estat score} and {cmd:estat timetest}
 are). It works after directed and non-directed one-mode fits with the native-only effects.
 
 {pstd}
@@ -358,7 +358,7 @@ After {cmd:nwsaom multinet} (two one-mode networks, no behavior) {cmd:estat impo
 
 {pstd}
 The {cmd:estat} commands use the waves of the last fit. {bf:Directed:} directed and non-directed fits. {bf:Valued:} not applicable ({cmd:nwsaom} fits 0/1 ties).
-{bf:Two-mode:} {cmd:estat gof} stops with an error; {cmd:estat simulate} and {cmd:estat importance} work. {bf:Signed:} not applicable. See {help nwnetworktypes}.{p_end}
+{bf:Two-mode:} {cmd:estat gof} (outdegree and indegree), {cmd:estat simulate} and {cmd:estat importance} work. {bf:Signed:} not applicable. See {help nwnetworktypes}.{p_end}
 
 
 {title:Examples}

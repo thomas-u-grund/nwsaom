@@ -297,8 +297,14 @@ program define nwsaom_estat_gof, rclass
 	}
 
 	if "`e(twomode)'" == "1" {
-		di as error "estat gof is not yet available after a two-mode (bipartite) fit."
-		exit 198
+		// two-mode: the degree distributions of the actors by events network (rows: actors, columns: events)
+		if "`stats'" == "" local stats "outdegree indegree"
+		foreach __s of local stats {
+			if !inlist("`__s'", "outdegree", "indegree") {
+				di as err "{p 0 0 2}after a two-mode fit, estat gof supports stats() {bf:outdegree} (the number of events of an actor) and {bf:indegree} (the number of actors of an event); got `__s'.{p_end}"
+				exit 198
+			}
+		}
 	}
 	capture mata: __nwsaom_last_M.nparam()
 	if _rc {
@@ -502,6 +508,7 @@ program define nwsaom_estat_gof, rclass
 		// mechanism). Explicit, namespaced Mata names side-step the
 		// entire Stata-tempname-recycling risk.
 		mata: __nwsaom_gof_densemat = SaomStructObsDense(`__gof_gname'`__pdend', `__pd')
+			if "`e(twomode)'" == "1" mata: __nwsaom_gof_densemat = __nwsaom_gof_densemat[selectindex(vec(__nwsaom_tm_isactor)), selectindex(vec(__nwsaom_tm_isactor) :== 0)]
 		foreach __gof_s of local stats {
 			if "`__gof_s'" == "outdegree" {
 				mata: __nwsaom_gof_thisval = saom_gof_degdist(__nwsaom_gof_densemat, `maxdeg')
@@ -574,7 +581,7 @@ program define nwsaom_estat_gof, rclass
 	}
 	// 1.5.2: without the triad census the simulation loop runs in one Mata function (saom_gof_simloop(), the same calls
 	// in the same order, so the same random numbers and results; the triad census needs Stata commands per network)
-	local __gof_fast = !strpos(" `stats' ", " triad ") & !strpos(" `stats' ", " auxiliary ")
+	local __gof_fast = !strpos(" `stats' ", " triad ") & !strpos(" `stats' ", " auxiliary ") & "`e(twomode)'" != "1"
 	if `__gof_fast' {
 		local __gof_rl ""
 		local __gof_rbl ""
@@ -627,6 +634,7 @@ program define nwsaom_estat_gof, rclass
 			// see the observed-side block above (harmonisation unit 26)
 			// for why this is an explicit Mata name, not `tempname'.
 			mata: __nwsaom_gof_densemat = __nwsaom_gof_Gwork.to_dense()
+			if "`e(twomode)'" == "1" mata: __nwsaom_gof_densemat = __nwsaom_gof_densemat[selectindex(vec(__nwsaom_tm_isactor)), selectindex(vec(__nwsaom_tm_isactor) :== 0)]
 			foreach __gof_s of local stats {
 				if "`__gof_s'" == "outdegree" {
 					mata: __nwsaom_gof_thisval = saom_gof_degdist(__nwsaom_gof_densemat, `maxdeg')
