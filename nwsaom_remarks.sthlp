@@ -463,8 +463,8 @@ a model ever contains a term without native code, the whole fit runs in Mata, an
 a warning before the estimation, {cmd:e(engine)} and a note after the output say so.
 
 {pstd}
-{bf:Not available for co-evolution}: cross-behavior effects (one behavior
-influencing another) and {opt behsim} on a behavior other than the first. The network-side endowment/creation split ({opt endow()}/{opt creation()})
+{bf:Cross-behavior effects and several behaviors}: {opt behfrom()} takes another co-evolving behavior ({cmd:beh2}, {cmd:beh3}, ...) as the covariate, and the selection
+effects ({opt behsim} and the others) can be given for every behavior. The network-side endowment/creation split ({opt endow()}/{opt creation()})
 works together with {opt behavior()} (two or more waves, {opt present()}, {opt missnet()}; native plugin, with a slower
 Mata fallback that gives the same estimates): on s501/s502 with the alcohol behavior (reciprocity endowment/creation, linear, quadratic, avAlt)
 the estimates agree with RSiena 1.6.6 - density -2.04 against -2.03/-2.05/-2.03, reciprocity endowment
