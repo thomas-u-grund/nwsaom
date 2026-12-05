@@ -1,4 +1,4 @@
-*! _nwsaom_gmm: nwsaom's gmm() option (RSiena's generalized method of moments): checks and the estimation call
+*! version 1.10.2  01dec2026 _nwsaom_gmm - nwsaom's gmm() option (RSiena's generalized method of moments): checks and the estimation call
 program define _nwsaom_gmm
 	version 17
 	gettoken sub 0 : 0, parse(" ,")
