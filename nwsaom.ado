@@ -2611,7 +2611,7 @@ program nwsaom, eclass
 		if "`beheff'" != "" {
 			local __ns_newbeh "indeg outdeg recipdeg isolate outisolate totalt avaltpop totaltpop maxalt minalt avrecalt totrecalt totsim avatthigher avattlower totatthigher totattlower avsimpopalt totsimpopalt avsimpopego avinsim totinsim avinsimpopalt totinsimpopalt avsimrecip totsimrecip avsimrecpop totsimrecpop popalt totpopalt avinalt totinalt avaltdist2 totaltdist2 avtaltdist2 totaaltdist2 avinaltdist2 totinaltdist2 avtinaltdist2 totainaltdist2"
 			foreach __e of local beheff {
-				if !`: list __e in __ns_newbeh' & !regexm("`__e'", "^((effcov|avxalt|avsamexalt|totxalt|totsamexalt)[1-8]|(bs|br)[0-9]+_[1-8]|sh[0-7]_[0-9]+|bu[0-9]+_[0-9]+)$") {
+				if !`: list __e in __ns_newbeh' & !regexm("`__e'", "^(linear|quadratic|avalt|avsim)#(linear|quadratic|avalt|avsim)(#(linear|quadratic|avalt|avsim))?$") & !regexm("`__e'", "^((effcov|avxalt|avsamexalt|totxalt|totsamexalt)[1-8]|(bs|br)[0-9]+_[1-8]|sh[0-7]_[0-9]+|bu[0-9]+_[0-9]+)$") {
 					di "{err}beheff(): unknown effect {bf:`__e'}; available: `__ns_newbeh'."
 					error 198
 				}

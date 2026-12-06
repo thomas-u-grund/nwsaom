@@ -234,7 +234,7 @@ effects two ego effects or only ego and dyadic effects. Interactions RSiena acce
 are refused too: {opt outiso} and {opt isolatenet} only with {opt egox()} (and {opt outdegree}), and the anti-isolate effects not at all. A covariate effect given for several
 variables is named by its coefficient name, e.g. {cmd:interact(samex_smoke1#egox_alcohol1)} (either spelling, {cmd:nodematch_smoke1} or {cmd:samex_smoke1}); with one variable the
 effect type alone works ({cmd:interact(samex#egox)}). Coefficients are named interact_{it:A}_{it:B}, or ix_{it:A}_{it:B} when that is longer than 32 characters; RSiena's name is in
-{bf:e(rsiena_labels)} and listed under the table with {opt detail}. Behavior interactions are not supported. See {help nwsaom_remarks##nwsaom_interaction:Interaction effects} in
+{bf:e(rsiena_labels)} and listed under the table with {opt detail}. Interactions of behavior effects are given in {opt beheff()} (see there). See {help nwsaom_remarks##nwsaom_interaction:Interaction effects} in
 nwsaom_remarks{p_end}
 
 {marker alias_options}{...}
@@ -283,7 +283,7 @@ a behavior selects on that behavior (coefficient {cmd:behsim} for the first beha
 dependent behavior as the covariate ("alcohol ego", "alcohol alter", "alcohol ego and alt"): the tie contribution is the sender's, the receiver's or the sum of both CURRENT
 behavior values minus the behavior's overall mean. As {opt behsim} the statistic uses the starting behavior and the simulation the live one. Network effects; require
 {opt behavior()}; with several behaviors, in the effect list of the behavior that is the covariate (coefficients {cmd:behegox_}{it:name} ... for behaviors 2, 3, ...){p_end}
-{synopt:{opt beheff(tokens)}}Behavior effects of network position, alters and similarity (RSiena's behavior-section effects of the network). Tokens:
+{synopt:{opt beheff(tokens)}}Behavior effects of network position, alters and similarity (RSiena's behavior-section effects of the network). A token {it:e1}{bf:#}{it:e2}[{bf:#}{it:e3}] of {bf:linear}, {bf:quadratic}, {bf:avalt} and {bf:avsim} is the interaction of two or three behavior effects (RSiena's {cmd:includeInteraction} on behavior effects; the components need not be in the model); its coefficient is {cmd:beh_}{it:e1}{cmd:_x_}{it:e2}. {bf:linear#avalt} equals {bf:avalt}, so RSiena and nwsaom cannot tell them apart. Tokens:
 {cmd:indeg outdeg recipdeg isolate outisolate} (ego's behavior times in-/out-/reciprocated degree, or indicator of being an in-/out-isolate),
 {cmd:totalt avaltpop totaltpop maxalt minalt avrecalt totrecalt} (sum, popularity-weighted average/sum, maximum, minimum of the alters' behavior; average/sum over reciprocated
 alters),

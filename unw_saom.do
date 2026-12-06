@@ -7923,6 +7923,7 @@ struct SaomBehaviorNativeConfig {
 	real rowvector termcodes	// one per term instance in Mbeh, in Mbeh's own order
 	real rowvector fntype		// protocol 11: endowment (1)/creation (2) codes per term
 	real scalar needv43		// protocol 43: behavior effects of the network x a covariate
+	real scalar needv169		// protocol 169: interactions of behavior effects
 	real scalar needv36		// protocol 36: effFrom terms (covariate main effects on a behavior)
 	real scalar needv35		// protocol 35: network-position / alter / similarity-family behavior effects (term codes 105-124)
 	real scalar needv154		// protocol 154: the quadratic shape statistic of the centred values (an older plugin sums the raw squares)
@@ -14493,6 +14494,10 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 			C.use_native = 0
 			C.use_batch = 0
 		}
+		if (C.cfgBeh.needv169 & k < 169) {
+			errprintf("{p 0 2 2}nwsaom: interactions of behavior effects need a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+			exit(198)
+		}
 		if ((C.cfgBeh.needv35 & k < 35) | (C.cfgBeh.needv36 & k < 38) | (C.cfgBeh.needv43 & k < 44) | (C.cfgBeh.needv154 & k < 154)) {
 			C.use_native = 0
 			C.use_batch = 0
@@ -15777,6 +15782,7 @@ struct SaomBehaviorNativeConfig scalar SaomBehaviorNativeSetup(class SaomBehavio
 	cfg.needv154 = 0
 	cfg.needv36 = 0
 	cfg.needv43 = 0
+	cfg.needv169 = 0
 	for (t=1; t<=Mbeh.nterms; t++) {
 		nm = Mbeh.names[t]
 		// protocol 11: endowment/creation terms are the eval term gated by
@@ -15795,6 +15801,7 @@ struct SaomBehaviorNativeConfig scalar SaomBehaviorNativeSetup(class SaomBehavio
 			cfg.termcodes[t] = strtoreal(substr(substr(nm, 4, .), 1, strpos(substr(nm, 4, .), "_") - 1))
 			if (cfg.fntype[t] != 0) cfg.eligible = 0
 			cfg.needv43 = 1
+			if (cfg.termcodes[t] >= 5000000) cfg.needv169 = 1
 		}
 		else if (_sb_bsparse(nm)[1] >= 0) {
 			cfg.termcodes[t] = 300 + 16 * _sb_bsparse(nm)[1] + _sb_bsparse(nm)[2] - 1
@@ -19765,7 +19772,32 @@ string scalar SaomMBAddTerms(class SaomBehaviorModel scalar Mbeh, string scalar 
 	out = ""
 	for (i=1; i<=cols(tk); i++) {
 		nm = tk[i]
-		if (nm == "linear") Mbeh.addterm("linear", &stat_saom_linear(), &change_saom_linear(), pre + "linear")
+		if (strpos(nm, "#")) {
+			// RSiena's interaction of two or three behavior effects (linear, quadratic, avalt, avsim)
+			string rowvector pp
+			real scalar q, kb, icode
+			real rowvector ik
+			string scalar ilab
+			pp = tokens(subinstr(nm, "#", " "))
+			if (cols(pp) < 2 | cols(pp) > 3) {
+				errprintf("nwsaom: an interaction of behavior effects joins two or three of linear quadratic avalt avsim with # (%s).\n", nm)
+				exit(198)
+			}
+			ik = J(1, cols(pp), 0)
+			ilab = ""
+			for (q=1; q<=cols(pp); q++) {
+				kb = (pp[q] == "linear") + 2 * (pp[q] == "quadratic") + 3 * (pp[q] == "avalt") + 4 * (pp[q] == "avsim")
+				if (kb == 0) {
+					errprintf("nwsaom: an interaction of behavior effects joins linear, quadratic, avalt or avsim (%s).\n", pp[q])
+					exit(198)
+				}
+				ik[q] = kb
+				ilab = ilab + (q > 1 ? "_x_" : "") + pp[q]
+			}
+			icode = (cols(ik) == 2 ? 5000000 + 100 * ik[1] + ik[2] : 6000000 + 10000 * ik[1] + 100 * ik[2] + ik[3])
+			Mbeh.addterm("bn_" + strofreal(icode) + "_0", &stat_saom_bn(), &change_saom_bs0_1(), pre + ilab)
+		}
+		else if (nm == "linear") Mbeh.addterm("linear", &stat_saom_linear(), &change_saom_linear(), pre + "linear")
 		else if (nm == "quadratic") Mbeh.addterm("quadratic", &stat_saom_quadratic(), &change_saom_quadratic(), pre + "quadratic")
 		else if (nm == "avalt") Mbeh.addterm("avalt", &stat_saom_avalt(), &change_saom_avalt(), pre + "avalt")
 		else if (nm == "avsim") Mbeh.addterm("avsim", &stat_saom_avsim(), &change_saom_avsim(), pre + "avsim")
