@@ -1737,6 +1737,715 @@
  },
  {
   "match": {
+   "shortName": "newrecip",
+   "varType": "gmm (one-mode network)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(newrecip))",
+   "nwsaom_option": "gmm(newrecip)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Observed statistic equals siena07 targets exactly; estimates within Monte Carlo error (RSiena 1.6.14, s50)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "persistrecip",
+   "varType": "gmm (one-mode network)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(persistrecip))",
+   "nwsaom_option": "gmm(persistrecip)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Observed statistic equals siena07 targets exactly; estimates within Monte Carlo error (RSiena 1.6.14, s50)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "realrecip",
+   "varType": "gmm (one-mode network)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(realrecip))",
+   "nwsaom_option": "gmm(realrecip)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Observed statistic equals siena07 targets exactly; estimates within Monte Carlo error (RSiena 1.6.14, s50)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "realtrans",
+   "varType": "gmm (one-mode network)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(realtrans))",
+   "nwsaom_option": "gmm(realtrans)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Observed statistic equals siena07 targets exactly; estimates within Monte Carlo error (RSiena 1.6.14, s50)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "agreetrans",
+   "varType": "gmm (one-mode network)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(agreetrans))",
+   "nwsaom_option": "gmm(agreetrans)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Observed statistic equals siena07 targets exactly; estimates within Monte Carlo error (RSiena 1.6.14, s50)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "egoX_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "constant covariate",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(egox:var))",
+   "nwsaom_option": "gmm(egox:var)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07; estimates within Monte Carlo error."
+  }
+ },
+ {
+  "match": {
+   "shortName": "simX_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "constant covariate",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(simx:var))",
+   "nwsaom_option": "gmm(simx:var)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07; estimates within Monte Carlo error."
+  }
+ },
+ {
+  "match": {
+   "shortName": "egoX_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "a behavior variable",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(egox:behavior))",
+   "nwsaom_option": "gmm(egox:behavior)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 (with behavior())."
+  }
+ },
+ {
+  "match": {
+   "shortName": "simX_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "a behavior variable",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(simx:behavior))",
+   "nwsaom_option": "gmm(simx:behavior)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 (with behavior())."
+  }
+ },
+ {
+  "match": {
+   "shortName": "avSim_gmm",
+   "varType": "gmm (behavior)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(avsim))",
+   "nwsaom_option": "gmm(avsim) / gmm(avsim:k) for behavior k",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 for the first and for later behaviors; estimates within Monte Carlo error."
+  }
+ },
+ {
+  "match": {
+   "shortName": "avAlt_gmm",
+   "varType": "gmm (behavior)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(avalt))",
+   "nwsaom_option": "gmm(avalt) / gmm(avalt:k) for behavior k",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 for the first and for later behaviors; estimates within Monte Carlo error."
+  }
+ },
+ {
+  "match": {
+   "shortName": "totAlt_gmm",
+   "varType": "gmm (behavior)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(totalt))",
+   "nwsaom_option": "gmm(totalt) / gmm(totalt:k) for behavior k",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 for the first and for later behaviors; estimates within Monte Carlo error."
+  }
+ },
+ {
+  "match": {
+   "shortName": "maxAlt_gmm",
+   "varType": "gmm (behavior)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(maxalt))",
+   "nwsaom_option": "gmm(maxalt) / gmm(maxalt:k) for behavior k",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 for the first and for later behaviors; estimates within Monte Carlo error."
+  }
+ },
+ {
+  "match": {
+   "shortName": "minAlt_gmm",
+   "varType": "gmm (behavior)",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as gmm(minalt))",
+   "nwsaom_option": "gmm(minalt) / gmm(minalt:k) for behavior k",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 for the first and for later behaviors; estimates within Monte Carlo error."
+  }
+ },
+ {
+  "match": {
+   "shortName": "crprod_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "another network",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as nwsaom multinet, gmm(crprod))",
+   "nwsaom_option": "nwsaom multinet, gmm(crprod)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 exactly; wide Monte Carlo tolerance (RSiena itself converges poorly)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "from_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "another network",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as nwsaom multinet, gmm(from))",
+   "nwsaom_option": "nwsaom multinet, gmm(from)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 exactly; wide Monte Carlo tolerance (RSiena itself converges poorly)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "to_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "another network",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as nwsaom multinet, gmm(to))",
+   "nwsaom_option": "nwsaom multinet, gmm(to)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Targets equal siena07 exactly; wide Monte Carlo tolerance (RSiena itself converges poorly)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "egoX_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "changing covariate",
+   "section": "V."
+  },
+  "set": {
+   "status": "NOT PLANNED",
+   "nwsaom_option": "",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "RSiena reads the covariate beyond its last wave in the last period: its own targets differ between runs, nothing reproducible to match."
+  }
+ },
+ {
+  "match": {
+   "shortName": "simX_gmm",
+   "varType": "gmm (one-mode network)",
+   "context": "changing covariate",
+   "section": "V."
+  },
+  "set": {
+   "status": "NOT PLANNED",
+   "nwsaom_option": "",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "As egoX_gmm of a changing covariate."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingSizeAct",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingsizeact)",
+   "nwsaom_option": "settings + settingsizeact",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingSizeActSqrt",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingsizeactsqrt)",
+   "nwsaom_option": "settings + settingsizeactsqrt",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingSizeActLog",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingsizeactlog)",
+   "nwsaom_option": "settings + settingsizeactlog",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingSizeActInv",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingsizeactinv)",
+   "nwsaom_option": "settings + settingsizeactinv",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingOppAct",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingoppact)",
+   "nwsaom_option": "settings + settingoppact",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingOppActSqrt",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingoppactsqrt)",
+   "nwsaom_option": "settings + settingoppactsqrt",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingOppActLog",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingoppactlog)",
+   "nwsaom_option": "settings + settingoppactlog",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingOppActD",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingoppactd)",
+   "nwsaom_option": "settings + settingoppactd",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingOppActSqrtD",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingoppactsqrtd)",
+   "nwsaom_option": "settings + settingoppactsqrtd",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingOppActLogD",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settingoppactlogd)",
+   "nwsaom_option": "settings + settingoppactlogd",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Simulated statistics at fixed parameters match siena07 within 0.25 sd; observed statistics equal the targets."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingLogCreationAct",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settinglogcreationact, deliberate deviation)",
+   "nwsaom_option": "settings + settinglogcreationact",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "RSiena 1.6.14 gives this effect zero contribution; nwsaom applies it to primary-setting creations."
+  }
+ },
+ {
+  "match": {
+   "shortName": "settingLogCreationActD",
+   "varType": "one-mode network",
+   "section": "O."
+  },
+  "set": {
+   "status": "IMPLEMENTED (as settinglogcreationactd, deliberate deviation)",
+   "nwsaom_option": "settings + settinglogcreationactd",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "RSiena 1.6.14 gives this effect zero contribution; nwsaom applies it to primary-setting creations."
+  }
+ },
+ {
+  "match": {
+   "shortName": "feedback",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, feedback)",
+   "nwsaom_option": "nwsaom continuous (always in the model)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "intercept",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, intercept)",
+   "nwsaom_option": "nwsaom continuous (always in the model)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "scale",
+   "varType": "rate (continuous behavior)",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, scale (estimated))",
+   "nwsaom_option": "nwsaom continuous (always in the model)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "avAlt",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, avalt)",
+   "nwsaom_option": "nwsaom continuous, zeffects(avalt)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "maxAlt",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, maxalt)",
+   "nwsaom_option": "nwsaom continuous, zeffects(maxalt)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "minAlt",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, minalt)",
+   "nwsaom_option": "nwsaom continuous, zeffects(minalt)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "indeg",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, indeg)",
+   "nwsaom_option": "nwsaom continuous, zeffects(indeg)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "indegSqrt",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, indegsqrt)",
+   "nwsaom_option": "nwsaom continuous, zeffects(indegsqrt)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "outdeg",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, outdeg)",
+   "nwsaom_option": "nwsaom continuous, zeffects(outdeg)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "outdegSqrt",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, outdegsqrt)",
+   "nwsaom_option": "nwsaom continuous, zeffects(outdegsqrt)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "isolateOut",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, isolateout)",
+   "nwsaom_option": "nwsaom continuous, zeffects(isolateout)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "recipDeg",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, recipdeg)",
+   "nwsaom_option": "nwsaom continuous, zeffects(recipdeg)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "outInBalance",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, outinbalance)",
+   "nwsaom_option": "nwsaom continuous, zeffects(outinbalance)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "nonrecipDeg",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, nonrecipdeg)",
+   "nwsaom_option": "nwsaom continuous, zeffects(nonrecipdeg)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Estimates agree with siena07 (RSiena 1.6.14, 3 waves, n=30)."
+  }
+ },
+ {
+  "match": {
+   "shortName": "wiener",
+   "varType": "continuous behavior",
+   "section": "U."
+  },
+  "set": {
+   "status": "PARTIAL (fixed at 1)",
+   "nwsaom_option": "nwsaom continuous",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "The Wiener parameter is fixed at 1; the one-period free Wiener parameter is not offered."
+  }
+ },
+ {
+  "match": {
+   "shortName": "egoX",
+   "varType": "one-mode network",
+   "section": "N."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, effects(behegox))",
+   "nwsaom_option": "nwsaom continuous, effects(behegox)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Continuous variable as covariate of the network."
+  }
+ },
+ {
+  "match": {
+   "shortName": "altX",
+   "varType": "one-mode network",
+   "section": "N."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, effects(behaltx))",
+   "nwsaom_option": "nwsaom continuous, effects(behaltx)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Continuous variable as covariate of the network."
+  }
+ },
+ {
+  "match": {
+   "shortName": "egoPlusAltX",
+   "varType": "one-mode network",
+   "section": "N."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, effects(behegoplusalt))",
+   "nwsaom_option": "nwsaom continuous, effects(behegoplusalt)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Continuous variable as covariate of the network."
+  }
+ },
+ {
+  "match": {
+   "shortName": "simX",
+   "varType": "one-mode network",
+   "section": "N."
+  },
+  "set": {
+   "status": "IMPLEMENTED (nwsaom continuous, effects(behsim))",
+   "nwsaom_option": "nwsaom continuous, effects(behsim)",
+   "nwsaom_roles": "eval",
+   "validated": "yes",
+   "notes": "Continuous variable as covariate of the network."
+  }
+ },
+ {
+  "match": {
    "shortName": "egoX_gmm",
    "varType": "gmm (non-directed network)",
    "context": "constant covariate",
