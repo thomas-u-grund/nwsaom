@@ -6,7 +6,7 @@ program define _nwsaom_gmm
 		syntax, CMD(string asis)
 		local c = lower(`"`cmd'"')
 		local bad ""
-		foreach o in ml behavior groups present joinat leaveat missnet missbeh structural ratecov symmetric symtype fix tvcov endow creation {
+		foreach o in ml groups present joinat leaveat missnet missbeh structural ratecov symmetric symtype fix tvcov endow creation {
 			if regexm(`"`c'"', "[ ,]`o'[ (,]") | regexm(`"`c'"', "[ ,]`o'$") local bad "`bad' `o'"
 		}
 		if "`bad'" != "" {
@@ -31,6 +31,14 @@ program define _nwsaom_gmm
 			if strpos("`g'", ":") {
 				gettoken kd vn : g, parse(":")
 				local vn = subinstr("`vn'", ":", "", 1)
+				if "`vn'" == "behavior" & inlist(lower("`kd'"), "egox", "simx") {
+					local hasb = regexm(`"`c'"', "[ ,]behavior[ ]*\(")
+					if !`hasb' {
+						di "{p 0 0 2}{err}gmm(): `g' needs {bf:behavior()}.{p_end}"
+						error 198
+					}
+					continue
+				}
 				if !inlist(lower("`kd'"), "egox", "simx") | "`vn'" == "" {
 					di "{p 0 0 2}{err}gmm(): `g' is not a GMoM statistic; covariate statistics are written egox:varname and simx:varname.{p_end}"
 					error 198
@@ -42,8 +50,15 @@ program define _nwsaom_gmm
 				}
 				continue
 			}
+			if inlist("`g'", "avalt", "avsim", "totalt", "maxalt", "minalt") {
+				if !regexm(`"`c'"', "[ ,]behavior[ ]*\(") {
+					di "{p 0 0 2}{err}gmm(): `g' is a statistic of a behavior and needs {bf:behavior()}.{p_end}"
+					error 198
+				}
+				continue
+			}
 			if !inlist("`g'", "newrecip", "realrecip", "persistrecip", "realtrans", "agreetrans") {
-				di "{p 0 0 2}{err}gmm(): `g' is not a GMoM statistic; the statistics are newrecip, realrecip, persistrecip, realtrans, agreetrans, egox:varname and simx:varname.{p_end}"
+				di "{p 0 0 2}{err}gmm(): `g' is not a GMoM statistic; the statistics are newrecip, realrecip, persistrecip, realtrans, agreetrans, egox:varname, simx:varname, egox:behavior, simx:behavior, avalt, avsim, totalt, maxalt and minalt.{p_end}"
 				error 198
 			}
 		}
@@ -53,6 +68,10 @@ program define _nwsaom_gmm
 			di "{err}gmm() needs at least one statistic."
 			error 198
 		}
+	}
+	else if "`sub'" == "runmb" {
+		syntax, K0(integer) K3(integer) FIRSTG(real)
+		mata: __ns_fit_mb = SaomEstimateRMGMMB(__ns_mbGw, __nwsaom_last_M, __ns_mbBw, __ns_mbmin, __ns_mbmax, __ns_mbsim, __ns_mbover, __ns_mbMb, __nwsaom_theta0, __nwsaom_theta0beh, tokens("$NWSAOM_GMM"), `k0', `k3', `firstg')
 	}
 	else if "`sub'" == "run" {
 		syntax, K0(integer) K3(integer) FIRSTG(real)
