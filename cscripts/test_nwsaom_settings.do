@@ -128,6 +128,10 @@ capture nwsaom, wave1(w1) wave2(w2) outdegree reciprocity settings symmetric
 assert _rc == 198
 di "PASS settings does not combine with symmetric"
 quietly nwsaom, wave1(w1) wave2(w2) outdegree reciprocity settings seed(1)
-capture estat importance
-assert _rc == 198
-di "PASS estat importance after a settings fit is refused (estat gof and estat simulate: test_nwsaom_estatx)"
+* estat importance after a settings fit: RSiena's sienaRI on a settings fit (dev/saom_settings_ri.R) treats the model as the ordinary one: sigma 0.4361 (density),
+* 0.2125 (reciprocity), R_H 0.0579 at the RSiena estimates -1.266 / 1.633 (the sigma depends on the coefficients only slightly)
+estat importance
+matrix S = r(sigma)
+assert abs(S[1, 1] - 0.4361) < 0.01 & abs(S[2, 1] - 0.2125) < 0.01
+assert abs(r(certainty)[1, 1] - 0.0579) < 0.01
+di "PASS estat importance after a settings fit equals RSiena's sienaRI (estat gof and estat simulate: test_nwsaom_estatx)"

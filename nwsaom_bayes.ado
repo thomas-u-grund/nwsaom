@@ -68,6 +68,10 @@ program nwsaom_bayes, eclass
 		di as err "{p 0 0 2}nwsaom bayes is not yet available with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
 		exit 198
 	}
+	if e(behabs) < . {
+		di as err "{p 0 0 2}nwsaom bayes is not available after a fit with behmodeltype(2) (absorbing boundaries of the behavior).{p_end}"
+		exit 198
+	}
 	local symval = 0
 	if !`mn' & `"`e(symtype)'"' != "" {
 		if `"`e(symtype)'"' != "forcing" {

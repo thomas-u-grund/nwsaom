@@ -30,11 +30,9 @@ di "PASS estat simulate after the settings model equals RSiena's simulation"
 estat gof, nsim(100) seed(2) stats(outdegree indegree triad)
 assert r(p_outdegree) > 0.05 & r(p_indegree) > 0.05 & r(p_triad) < 0.05
 di "PASS estat gof after the settings model: outdegree and indegree fit, the triad census does not (as sienaGOF)"
-capture estat importance
-assert _rc == 198
 capture estat simulate, nsim(5) rates(1 2)
 assert _rc == 198
-di "PASS estat after the settings model: importance and rates() are refused"
+di "PASS estat after the settings model: rates() is refused (estat importance: test_nwsaom_settings)"
 
 * 2. nwsaom multinet with a co-evolving behavior: estat simulate, gof and importance. The model (outdegree + reciprocity in both networks, behavior linear, quadratic,
 *    average alter of net 1 and of net 2) is simulated by RSiena 1.6.14 at the nwsaom estimates below (dev/saom_estat_mnbeh.R): mean ties / mutual dyads of net 1 460.5 / 93.5

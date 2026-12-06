@@ -17,4 +17,6 @@ program define _nwsaom_postengine, eclass
 	ereturn local engine "`__eng'"
 	ereturn local engine_why "`__why'"
 	if "$NWSAOM_SETTINGS" != "" ereturn scalar settings = 1
+	if "$NWSAOM_OFFSET" != "" ereturn scalar offset = $NWSAOM_OFFSET
+	if "$NWSAOM_BEHABS" != "" ereturn scalar behabs = $NWSAOM_BEHABS
 end
