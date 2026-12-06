@@ -121,7 +121,7 @@ static void bml_score(bctx_t *B, const double *th, double *S, double *H) {
 		}
 		for (h = 0; h < B->nvar; h++) {
 			long q = KT + h * B->nper + pd;
-			S[q] = cnt[h] / B->rho[h * B->nper + pd] - (double)n;
+			S[q] = cnt[h] / B->rho[h * B->nper + pd] - bne(B, h);
 			H[q * KP + q] = cnt[h] / (B->rho[h * B->nper + pd] * B->rho[h * B->nper + pd]);
 		}
 	}

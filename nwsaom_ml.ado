@@ -52,21 +52,23 @@ program nwsaom_ml, eclass
 	local symval = 0
 	if !`mn' & `"`e(symtype)'"' != "" {
 		if `"`e(symtype)'"' != "forcing" {
-			di as err "{p 0 0 2}maximum likelihood estimation of a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only, as the other model types need other chains.{p_end}"
+			di as err "{p 0 0 2}maximum likelihood estimation of a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only. RSiena's maximum likelihood does not evaluate the other types as such (its chain for the confirmation model is the chain of the forcing model, its pairwise types break down, and it refuses the double-step types), so they are not offered.{p_end}"
 			exit 198
 		}
 		local symval = 4
 	}
-	if !`mn' & (e(twomode) == 1 | `"`e(ratecov)'"' != "") {
-		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network (or one non-directed network of the forcing model) with at most one co-evolving behavior, without two-mode data or rate covariates.{p_end}"
+	if !`mn' & ((e(twomode) == 1 & e(has_behavior) == 1) | `"`e(ratecov)'"' != "") {
+		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network, one non-directed network of the forcing model or one two-mode network, with at most one co-evolving behavior (not for a two-mode network), without rate covariates.{p_end}"
 		exit 198
 	}
-	if !`mn' mata: st_numscalar("__nwsaom_ml_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0)
+	if !`mn' mata: st_numscalar("__nwsaom_ml_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | (rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0 & `=(e(twomode) == 1)' == 0))
 	if `mn' scalar __nwsaom_ml_bad = 0
-	if scalar(__nwsaom_ml_bad) == 1 | `"`e(missnet)'`e(missbeh)'`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
-		di as err "{p 0 0 2}maximum likelihood estimation does not cover endowment/creation effects, present()/joinat()/leaveat(), structural() or missing-data options.{p_end}"
+	if scalar(__nwsaom_ml_bad) == 1 | `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
+		di as err "{p 0 0 2}maximum likelihood estimation does not cover endowment/creation effects, present()/joinat()/leaveat() or structural().{p_end}"
 		exit 198
 	}
+	local __nsm_mlmiss ""
+	_nwsaom_mlmiss, mn(`mn') symval(`symval')
 	local nwaves = e(nwaves)
 	local nper = `nwaves' - 1
 	local coev = (e(has_behavior) == 1)
@@ -119,7 +121,15 @@ program nwsaom_ml, eclass
 	if !`mn' mata: __nwsaom_ml_Gs = (`gs')
 	di as txt "{p 0 0 2}Maximum likelihood (iterations: phase 1 `n1', phase 2 `nsub' x `nstart2', phase 3 `n3') ...{p_end}"
 	if `mn' mata: st_matrix("`out'", SaomMNMLRun(`nper', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `pbmb'))
-	else mata: st_matrix("`out'", SaomMLRun(__nwsaom_ml_Gs, `nper', __nwsaom_last_M, `coev', `mbs', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `symval'))
+	else {
+		global NWSAOM_MLMISS "`__nsm_mlmiss'"
+		global NWSAOM_MLTM "`=(e(twomode) == 1)'"
+		capture noisily mata: st_matrix("`out'", SaomMLRun(__nwsaom_ml_Gs, `nper', __nwsaom_last_M, `coev', `mbs', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `symval'))
+		local __rc = _rc
+		global NWSAOM_MLMISS
+		global NWSAOM_MLTM
+		if `__rc' exit `__rc'
+	}
 	capture mata: mata drop __nwsaom_ml_Gs __nwsaom_ml_Mb0 __nwsaom_ml_Bw0
 	local KP = `K' + `NR'
 	local ok = scalar(__saom_ml_okinfo)

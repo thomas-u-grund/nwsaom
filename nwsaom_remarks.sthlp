@@ -1208,8 +1208,20 @@ Controls in {opt mloptions()}: {opt n1(#)} iterations of phase 1 (default 50), {
 {opt n3(#)} iterations of phase 3 (1000), {opt mult(#)}
 Metropolis-Hastings steps per iteration as a multiple of the number of tie changes (5), {opt gain(#)} the initial gain (0.2), {opt seed(#)}.
 The estimator covers one directed one-mode network, with or without one co-evolving behavior (behavior ministeps and their rates are part of the augmented data; {cmd:e(rates_beh)},
-{cmd:e(rates_beh_ml)}), without endowment/creation effects, rate covariates, structural zeros,
-missing data or composition change. It takes several minutes for the default controls.
+{cmd:e(rates_beh_ml)}), one non-directed network of the forcing model and one two-mode network (the actors act and choose among the events; no behavior with a two-mode network), without endowment/creation
+effects, rate covariates, structural zeros or composition change. It takes several minutes for the default controls.
+
+{pstd}
+{it:Missing data.} Missing tie values and missing behavior values are allowed (one directed or two-mode network, with or without one behavior; as in RSiena, the missing values are treated as unknown: the
+start values of the missing entries of a period are drawn together with the sequence of ministeps from the distribution of the observed start wave, and the end values are free). The Metropolis-Hastings
+steps of the sequence are supplemented by steps that insert or delete a ministep of an entry that is missing at the end and by steps that insert or delete a ministep together with a change of a start value
+that is missing at the start. Not available for a non-directed network or for {cmd:nwsaom multinet} with missing values.
+
+{pstd}
+{it:Other non-directed model types.} Only the forcing model (the default of {opt symmetric}, RSiena's {cmd:modelType = 2}) is available. In RSiena, {cmd:siena07(maxlike = TRUE)} does not make a distinction
+for the confirmation model ({cmd:modelType = 3}): the chain it samples contains only the choices of the actors, not the confirmations of the partners, so it is the chain of the forcing model; and for the
+pairwise model types ({cmd:modelType} 4 to 6) the probability of a ministep is taken from a quantity that its chain code does not compute for these types, so the estimation breaks down. The double-step
+types (7 to 10) are refused by RSiena itself. {cmd:nwsaom} refuses all of them with an error message instead of fitting a different model.
 The point estimates come from phase 2; {opt n3()} only sets how many iterations of phase 3 are used for the standard errors and the convergence check (as in RSiena), so a larger {opt n3()} leaves the
 estimates unchanged and changes the standard errors and the t-ratio of the scores. If the check ends {it:poor} or {it:acceptable}, raise {opt n3()} (and {opt nstart2()}); the estimates stay the same
 unless phase 2 changes.

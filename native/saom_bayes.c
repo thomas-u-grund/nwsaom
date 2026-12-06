@@ -42,6 +42,33 @@ typedef struct {
 	double *bv, *behc;		/* the behavior (1..n) and the centred behavior; NULL without a behavior */
 } bstate_t;
 
+/* missing data (protocol 350): per period the options (network dyads, behavior actors) missing at the start and at the end of the period. The start
+   values of the options missing at the start are part of the chain (RSiena's prior: independent, the observed distribution of the start wave); the
+   end values of the options missing at the end are free. sd: the current departure of the imputed start value from the one in the data (network 0/1,
+   behavior difference); sbase: the imputed start value in the data. */
+typedef struct {
+	long ns, ne;
+	int *sk, *si, *sj, *ek, *ei, *ej;
+	long *ekey;
+	int *sd;
+	double *sbase;
+} bmisp_t;
+#define BMISS_FOFF 512
+#define BMISS_FN 1024
+static bmisp_t g_miss[64];
+static int g_miss_on = 0;
+static double g_miss_dens[MAXNETS][64];
+static double *g_miss_freq[64];
+static void miss_free(void) {
+	int pd;
+	for (pd = 0; pd < 64; pd++) {
+		free(g_miss[pd].sk); free(g_miss[pd].si); free(g_miss[pd].sj); free(g_miss[pd].ek); free(g_miss[pd].ei); free(g_miss[pd].ej); free(g_miss[pd].ekey); free(g_miss[pd].sd); free(g_miss[pd].sbase);
+		memset(&g_miss[pd], 0, sizeof(bmisp_t));
+		free(g_miss_freq[pd]); g_miss_freq[pd] = NULL;
+	}
+	g_miss_on = 0;
+}
+
 typedef struct {
 	const model_t *M;		/* the model of the first network (behavior terms, actor count) */
 	int nnet, useavail;		/* number of dependent networks (several: nwsaom multinet); alternatives restricted (allowOnly, constraints between networks) */
@@ -78,6 +105,10 @@ typedef struct {
 	long plcap;
 	double *zend;			/* behavior at the end of each period, zend[pd * n + (i-1)] */
 	double geo;			/* msb of an inserted pair: truncated geometric offset with this ratio (0: uniform, RSiena) */
+	bmisp_t *mp;			/* missing data per period (NULL: none) */
+	int twomode;			/* a two-mode network (protocol 351): the egos are the actors (egos[0..ne-1]) and the alternatives of an actor are the events (availability) */
+	long ne;			/* the number of egos of the network variables (n, or the number of actors of a two-mode network) */
+	int *egos;
 } bctx_t;
 
 static double b_unif(bctx_t *B) {
@@ -127,6 +158,7 @@ static void bwork_ensure(bctx_t *B, long need) {
 	B->nxt = (int *)realloc(B->nxt, (size_t)B->tcap * sizeof(int));
 }
 
+static double bne(const bctx_t *B, long w) { return (double)(w < B->nnet ? B->ne : B->n); }		/* the number of egos of dependent variable w */
 static int b_isdiag(const bctx_t *B, int k, long i, long j) { return k < B->nnet ? (i == j) : (j == 0); }
 static double bsumrho(const bctx_t *B, long pd) { long w; double s = 0.0; for (w = 0; w < B->nvar; w++) s += B->rho[w * B->nper + pd]; return s; }
 static batch_state_t *bbs(const bctx_t *B, int net) { return B->nnet > 1 ? &batch_states[net] : batch_cur; }
@@ -164,10 +196,13 @@ static const double *bavail(bctx_t *B, bstate_t *st, int net, long actor) {
 	const model_t *M = B->Mp[net];
 	long n = B->n, j;
 	int cs = 0, co = 0, dis = 0, alo = 0, o = 0, con = 0;
+	int tmego = 0;
 	if (!B->useavail) return NULL;
+	tmego = (B->twomode && M->nstruct > 0 && M->struct_off && M->struct_off[actor + 1] > M->struct_off[actor]);
 	if (B->nnet == 2 && (mn_con01 | mn_con10)) { o = 1 - net; cs = (net == 0) ? mn_con01 : mn_con10; co = (net == 0) ? mn_con10 : mn_con01; dis = (cs | co) & 2; alo = (cs | co) & 4; con = 1; }
-	if (!con && !M->updown) return NULL;
-	for (j = 1; j <= n; j++) B->availbuf[j] = 1.0;
+	if (!con && !M->updown && !tmego) return NULL;
+	for (j = 1; j <= n; j++) B->availbuf[j] = tmego ? 0.0 : 1.0;
+	if (tmego) { long q; for (q = M->fr_off[actor]; q < M->fr_off[actor + 1]; q++) B->availbuf[M->fr_j[q]] = 1.0; }
 	for (j = 1; j <= n; j++) {
 		int tie, ok = 1;
 		if (j == actor) continue;
@@ -275,6 +310,14 @@ static void bbuild_state(bctx_t *B, long pd, bstate_t *st) {
 		for (r = 1; r <= n; r++) st->behc[r] = st->bv[r] - B->M->behOverallMean;
 	}
 	else { st->bv = NULL; st->behc = NULL; }
+	if (B->mp) {		/* the current imputed start values of the options missing at the start */
+		const bmisp_t *m = &B->mp[pd];
+		for (r = 0; r < m->ns; r++) {
+			if (!m->sd[r]) continue;
+			if (m->sk[r] < B->nnet) toggle(&st->g[m->sk[r]], m->si[r], m->sj[r]);
+			else if (st->bv) { st->bv[m->si[r]] += (double)m->sd[r]; st->behc[m->si[r]] = st->bv[m->si[r]] - B->M->behOverallMean; }
+		}
+	}
 }
 static void bfree_state(bctx_t *B, bstate_t *st) { int net; for (net = 0; net < B->nnet; net++) graph_free(&st->g[net]); free(st->bv); free(st->behc); st->bv = st->behc = NULL; }
 /* the persistent state of period pd, moved to the state before ministep pos */
@@ -299,7 +342,7 @@ static void binvalidate(bctx_t *B, long pd) {
 }
 
 /* ---- chain moves --------------------------------------------------------------- */
-typedef struct { double tried[5], acc[5]; } bmoves_t;	/* 0 diagonal insert, 1 diagonal cancel, 2 permute, 3 insert-permute, 4 delete-permute */
+typedef struct { double tried[9], acc[9]; } bmoves_t;	/* 0 diagonal insert, 1 diagonal cancel, 2 permute, 3 insert-permute, 4 delete-permute, 5 insert / 6 delete a ministep of an option missing at the end, 7 insert / 8 delete a ministep with a change of the missing start value */
 
 /* the option of a ministep (for the consecutive cancelling pairs and the permuted blocks): a network tie (i,j), the behavior of an actor; -1 for a network diagonal */
 static long bkey(const bctx_t *B, int k, long i, long j) {
@@ -392,11 +435,11 @@ static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 	double srho = bsumrho(B, pd);
 	for (r = 0; r < R; r++) if (b_isdiag(B, c->ek[r], c->ei[r], c->ej[r])) D++;
 	if (insert) {
-		long g = b_randint(B, R + 1), i = 1 + b_randint(B, n);
+		long g = b_randint(B, R + 1), i = B->twomode ? B->egos[b_randint(B, B->ne)] : 1 + b_randint(B, n);
 		int k = bpickvar(B, pd);
 		bstate_t *st = bgoto(B, pd, g);
 		double lp = bstep_lp(B, st, k, i, k < B->nnet ? i : 0);
-		double la = lp + log((double)n) + log(srho) - log((double)(D + 1));
+		double la = lp + log((double)B->ne) + log(srho) - log((double)(D + 1));
 		mv->tried[0] += 1.0;
 		if (log(b_unif(B)) < la) {
 			bchain_ensure(c, R + 1);
@@ -413,7 +456,7 @@ static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 		long t = b_randint(B, D), q = -1;
 		double la;
 		for (r = 0; r < R; r++) if (b_isdiag(B, c->ek[r], c->ei[r], c->ej[r])) { if (t-- == 0) { q = r; break; } }
-		la = -c->lp[q] - log((double)n) - log(srho) + log((double)D);
+		la = -c->lp[q] - log((double)B->ne) - log(srho) + log((double)D);
 		mv->tried[1] += 1.0;
 		if (log(b_unif(B)) < la) {
 			memmove(c->ei + q, c->ei + q + 1, (size_t)(R - q - 1) * sizeof(int));
@@ -476,7 +519,7 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 	if (R < 1 || n < 2) return;
 	msa = b_randint(B, R);
 	k0 = bpickvar(B, pd);
-	i0 = 1 + b_randint(B, n);
+	i0 = B->twomode ? B->egos[b_randint(B, B->ne)] : 1 + b_randint(B, n);
 	if (k0 == c->ek[msa] && i0 == c->ei[msa]) return;
 	rho = B->rho[k0 * B->nper + pd];
 	st = bgoto(B, pd, msa);
@@ -550,7 +593,7 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 	B->ppos[pd] = msb;
 	Kp = bccp(B, B->tek, B->tei, B->tej, R + 2, 0);
 	if (Kp < 1) Kp = 1;
-	la = dl + log(rho) + log(srho) + log((double)n) + log((double)R) + lwoff - log((double)(R + 1)) - log((double)(R + 2)) - log((double)Kp);
+	la = dl + log(rho) + log(srho) + log((double)B->ne) + log((double)R) + lwoff - log((double)(R + 1)) - log((double)(R + 2)) - log((double)Kp);
 	mv->tried[3] += 1.0;
 	if (log(b_unif(B)) < la) {
 		bchain_ensure(c, R + 2);
@@ -614,7 +657,7 @@ static void bmove_delperm(bctx_t *B, long pd, bmoves_t *mv) {
 	Rc = R - 2;
 	if (CL < 1) CL = 1;
 	/* the inverse insertion has Delta = lp(X2) - dl */
-	la = -(c->lp[msb] - dl) - log(rho) - log(srho) - log((double)n) - log((double)Rc) - blwoffset(B, CL, m) + log((double)(Rc + 1)) + log((double)(Rc + 2)) + log((double)K);
+	la = -(c->lp[msb] - dl) - log(rho) - log(srho) - log((double)B->ne) - log((double)Rc) - blwoffset(B, CL, m) + log((double)(Rc + 1)) + log((double)(Rc + 2)) + log((double)K);
 	mv->tried[4] += 1.0;
 	if (log(b_unif(B)) < la) {
 		for (s = 0; s < m; s++) { c->ei[msa + s] = B->tei[s]; c->ej[msa + s] = B->tej[s]; c->ek[msa + s] = B->tek[s]; c->lp[msa + s] = B->tlp[s]; }
@@ -630,6 +673,190 @@ static void bmove_delperm(bctx_t *B, long pd, bmoves_t *mv) {
 	else bc0update(B, pd, (m < c0i ? m : c0i), 0);
 }
 
+
+/* ---- moves for missing data (protocol 350) ------------------------------------------------------------------------------------
+   Target per period: pi(y0mis, c) ~ P0(y0mis) pi(c | y0), c a chain from the start state (observed, plus the imputed values y0mis of the options missing at
+   the start) to a state that agrees with the data at the end except in the options missing at the end. P0: independent, the observed distribution of the
+   start wave (RSiena: Bernoulli with the observed density; behavior: the observed frequencies of the values). Four moves (the acceptance probabilities are
+   derived from the proposal densities and checked by exact enumeration, dev/saom_ml_exact_miss.R):
+     insert / delete a ministep of an option missing at the end anywhere in the chain (the end value is free);
+     insert / delete a ministep of an option missing at the start anywhere in the chain together with the change of its start value that keeps the later
+     states (RSiena's insert-missing / delete-missing). */
+static long bmkey(const bctx_t *B, int k, long i, long j) { return (k >= B->nnet && j == 0) ? -1 : bkey(B, k, i, j); }		/* the option of a ministep; a diagonal behavior ministep has none */
+static int bmiss_inE(const bmisp_t *m, long key) {
+	long lo = 0, hi = m->ne - 1;
+	while (lo <= hi) { long mid = (lo + hi) / 2; if (m->ekey[mid] == key) return 1; if (m->ekey[mid] < key) lo = mid + 1; else hi = mid - 1; }
+	return 0;
+}
+static double bmiss_prior(const bctx_t *B, long pd, int k, double v) {
+	if (k < B->nnet) { double d = g_miss_dens[k][pd]; return (v > 0.5) ? d : 1.0 - d; }
+	{ long ix = (long)floor(v + 0.5) + BMISS_FOFF; if (ix < 0 || ix >= BMISS_FN || !g_miss_freq[pd]) return 0.0; return g_miss_freq[pd][ix]; }
+}
+static double bmiss_curval(const bctx_t *B, const bmisp_t *m, long o) { return m->sk[o] < B->nnet ? (double)(((int)m->sbase[o]) ^ (m->sd[o] & 1)) : m->sbase[o] + (double)m->sd[o]; }
+
+static void bmove_endins(bctx_t *B, long pd, bmoves_t *mv) {
+	bchain_t *c = &B->ch[pd];
+	const bmisp_t *m;
+	long R = c->R, nE, o, g, r, mE = 0;
+	int k, i, j;
+	bstate_t *st;
+	double lpn, dl = 0.0, la;
+	if (!B->mp) return;
+	m = &B->mp[pd]; nE = m->ne;
+	if (nE <= 0) return;
+	o = b_randint(B, nE); g = b_randint(B, R + 1);
+	k = m->ek[o]; i = m->ei[o]; j = m->ej[o];
+	if (k >= B->nnet) j = (rng_unif(&B->rng) < 0.5) ? -1 : 1;
+	st = bgoto(B, pd, g);
+	if (!bstep_valid(B, st, k, i, j)) return;
+	lpn = bstep_lp(B, st, k, i, j);
+	bwork_ensure(B, R + 4);
+	bapply(B, st, k, i, j);
+	for (r = g; r < R; r++) {
+		double l;
+		if (!bstep_valid(B, st, c->ek[r], c->ei[r], c->ej[r])) { binvalidate(B, pd); return; }
+		l = bstep_lp(B, st, c->ek[r], c->ei[r], c->ej[r]);
+		B->tlp[r - g] = l; dl += l - c->lp[r];
+		bapply(B, st, c->ek[r], c->ei[r], c->ej[r]);
+	}
+	for (r = 0; r < R; r++) { long key = bmkey(B, c->ek[r], c->ei[r], c->ej[r]); if (key >= 0 && bmiss_inE(m, key)) mE++; }
+	la = log(B->rho[(long)k * B->nper + pd]) + lpn + dl + log((double)nE) + (k >= B->nnet ? log(2.0) : 0.0) - log((double)(mE + 1));
+	mv->tried[5] += 1.0;
+	if (log(b_unif(B)) < la) {
+		bchain_ensure(c, R + 1);
+		memmove(c->ei + g + 1, c->ei + g, (size_t)(R - g) * sizeof(int));
+		memmove(c->ej + g + 1, c->ej + g, (size_t)(R - g) * sizeof(int));
+		memmove(c->ek + g + 1, c->ek + g, (size_t)(R - g) * sizeof(signed char));
+		memmove(c->lp + g + 1, c->lp + g, (size_t)(R - g) * sizeof(double));
+		c->ei[g] = i; c->ej[g] = j; c->ek[g] = (signed char)k; c->lp[g] = lpn;
+		for (r = g; r < R; r++) c->lp[r + 1] = B->tlp[r - g];
+		c->R = R + 1;
+		mv->acc[5] += 1.0;
+	}
+	binvalidate(B, pd);
+}
+static void bmove_enddel(bctx_t *B, long pd, bmoves_t *mv) {
+	bchain_t *c = &B->ch[pd];
+	const bmisp_t *m;
+	long R = c->R, nE, mE = 0, t, q = -1, r;
+	int k;
+	bstate_t *st;
+	double dl = 0.0, la;
+	if (!B->mp) return;
+	m = &B->mp[pd]; nE = m->ne;
+	if (nE <= 0 || R < 1) return;
+	for (r = 0; r < R; r++) { long key = bmkey(B, c->ek[r], c->ei[r], c->ej[r]); if (key >= 0 && bmiss_inE(m, key)) mE++; }
+	if (mE == 0) return;
+	t = b_randint(B, mE);
+	for (r = 0; r < R; r++) { long key = bmkey(B, c->ek[r], c->ei[r], c->ej[r]); if (key >= 0 && bmiss_inE(m, key)) { if (t-- == 0) { q = r; break; } } }
+	k = c->ek[q];
+	bwork_ensure(B, R + 4);
+	st = bgoto(B, pd, q);
+	for (r = q + 1; r < R; r++) {
+		double l;
+		if (!bstep_valid(B, st, c->ek[r], c->ei[r], c->ej[r])) { binvalidate(B, pd); return; }
+		l = bstep_lp(B, st, c->ek[r], c->ei[r], c->ej[r]);
+		B->tlp[r - q - 1] = l; dl += l - c->lp[r];
+		bapply(B, st, c->ek[r], c->ei[r], c->ej[r]);
+	}
+	la = -log(B->rho[(long)k * B->nper + pd]) - c->lp[q] + dl - log((double)nE) - (k >= B->nnet ? log(2.0) : 0.0) + log((double)mE);
+	mv->tried[6] += 1.0;
+	if (log(b_unif(B)) < la) {
+		memmove(c->ei + q, c->ei + q + 1, (size_t)(R - q - 1) * sizeof(int));
+		memmove(c->ej + q, c->ej + q + 1, (size_t)(R - q - 1) * sizeof(int));
+		memmove(c->ek + q, c->ek + q + 1, (size_t)(R - q - 1) * sizeof(signed char));
+		memmove(c->lp + q, c->lp + q + 1, (size_t)(R - q - 1) * sizeof(double));
+		for (r = q + 1; r < R; r++) c->lp[r - 1] = B->tlp[r - q - 1];
+		c->R = R - 1;
+		mv->acc[6] += 1.0;
+	}
+	binvalidate(B, pd);
+}
+/* insert (ins = 1) or delete a ministep of an option o missing at the start, with the change of its start value */
+static void bmove_startmove(bctx_t *B, long pd, bmoves_t *mv, int ins) {
+	bchain_t *c = &B->ch[pd];
+	bmisp_t *m;
+	long R = c->R, nS, o, g = 0, q = -1, mo = 0, r, t;
+	int k, i, j, save, nsd, isbeh;
+	bstate_t *st;
+	double dl = 0.0, la, vold, vnew, p0o, p0n, lpn = 0.0, rho, lo, hi;
+	nsd = 0;
+	long key;
+	if (!B->mp) return;
+	m = &B->mp[pd]; nS = m->ns;
+	if (nS <= 0) return;
+	o = b_randint(B, nS);
+	k = m->sk[o]; i = m->si[o]; j = m->sj[o];
+	isbeh = (k >= B->nnet);
+	key = bkey(B, k, i, j);
+	for (r = 0; r < R; r++) if (bmkey(B, c->ek[r], c->ei[r], c->ej[r]) == key) mo++;
+	save = m->sd[o];
+	vold = bmiss_curval(B, m, o);
+	if (ins) {
+		g = b_randint(B, R + 1);
+		if (isbeh) j = (rng_unif(&B->rng) < 0.5) ? -1 : 1;
+		if (isbeh) { vnew = vold - (double)j; nsd = save - j; } else { vnew = 1.0 - vold; nsd = save ^ 1; }
+	}
+	else {
+		if (mo == 0) return;
+		t = b_randint(B, mo);
+		for (r = 0; r < R; r++) if (bmkey(B, c->ek[r], c->ei[r], c->ej[r]) == key) { if (t-- == 0) { q = r; break; } }
+		if (isbeh) { vnew = vold + (double)c->ej[q]; nsd = save + c->ej[q]; } else { vnew = 1.0 - vold; nsd = save ^ 1; }
+		j = c->ej[q];
+	}
+	if (isbeh) { lo = B->M->behminval; hi = B->M->behmaxval; if (vnew < lo || vnew > hi) return; }
+	p0o = bmiss_prior(B, pd, k, vold); p0n = bmiss_prior(B, pd, k, vnew);
+	if (p0n <= 0.0 || p0o <= 0.0) return;
+	bwork_ensure(B, R + 4);
+	m->sd[o] = nsd;
+	binvalidate(B, pd);
+	st = bgoto(B, pd, 0);
+	{
+		long stop = ins ? g : q;
+		for (r = 0; r < stop; r++) {
+			double l;
+			if (!bstep_valid(B, st, c->ek[r], c->ei[r], c->ej[r])) { m->sd[o] = save; binvalidate(B, pd); return; }
+			l = bstep_lp(B, st, c->ek[r], c->ei[r], c->ej[r]);
+			B->tlp[r] = l; dl += l - c->lp[r];
+			bapply(B, st, c->ek[r], c->ei[r], c->ej[r]);
+		}
+	}
+	rho = B->rho[(long)k * B->nper + pd];
+	if (ins) {
+		if (!bstep_valid(B, st, k, i, j)) { m->sd[o] = save; binvalidate(B, pd); return; }
+		lpn = bstep_lp(B, st, k, i, j);
+		la = log(p0n) - log(p0o) + log(rho) + lpn + dl - log((double)(mo + 1)) + (isbeh ? log(2.0) : 0.0);
+		mv->tried[7] += 1.0;
+		if (log(b_unif(B)) < la) {
+			bchain_ensure(c, R + 1);
+			memmove(c->ei + g + 1, c->ei + g, (size_t)(R - g) * sizeof(int));
+			memmove(c->ej + g + 1, c->ej + g, (size_t)(R - g) * sizeof(int));
+			memmove(c->ek + g + 1, c->ek + g, (size_t)(R - g) * sizeof(signed char));
+			memmove(c->lp + g + 1, c->lp + g, (size_t)(R - g) * sizeof(double));
+			c->ei[g] = i; c->ej[g] = j; c->ek[g] = (signed char)k; c->lp[g] = lpn;
+			for (r = 0; r < g; r++) c->lp[r] = B->tlp[r];
+			c->R = R + 1;
+			mv->acc[7] += 1.0;
+		}
+		else m->sd[o] = save;
+	}
+	else {
+		la = log(p0n) - log(p0o) - log(rho) - c->lp[q] + dl + log((double)mo) - (isbeh ? log(2.0) : 0.0);
+		mv->tried[8] += 1.0;
+		if (log(b_unif(B)) < la) {
+			for (r = 0; r < q; r++) c->lp[r] = B->tlp[r];
+			memmove(c->ei + q, c->ei + q + 1, (size_t)(R - q - 1) * sizeof(int));
+			memmove(c->ej + q, c->ej + q + 1, (size_t)(R - q - 1) * sizeof(int));
+			memmove(c->ek + q, c->ek + q + 1, (size_t)(R - q - 1) * sizeof(signed char));
+			memmove(c->lp + q, c->lp + q + 1, (size_t)(R - q - 1) * sizeof(double));
+			c->R = R - 1;
+			mv->acc[8] += 1.0;
+		}
+		else m->sd[o] = save;
+	}
+	binvalidate(B, pd);
+}
+
 /* one Metropolis-Hastings step on the chain of period pd: RSiena's mixture (0.05 insert diagonal, 0.05 cancel diagonal, 0.2 permute,
    0.3 insert-permute, 0.3 delete-permute, 0.1 moves for missing data = nothing here) */
 static void bmh_step(bctx_t *B, long pd, bmoves_t *mv) {
@@ -639,6 +866,12 @@ static void bmh_step(bctx_t *B, long pd, bmoves_t *mv) {
 	else if (u < 0.30) bmove_permute(B, pd, mv);
 	else if (u < 0.60) bmove_insperm(B, pd, mv);
 	else if (u < 0.90) bmove_delperm(B, pd, mv);
+	else if (B->mp) {		/* the 0.1 of RSiena's mixture that belongs to the missing-data moves (nothing without missing data) */
+		if (u < 0.925) bmove_endins(B, pd, mv);
+		else if (u < 0.95) bmove_enddel(B, pd, mv);
+		else if (u < 0.975) bmove_startmove(B, pd, mv, 1);
+		else bmove_startmove(B, pd, mv, 0);
+	}
 }
 
 
@@ -753,6 +986,7 @@ static int bctx_open(bctx_t *B, int nnet, long nend, long nbend, unsigned long l
 	bmoves_t mv;
 	memset(B, 0, sizeof(*B));
 	B->nnet = nnet;
+	B->mp = g_miss_on ? g_miss : NULL;
 	B->useavail = 0;
 	for (net = 0; net < nnet; net++) {
 		batch_state_t *bs = bbs(B, net);
@@ -765,6 +999,14 @@ static int bctx_open(bctx_t *B, int nnet, long nend, long nbend, unsigned long l
 	for (net = 0; net < nnet; net++) B->kst[net] = B->Kn[net] + (B->useavail ? 1 : 0);
 	B->M = M; B->n = n; B->K = K; B->Kb = Kb; B->KT = K + Kb; B->nper = nper; B->nvar = nnet + (Kb > 0 ? 1 : 0);
 	rng_seed(&B->rng, seed);
+	B->ne = n;
+	if (nnet == 1 && Kb == 0 && M->nstruct > 0 && M->struct_off) {		/* a two-mode network: the senders (actors) are the egos */
+		long nsd = 0;
+		B->egos = (int *)malloc((size_t)(n + 1) * sizeof(int));
+		for (i = 1; i <= n; i++) if (M->struct_off[i + 1] - M->struct_off[i] < n - 1) B->egos[nsd++] = (int)i;
+		if (nsd > 0 && nsd < n) { B->twomode = 1; B->ne = nsd; B->useavail = 1; for (net = 0; net < nnet; net++) B->kst[net] = B->Kn[net] + 1; }
+		else { free(B->egos); B->egos = NULL; }
+	}
 	{
 		long Kmax = 1, nt = 0, nc = 0;
 		for (net = 0; net < nnet; net++) { if (B->Kn[net] > Kmax) Kmax = B->Kn[net]; if (B->Mn[net]->need_transtrip) nt = 1; if (B->Mn[net]->need_cycle3) nc = 1; }
@@ -783,6 +1025,18 @@ static int bctx_open(bctx_t *B, int nnet, long nend, long nbend, unsigned long l
 	B->pvalid = (int *)calloc((size_t)nper, sizeof(int));
 	B->zend = (double *)calloc((size_t)(nper * n), sizeof(double));
 	B->adaptc0 = 1;
+	if (B->mp) {
+		for (pd = 0; pd < nper && pd < 64; pd++) {
+			bmisp_t *m = &B->mp[pd];
+			long q;
+			for (q = 0; q < m->ns; q++) { m->sd[q] = 0; if (m->sk[q] >= 1000) m->sk[q] = nnet; }
+			for (q = 0; q < m->ne; q++) if (m->ek[q] >= 1000) m->ek[q] = nnet;
+			free(m->ekey);
+			m->ekey = (long *)malloc((size_t)(m->ne > 0 ? m->ne : 1) * sizeof(long));
+			for (q = 0; q < m->ne; q++) m->ekey[q] = bkey(B, m->ek[q], m->ei[q], m->ej[q]);
+			for (q = 1; q < m->ne; q++) { long key = m->ekey[q], z = q - 1; while (z >= 0 && m->ekey[z] > key) { m->ekey[z + 1] = m->ekey[z]; z--; } m->ekey[z + 1] = key; }
+		}
+	}
 	for (net = 0; net < nnet; net++) {
 		for (k = 0; k < B->Kn[net]; k++) B->Pn[net].theta[k] = th0[B->koff[net] + k];
 		B->Pn[net].symtype = bbs(B, net)->symtype;
@@ -903,9 +1157,50 @@ static void bctx_close(bctx_t *B) {
 	long pd;
 	for (pd = 0; pd < B->nper; pd++) { binvalidate(B, pd); free(B->ch[pd].ei); free(B->ch[pd].ej); free(B->ch[pd].ek); free(B->ch[pd].lp); free(B->ch[pd].off); }
 	free(B->ch); free(B->rho); free(B->c0); free(B->st); free(B->ppos); free(B->pvalid); free(B->cache); free(B->tei); free(B->tej); free(B->tek); free(B->tlp); free(B->pl); free(B->hk); free(B->hv); free(B->nxt); free(B->zend);
-	free(B->tt); free(B->c3); free(B->chg); free(B->u); free(B->ijx); free(B->availbuf);
+	free(B->egos); free(B->tt); free(B->c3); free(B->chg); free(B->u); free(B->ijx); free(B->availbuf);
 }
 
+
+/* MISSSET|<rows>: the missing data of the chain machinery (protocol 350). The frame has the columns kind, period, a, b, c, d:
+   0 / 1  option missing at the start / end of the period: network a, tie (b, c); for kind 0 d is the imputed start value (0/1)
+   2 / 3  behavior of actor a missing at the start / end; for kind 2 d is the imputed start value
+   4      observed density of the start wave of network a: b          5  observed frequency b of the behavior value a at the start wave */
+static ST_retcode miss_set_cmd(char *arg) {
+	long nrows = (long)atof(arg), r;
+	miss_free();
+	if (nrows <= 0) return 0;
+	if ((long)SF_nvars() < 6 || (long)SF_nobs() < nrows) { SF_error("saom_miss: frame too small\n"); return 198; }
+	for (r = 1; r <= nrows; r++) {
+		ST_double kd, pdd, a, b, c, d;
+		long kind, pd;
+		bmisp_t *m;
+		SF_vdata(1, (ST_int)r, &kd); SF_vdata(2, (ST_int)r, &pdd); SF_vdata(3, (ST_int)r, &a); SF_vdata(4, (ST_int)r, &b); SF_vdata(5, (ST_int)r, &c); SF_vdata(6, (ST_int)r, &d);
+		kind = (long)kd; pd = (long)pdd - 1;
+		if (pd < 0 || pd >= 64) continue;
+		m = &g_miss[pd];
+		if (kind == 0 || kind == 2) {
+			m->sk = (int *)realloc(m->sk, (size_t)(m->ns + 1) * sizeof(int)); m->si = (int *)realloc(m->si, (size_t)(m->ns + 1) * sizeof(int)); m->sj = (int *)realloc(m->sj, (size_t)(m->ns + 1) * sizeof(int));
+			m->sd = (int *)realloc(m->sd, (size_t)(m->ns + 1) * sizeof(int)); m->sbase = (double *)realloc(m->sbase, (size_t)(m->ns + 1) * sizeof(double));
+			if (kind == 0) { m->sk[m->ns] = (int)a; m->si[m->ns] = (int)b; m->sj[m->ns] = (int)c; }
+			else { m->sk[m->ns] = 1000; m->si[m->ns] = (int)a; m->sj[m->ns] = 0; }
+			m->sd[m->ns] = 0; m->sbase[m->ns] = d; m->ns++;
+		}
+		else if (kind == 1 || kind == 3) {
+			m->ek = (int *)realloc(m->ek, (size_t)(m->ne + 1) * sizeof(int)); m->ei = (int *)realloc(m->ei, (size_t)(m->ne + 1) * sizeof(int)); m->ej = (int *)realloc(m->ej, (size_t)(m->ne + 1) * sizeof(int));
+			if (kind == 1) { m->ek[m->ne] = (int)a; m->ei[m->ne] = (int)b; m->ej[m->ne] = (int)c; }
+			else { m->ek[m->ne] = 1000; m->ei[m->ne] = (int)a; m->ej[m->ne] = 0; }
+			m->ne++;
+		}
+		else if (kind == 4) { if ((int)a >= 0 && (int)a < MAXNETS) g_miss_dens[(int)a][pd] = b; }
+		else if (kind == 5) {
+			long ix = (long)floor(a + 0.5) + BMISS_FOFF;
+			if (!g_miss_freq[pd]) g_miss_freq[pd] = (double *)calloc(BMISS_FN, sizeof(double));
+			if (ix >= 0 && ix < BMISS_FN) g_miss_freq[pd][ix] = b;
+		}
+	}
+	g_miss_on = 1;
+	return 0;
+}
 /* the model is within the scope of the chain machinery */
 static int bmodel_ok(int nnet, const char *who) {
 	long pd;
@@ -915,7 +1210,7 @@ static int bmodel_ok(int nnet, const char *who) {
 		batch_state_t *bs = (nnet > 1) ? &batch_states[net] : batch_cur;
 		const model_t *M = &bs->M;
 		if (!bs->ready) { sprintf(msg, "%s: no resident model (BATCHSETUP first)\n", who); SF_error(msg); return 0; }
-		if (M->nbeh > 1 || M->has_start || M->nstruct > 0 || bs->nrc > 0 || (bs->symtype != 0 && !(bs->symtype == 4 && nnet == 1)) || M->hasfntype || M->sflag) {
+		if (M->nbeh > 1 || M->has_start || (M->nstruct > 0 && (nnet > 1 || M->nbehterms > 0)) || bs->nrc > 0 || (bs->symtype != 0 && !(bs->symtype == 4 && nnet == 1)) || M->hasfntype || M->sflag) {
 			sprintf(msg, "%s: the model is outside the scope (directed one-mode networks, or one non-directed network of the forcing model type, with at most one behavior; no structural, rate-covariate or endowment/creation terms)\n", who);
 			SF_error(msg); return 0;
 		}
@@ -968,7 +1263,7 @@ static double brate_prop(bctx_t *B, bst_t *S, int change, int *accepted) {
 			double r0 = B->rho[q], r1 = r0 + sqrt(S->scaleRate) * S->rsd[q] * b_norm(B);
 			if (r1 < 0.01) r1 = r0;
 			newr[q] = r1;
-			la += (-(double)n * r1 + Rw * log(r1)) - (-(double)n * r0 + Rw * log(r0));
+			la += (-bne(B, w) * r1 + Rw * log(r1)) - (-bne(B, w) * r0 + Rw * log(r0));
 			if (S->rps[q] > 0.0) la += bnormlp(r1, S->rpm[q], S->rps[q]) - bnormlp(r0, S->rpm[q], S->rps[q]);
 		}
 	}
@@ -1019,7 +1314,7 @@ static int bbatch(bctx_t *B, bst_t *S, bmoves_t *mv, int change, double *prate, 
 	else if (S->ratemode == 1 && change) {
 		for (w = 0; w < B->nvar; w++) for (pd = 0; pd < B->nper; pd++) {
 			q = w * B->nper + pd;
-			B->rho[q] = b_gamma(B, S->gshape[q] + bcountw(B, pd, w)) / (S->grate[q] + (double)B->n);
+			B->rho[q] = b_gamma(B, S->gshape[q] + bcountw(B, pd, w)) / (S->grate[q] + bne(B, w));
 		}
 	}
 	for (i = 0; i < S->nsampconst; i++) { *peta = beta_prop(B, S, change, &acc); anyacc += acc; if (change) { S->nEtaProp += 1.0; S->sumEtaAcc += acc; } }

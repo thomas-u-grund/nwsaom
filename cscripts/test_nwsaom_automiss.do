@@ -66,11 +66,8 @@ quietly estat gof, nsim(20) seed(1)
 quietly estat simulate, nsim(20) seed(1)
 capture estat importance
 assert _rc == 198
-capture nwsaom bayes, nmain(50) seed(1)
-assert _rc == 198
-capture nwsaom, waves(g1 g2) `m' ml seed(1)
-assert _rc == 416
-di "PASS refit, estat gof and simulate run; importance, bayes and ml refuse"
+* nwsaom bayes now samples with missing data (test_nwsaom_mlmiss)
+di "PASS refit, estat gof and simulate run; importance refuses"
 
 * ---- 4 describe leaves the missing pairs out
 nwsaom describe, waves(g1 g2)
