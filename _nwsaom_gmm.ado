@@ -6,11 +6,15 @@ program define _nwsaom_gmm
 		syntax, CMD(string asis)
 		local c = lower(`"`cmd'"')
 		local bad ""
-		foreach o in ml groups present joinat leaveat missnet missbeh structural ratecov symmetric symtype fix tvcov endow creation {
+		foreach o in ml structural ratecov fix tvcov endow creation {
 			if regexm(`"`c'"', "[ ,]`o'[ (,]") | regexm(`"`c'"', "[ ,]`o'$") local bad "`bad' `o'"
 		}
 		if "`bad'" != "" {
-			di "{p 0 0 2}{err}gmm() is not available together with:`bad'. The generalized method of moments is implemented for a one-mode directed network without composition change or missing data.{p_end}"
+			di "{p 0 0 2}{err}gmm() is not available together with:`bad'. The generalized method of moments is implemented for a one-mode network estimated by the Method of Moments.{p_end}"
+			error 198
+		}
+		if regexm(`"`c'"', "[ ,]behavior[ ]*\(") & (regexm(`"`c'"', "[ ,]missnet[ ]*\(") | regexm(`"`c'"', "[ ,]missbeh[ ]*\(")) {
+			di "{p 0 0 2}{err}gmm() with a co-evolving behavior is not available together with missnet() or missbeh(); without behavior(), gmm() works with missing network data.{p_end}"
 			error 198
 		}
 		if !regexm(`"`c'"', "[ ,]waves[ ]*\(") {
@@ -83,11 +87,27 @@ program define _nwsaom_gmm
 		}
 	}
 	else if "`sub'" == "runmb" {
-		syntax, K0(integer) K3(integer) FIRSTG(real)
+		syntax, K0(integer) K3(integer) FIRSTG(real) [SYM(integer 0)]
+		if `sym' {
+			di "{p 0 0 2}{err}gmm() with a co-evolving behavior is not available for a non-directed relation; RSiena's GMoM of a non-directed network has only the statistics of covariates (egox:varname, simx:varname).{p_end}"
+			error 198
+		}
 		mata: __ns_fit_mb = SaomEstimateRMGMMB(__ns_mbGw, __nwsaom_last_M, __ns_mbBw, __ns_mbmin, __ns_mbmax, __ns_mbsim, __ns_mbover, __ns_mbMb, __nwsaom_theta0, __nwsaom_theta0beh, tokens("$NWSAOM_GMM"), `k0', `k3', `firstg')
 	}
 	else if "`sub'" == "run" {
-		syntax, K0(integer) K3(integer) FIRSTG(real)
-		mata: __nwsaom_fit = SaomEstimateRMGMM(__nwsaom_last_Gwaves, __nwsaom_last_M, __nwsaom_theta0, tokens("$NWSAOM_GMM"), `k0', `k3', `firstg', __ns_rates0)
+		syntax, K0(integer) K3(integer) FIRSTG(real) [HASMISS(integer 0) HASPRES(integer 0) SYM(integer 0)]
+		if `sym' {
+			foreach g in $NWSAOM_GMM {
+				if !inlist(lower(substr("`g'", 1, 5)), "egox:", "simx:") | "`g'" == "egox:behavior" | "`g'" == "simx:behavior" {
+					di "{p 0 0 2}{err}gmm(): `g' is not available for a non-directed relation; RSiena's GMoM of a non-directed network has only the statistics of covariates (egox:varname, simx:varname).{p_end}"
+					error 198
+				}
+			}
+		}
+		local pm "J(0, 0, 0)"
+		local mm "J(1, 0, NULL)"
+		if `haspres' | `hasmiss' local pm "__nwsaom_presentmat"
+		if `hasmiss' local mm "__ns_missmaskptr"
+		mata: __nwsaom_fit = SaomEstimateRMGMM(__nwsaom_last_Gwaves, __nwsaom_last_M, __nwsaom_theta0, tokens("$NWSAOM_GMM"), `k0', `k3', `firstg', __ns_rates0, `pm', `mm', `sym')
 	}
 end

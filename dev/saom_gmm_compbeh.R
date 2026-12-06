@@ -1,0 +1,26 @@
+# RSiena 1.6.14: GMoM with a co-evolving behavior and composition change (first 30 actors of s50, composition of dev/saom_gmm_comp.R)
+# Rscript dev/saom_gmm_compbeh.R   (from the repository root; prints targets and estimates for 5 seeds; data: dev/saom_gmm_comp_w*.csv, dev/saom_gmm_comp_node.csv, dev/saom_gmm_beh_a.csv)
+library(RSiena)
+n <- 30
+w <- lapply(1:3, function(k) as.matrix(read.csv(sprintf("dev/saom_gmm_comp_w%d.csv", k))))
+nd <- read.csv("dev/saom_gmm_comp_node.csv")
+a <- as.matrix(read.csv("dev/saom_gmm_beh_a.csv"))[1:n, ]
+friendship <- sienaDependent(array(unlist(w), c(n, n, 3)))
+drinking <- sienaDependent(a, type = "behavior")
+cc <- sienaCompositionChange(lapply(1:n, function(i) c(nd$join[i], nd$leave[i])))
+dat <- sienaDataCreate(friendship, drinking, cc)
+runit <- function(seed) {
+	eff <- includeEffects(getEffects(dat), transTrip, verbose = FALSE)
+	eff <- includeEffects(eff, avAlt, name = "drinking", interaction1 = "friendship", verbose = FALSE)
+	eff <- includeGMoMStatistics(eff, include = TRUE, depvar = "friendship", covar1 = "drinking", verbose = FALSE, character = TRUE, c("egoX_gmm"))
+	eff <- includeGMoMStatistics(eff, include = TRUE, depvar = "drinking", covar1 = "friendship", verbose = FALSE, character = TRUE, c("avAlt_gmm"))
+	alg <- sienaAlgorithmCreate(projname = NULL, gmm = TRUE, cond = FALSE, n3 = 1000, seed = seed, nsub = 4, useStdInits = FALSE)
+	ans <- siena07(alg, data = dat, effects = eff, batch = TRUE, silent = TRUE)
+	list(theta = ans$theta[!ans$gmmEffects], tmax = ans$tconv.max, targets = ans$targets, names = ans$effects$effectName[!ans$gmmEffects])
+}
+res <- lapply(1:5, function(sd) runit(100 + sd))
+cat("effects:", res[[1]]$names, "\n")
+cat("targets:", round(res[[1]]$targets, 4), "\n")
+th <- t(sapply(res, function(r) r$theta))
+cat("theta mean:\n"); print(round(colMeans(th), 3)); cat("sd:\n"); print(round(apply(th, 2, sd), 3))
+cat("max tconv:", round(sapply(res, function(r) r$tmax), 3), "\n")

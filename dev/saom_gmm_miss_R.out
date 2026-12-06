@@ -1,0 +1,21 @@
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpvvaxyw/Sienacd2c6041f01f.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpvvaxyw/Sienacd2c8fbb498.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpvvaxyw/Sienacd2c450d6bc3.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpvvaxyw/Sienacd2c741df29f.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpvvaxyw/Sienacd2c5a23e047.txt .
+This is a temporary file for this R session.
+targets (net: rate1 rate2 outdegree recip transTrip then gmm):
+[1] 52 37 86 54 14 12 43  3  3
+attr(,"fromData")
+[1] TRUE
+theta mean over 5 seeds:
+[1]  5.538  3.591 -2.899  3.082  0.574
+theta sd:
+[1] 0.341 0.343 0.071 0.092 0.020
+se mean:
+[1] 1.411 0.946 0.302 0.504 0.154
+max tconv: 0.731 0.529 0.724 0.416 0.269 

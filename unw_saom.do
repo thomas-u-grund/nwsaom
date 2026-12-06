@@ -10943,22 +10943,35 @@ struct SaomNetFit scalar SaomRMCoreGMMg(transmorphic C, pointer(function) scalar
    gmm statistics. M must not yet contain them; it does again after the call. */
 struct SaomFit scalar SaomEstimateRMGMM(pointer(class SaomGraph scalar) rowvector Gwaves,
 	class SaomModel scalar M, real rowvector theta0, string rowvector nms, real scalar K0, real scalar K3,
-	real scalar firstg, real rowvector rates0) {
+	real scalar firstg, real rowvector rates0, | real matrix presentMat, pointer(real matrix) rowvector missMaskPd, real scalar symtype) {
 
 	struct SaomFit scalar fit
 	struct SaomNetCtx scalar C
 	struct SaomNetFit scalar nf
 	external pointer(class SaomGraph scalar) rowvector __saom_sg
 	real rowvector par0, r0, israte
-	real scalar P, pd, p, pall, g, ver
+	real matrix presentPd
+	pointer(real matrix) rowvector mm
+	real scalar P, pd, p, pall, g, ver, symArg, m1, rho, dd
 
 	P = cols(Gwaves) - 1
+	presentPd = J(0, 0, 0)
+	if (args() >= 9) {
+		if (rows(presentMat) > 0) {
+			presentPd = J(rows(presentMat), P, 0)
+			for (pd=1; pd<=P; pd++) presentPd[., pd] = presentMat[., pd]
+		}
+	}
+	mm = J(1, 0, NULL)
+	if (args() >= 10) mm = missMaskPd
+	symArg = 0
+	if (args() >= 11) symArg = symtype
 	p = M.nparam()
 	g = SaomGmmAdd(M, nms, (*Gwaves[1]).n)
 	pall = p + g
 	__saom_sg = Gwaves
 	C.cond = 0
-	SaomNetCtxInit(C, Gwaves, M, J(0, 0, 0), J(1, 0, NULL), J(1, 0, 0), J(0, 1, 0), 0, J(0, 0, 0))
+	SaomNetCtxInit(C, Gwaves, M, presentPd, mm, J(1, 0, 0), J(0, 1, 0), symArg, J(0, 0, 0))
 	if (strtoreal(st_global("NWSAOM_TRACE")) == 5) st_matrix("__nwsaom_tr_target", C.target)
 	ver = (C.use_native ? SaomNativePluginVersion() : 0)
 	if (!C.use_batch | ver < 163) {
@@ -10969,7 +10982,10 @@ struct SaomFit scalar SaomEstimateRMGMM(pointer(class SaomGraph scalar) rowvecto
 	r0 = J(1, P, .)
 	if (cols(rates0) == P) r0 = rates0
 	else if (cols(rates0) == 1) r0 = J(1, P, rates0)
-	for (pd=1; pd<=P; pd++) if (!(r0[pd] < . & r0[pd] > 0)) r0[pd] = SaomRateStart(C.npresentPd[pd], C.targetRate[pd])
+	for (pd=1; pd<=P; pd++) {
+		if (!(r0[pd] < . & r0[pd] > 0)) r0[pd] = SaomRateStart(C.npresentPd[pd], C.targetRate[pd])
+		else if (C.symtype >= 1 & C.symtype <= 3) r0[pd] = r0[pd]^2 * (C.npresentPd[pd] - 1)
+	}
 	par0 = (theta0, J(1, g, 0), r0)
 	israte = J(1, C.ptot, 0)
 	israte[(pall+1)..(pall+P)] = J(1, P, 1)
@@ -10991,6 +11007,18 @@ struct SaomFit scalar SaomEstimateRMGMM(pointer(class SaomGraph scalar) rowvecto
 	fit.rates = nf.par[(p+1)..(p+P)]
 	fit.rate_tratios = nf.tratio[(p+1)..(p+P)]
 	fit.rate_ses = sqrt(diagonal(nf.Vfull)[(p+1)..(p+P)])'
+	// pairwise (B) symmetric types: each period's rate on RSiena's scale (as SaomEstimateRMMulti())
+	if (C.symtype >= 1 & C.symtype <= 3) {
+		for (pd=1; pd<=P; pd++) {
+			m1 = C.npresentPd[pd] - 1
+			rho = fit.rates[pd]
+			dd = 1 / (2 * sqrt(rho * m1))
+			fit.rates[pd] = sqrt(rho / m1)
+			fit.rate_ses[pd] = fit.rate_ses[pd] * dd
+			fit.Vfull[p+pd, .] = fit.Vfull[p+pd, .] :* dd
+			fit.Vfull[., p+pd] = fit.Vfull[., p+pd] :* dd
+		}
+	}
 	fit.rates_actor = fit.rates
 	return(fit)
 }

@@ -3115,7 +3115,7 @@ program nwsaom, eclass
 		mata: __ns_mbsym = `=cond("`symmetric'" != "", "0`__ns_symtypeval'", "0")'
 		if `__ns_multi' mata: __ns_mbGw = __nwsaom_last_Gwaves
 		else mata: __ns_mbGw = (&__nwsaom_last_G1, &__nwsaom_last_G2)
-		if `"`gmm'"' != "" _nwsaom_gmm runmb, k0(`k0') k3(`k3') firstg(`firstg')
+		if `"`gmm'"' != "" _nwsaom_gmm runmb, k0(`k0') k3(`k3') firstg(`firstg') sym(`=cond("`symmetric'" != "", "0`__ns_symtypeval'", "0")')
 		else mata: __ns_fit_mb = SaomEstimateRMCoevMB(__ns_mbGw, __nwsaom_last_M, __ns_mbBw, __ns_mbmin, ///
 			__ns_mbmax, __ns_mbsim, __ns_mbover, __ns_mbMb, __nwsaom_theta0, __nwsaom_theta0beh, `k0', `k3', `firstg')
 	}
@@ -3239,6 +3239,7 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', J(0, 0, 0), J(1, 0, NULL), __ns_rates0, J(1, 0, 0), 0, J(0, 1, 0), J(1, 0, 0), __ns_structmat)
 		}
+		else if `"`gmm'"' != "" _nwsaom_gmm run, k0(`k0') k3(`k3') firstg(`firstg') hasmiss(`__ns_hasmiss') haspres(`__ns_hpr') sym(`=cond("`symmetric'" != "", "0`__ns_symtypeval'", "0")')
 		else if "`symmetric'" != "" | `__ns_hasnetgate' | `__ns_hrc' {
 			// symmetric / endowment-creation / ratecov(): reaching the trailing fntype and symtype
 			// arguments needs presentMat, the mask pointers and rates0 as well - real ones
@@ -3285,7 +3286,6 @@ program nwsaom, eclass
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', __nwsaom_presentmat, J(1, 0, NULL), __ns_rates0)
 		}
-		else if `"`gmm'"' != "" _nwsaom_gmm run, k0(`k0') k3(`k3') firstg(`firstg')
 		else {
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
 				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', J(0, 0, 0), J(1, 0, NULL), __ns_rates0)

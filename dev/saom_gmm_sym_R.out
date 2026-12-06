@@ -1,0 +1,18 @@
+GMoM statistics: egoX_gmm simX_gmm 
+targets (rate1 rate2 density transTriads, then gmm; summed over periods): 74 54 65 20 12.6667 7.4253 
+theta (rate1 rate2 outdegree transTriads), mean over 6 seeds:
+[1]  2.232  1.421 -1.916  0.996
+theta sd:
+[1] 0.202 0.120 0.047 0.037
+se, mean:
+[1] 0.532 0.352 0.184 0.213
+max tconv: 0.576 0.408 0.844 0.259 0.445 0.77 
+GMoM statistics: egoX_gmm 
+targets (rate1 rate2 density transTriads, then gmm; summed over periods): 74 54 65 20 12.6667 
+theta (rate1 rate2 outdegree transTriads), mean over 6 seeds:
+[1]  2.292  1.454 -1.931  1.024
+theta sd:
+[1] 0.079 0.041 0.013 0.013
+se, mean:
+[1] 0.518 0.358 0.188 0.214
+max tconv: 0.146 0.203 0.153 0.158 0.221 0.347 

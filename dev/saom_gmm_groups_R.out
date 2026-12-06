@@ -1,0 +1,11 @@
+targets:
+ [1]  42  28  30  30 152 114  20  28 121  12  11
+attr(,"fromData")
+[1] TRUE
+theta mean over 5 seeds (rates of the four periods, outdegree recip transTrip):
+[1]  5.401  3.372  3.016  3.230 -3.130  3.183  0.659
+theta sd:
+[1] 0.339 0.623 0.386 0.361 0.246 0.301 0.041
+se mean:
+[1] 1.593 1.126 0.894 0.933 0.254 0.380 0.123
+max tconv: 1.528 1.565 1.594 0.985 0.457 
