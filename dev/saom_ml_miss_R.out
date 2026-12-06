@@ -13,3 +13,6 @@ missing ties: 98 98  missing behavior: 4 4
 2 0   
 If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpwOsQQS/Sienac36a44c0889a.txt .
 This is a temporary file for this R session.
+ML network seed 1 theta: 5.645 -2.518 1.968 0.697  se: 0.996 0.14 0.254 0.109  tmax 0.301 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpwOsQQS/Sienac36a3c4859b9.txt .
+This is a temporary file for this R session.

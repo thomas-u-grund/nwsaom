@@ -20927,6 +20927,8 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 
 	n = (*Gall[1]).n
 	cfg = SaomNativeSetup(M)
+	// a two-mode network: the structural dyads (actors with actors, events with events) are fixed (the caller has refused user-given structural dyads)
+	if (findexternal("__nwsaom_last_struct") != NULL) if (rows(*findexternal("__nwsaom_last_struct")) > 0 & st_global("NWSAOM_MLTM") == "1") cfg.structpairs = SaomMaskToDyadList((*findexternal("__nwsaom_last_struct")) :== 1)
 	if (!cfg.eligible | !SaomNativeAvailable() | SaomNativePluginVersion() < 140) {
 		errprintf("{p 0 2 2}this estimator needs the native plugin (a current build) and a model the plugin covers.{p_end}\n")
 		exit(198)
