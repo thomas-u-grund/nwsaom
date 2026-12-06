@@ -1734,5 +1734,35 @@
   "set": {
    "notes": "Placeholder entry of the RSiena effects table; the effect is not offered by siena07 for these variables."
   }
+ },
+ {
+  "match": {
+   "shortName": "egoX_gmm",
+   "varType": "gmm (non-directed network)",
+   "context": "constant covariate",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED",
+   "nwsaom_option": "gmm(egox:varname) with symmetric",
+   "nwsaom_roles": "gmm",
+   "validated": "yes",
+   "notes": "Observed statistic equals siena07 targets (12.6667, 7.4253); estimates agree with siena07 1.6.14 (dev/saom_gmm_sym.R, forcing and confirmation models), test_nwsaom_gmm_data"
+  }
+ },
+ {
+  "match": {
+   "shortName": "simX_gmm",
+   "varType": "gmm (non-directed network)",
+   "context": "constant covariate",
+   "section": "V."
+  },
+  "set": {
+   "status": "IMPLEMENTED",
+   "nwsaom_option": "gmm(simx:varname) with symmetric",
+   "nwsaom_roles": "gmm",
+   "validated": "yes",
+   "notes": "Observed statistic equals siena07 targets (12.6667, 7.4253); estimates agree with siena07 1.6.14 (dev/saom_gmm_sym.R, forcing and confirmation models), test_nwsaom_gmm_data"
+  }
  }
 ]
