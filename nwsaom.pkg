@@ -20,6 +20,7 @@ f _nwsaom_offset.ado
 f _nwsaom_gmm.ado
 f _nwsaom_groups.ado
 f _nwsaom_groupsml.ado
+f _nwsaom_bayesh.ado
 f _nwsaom_degree.ado
 f nwsaom_estat_gofgroups.ado
 f nwsaom_gof_groupbegin.ado

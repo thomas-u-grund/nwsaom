@@ -15,6 +15,11 @@ capture program drop nwsaom_bayes
 program nwsaom_bayes, eclass
 	version 14
 	_nwsaom_libcheck
+	// hierarchical analysis of several groups (the model of multiSiena's multi_siena): hierarchical or random(): _nwsaom_bayesh.ado
+	if strpos(lower(`"`0'"'), "hier") | strpos(lower(`"`0'"'), "random(") {
+		_nwsaom_bayesh `0'
+		exit
+	}
 	syntax [, NPREWARM(integer 50) NWARM(integer 50) NMAIN(integer 250) NRUNMH(integer 20) NIMPROVEMH(integer 100) MHGEOM(real 0) MULT(real 5) TARGETMH(real 0.25) ///
 		NMH(integer 0) NSAMPCONST(integer 1) NSAMPRATES(integer 0) THETA0(numlist) RATE0(numlist >0) FIXRATES ///
 		SEED(integer -1) PRIORMEANETA(numlist) PRIORSIGETA(numlist >0) RATEPRIORMEAN(numlist) RATEPRIORSD(real 1) GIBBSRATES PRIORRATE(numlist min=2 max=2 >=0) ///
@@ -427,7 +432,11 @@ program nwsaom_bayes, eclass
 		di as txt "{hline 13}{c +}{hline 63}"
 		forvalues k = 1/`Kp' {
 			if `k' <= `K' local nmk : word `k' of `names'
-			else if `k' <= `K' + `nper' local nmk "rate_period`=`k'-`K''"
+			else if `k' <= `K' + `nper' {
+				local pk = `k' - `K'
+				if `isg' local pk : word `pk' of `pnames'
+				local nmk "rate_period`pk'"
+			}
 			else if `mb' & `k' > `K' + 2 * `nper' local nmk "brate_period`=`k'-`K'-2*`nper''"
 			else local nmk "`=cond(`mn', "net2rate", "brate")'_period`=`k'-`K'-`nper''"
 			local nmk = abbrev("`nmk'", 12)

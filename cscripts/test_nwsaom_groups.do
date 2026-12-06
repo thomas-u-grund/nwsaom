@@ -829,7 +829,7 @@ foreach x in 1 2 3 {
 display "PASS: per-group data constants equal RSiena's"
 
 * what stops with a message
-foreach o in "structural(Md)" "ml" {
+foreach o in "structural(Md)" "tvdyadcov(x)" {
 	capture nwsaom, waves(g1 g2 g3) groups(group) outdegree `o' k3(20)
 	assert _rc != 0
 }

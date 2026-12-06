@@ -21,13 +21,22 @@
 {cmd:nwsaom_bayes}.
 The fitted model must be one directed one-mode network, with or without one co-evolving behavior, or one non-directed network of the forcing model (the default of {opt symmetric}; RSiena's modelType 2), or two directed one-mode
 networks fitted with {helpb nwsaom_multinet:nwsaom multinet} (with or without one co-evolving behavior; the effects of each network, the cross-network effects, the constraints {cmd:higher}, {cmd:disjoint}, {cmd:atLeastOne} and {cmd:allowOnly} are part of the chain; the draws of the rates of the second
-network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). The model has no endowment/creation effects, rate covariates, structural zeros, missing-data or composition-change options, and is not fitted with {opt groups()}; the native plugin must be installed. Two-mode networks and the other non-directed model types are refused with an error message.
+network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). The model has no endowment/creation effects, rate covariates, structural zeros, missing-data or composition-change options, ; the native plugin must be installed. A fit with {opt groups()} (one directed network, no behavior) gives one posterior for all groups with the same effects, one rate per period of each group (variables {cmd:rate_period}{it:#} in RSiena's numbering of the periods; the groups need not have the same number of waves); the hierarchical analysis of the groups is described under {opt hierarchical}. Two-mode networks and the other non-directed model types are refused with an error message.
 The estimates of the {cmd:nwsaom} fit are the starting values and its covariance matrix gives the proposal distribution for the effects.
 
 {synoptset 28 tabbed}{...}
 {synopthdr}
 {synoptline}
 {synopt:{opt nprewarm(#)}}pre-warming iterations, default 50{p_end}
+{synopt:{opt hierarchical}}After a fit with {opt groups()}: the hierarchical Bayesian analysis of RSiena's {cmd:multiSiena} ({cmd:multi_siena}). The basic rates of the periods of a group and the effects named in {opt random()} are drawn for every group from a normal distribution with mean {it:mu} and covariance matrix {it:Sigma}; the other effects are the same in all groups. All groups need the same number of waves. One directed network without behavior{p_end}
+{synopt:{opt random(effects)}}The effects (names as in {cmd:e(b)}) that vary between the groups; implies {opt hierarchical}. Without a random effect only the rates vary{p_end}
+{synopt:{opt priormu(numlist)}}Prior mean of {it:mu} (rates of a group, then the random effects); default: flat prior ({opt priorkappa(0)}), the starting value is the mean of the rates{p_end}
+{synopt:{opt priorsigma(#)}}Prior scale of the variances of the random effects (default 1); the prior of {it:Sigma} is inverse Wishart with {opt priordf()} degrees of freedom and scale matrix df times the prior scale; for the rates the scale is the covariance matrix of the rates over the groups times {opt reductionfactor()} (default 0.5) plus 0.01 on the diagonal{p_end}
+{synopt:{opt priordf(#)}}Degrees of freedom of the prior of {it:Sigma}; default the number of varying parameters plus 2{p_end}
+{synopt:{opt priorkappa(#)}}Strength of the normal prior of {it:mu} given {it:Sigma} (default 0: flat prior){p_end}
+{synopt:{opt reductionfactor(#)}}see {opt priorsigma()}, default 0.5{p_end}
+{synopt:{opt nsampvarying(#)}, {opt nsampconst(#)}}Metropolis steps for the group parameters and for the common effects per batch, default 1{p_end}
+{synopt:{opt priormeaneta(numlist)}, {opt priorsigeta(numlist)}}Normal prior (mean, variance) of the common effects; default flat{p_end}
 {synopt:{opt nwarm(#)}}warming iterations, default 50{p_end}
 {synopt:{opt nmain(#)}}main iterations (one draw is saved per iteration), default 250{p_end}
 {synopt:{opt nrunmh(#)}}batches per iteration, default 20 (the draw saved is the state after the last batch of the iteration){p_end}
