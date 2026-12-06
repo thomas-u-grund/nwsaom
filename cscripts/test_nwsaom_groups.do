@@ -1,6 +1,7 @@
 * Joint estimation of several groups (groups() option, RSiena's sienaGroupCreate() + siena07()).
 * Data: the RSiena data s501-s503 cut into three groups of 15, 20 and 15 actors (actors 1-15, 16-35, 36-50; ties between the groups removed),
 * with the alcohol covariate s50a (changing covariate = its three waves; behavior = the same values; dyadic covariate: similar alcohol within a group).
+* (the references are made with allowOnly = FALSE, hence noallowonly below)
 * Reference: dev/saom_rsiena_groups.R (RSiena 1.6.14, 10 seeds, n3 = 2000, conditional and unconditional): dev/saom_rsiena_groups_<feature>_cond<0/1>.csv.
 * Each feature is fitted with 3 seeds and the mean estimate is compared with the mean of the 10 RSiena runs (tolerance 0.12 for effects, 8% + 0.1 for rates).
 * Rate parameters are one per period of each group, numbered as RSiena numbers them (the switch from the last wave of a group to the first wave of the next one is
@@ -23,7 +24,7 @@ program define __gfit
 	syntax , OPTS(string) [UNCOND]
 	local first 1
 	forvalues s = 1/3 {
-		quietly nwsaom, waves(g1 g2 g3) groups(group) `opts' k0(30) k3(1000) seed(`s') cores(1) `uncond'
+		quietly nwsaom, waves(g1 g2 g3) groups(group) `opts' k0(30) k3(1000) seed(`s') cores(1) `uncond' noallowonly
 		matrix __gb = e(b), e(rates)
 		capture matrix __gbb = e(rates_beh)
 		if _rc == 0 {
