@@ -9643,6 +9643,40 @@ void SaomGroupsKeep() {
 		*q = *p
 	}
 }
+/* protocol 380: ml / bayes after a fit with groups(): the group tables of the fit were kept under __nwsaom_gk_ when the fit ended; put them back as
+   the live tables of the groups mode (without composition change) for the chain run, and SaomGroupsReset() stores them again afterwards */
+real scalar SaomGroupsRestore() {
+	string rowvector nm
+	pointer(real matrix) scalar p, q
+	pointer(real scalar) scalar pm, pp
+	real scalar i
+	if (rows(SaomGroupsKept("groupid")) == 0) return(0)
+	nm = ("groupid", "groupw", "gcreg", "gcval", "gbeh", "groupbal")
+	for (i=1; i<=cols(nm); i++) {
+		p = findexternal("__nwsaom_gk_" + nm[i])
+		if (p == NULL) continue
+		rmexternal("__nwsaom_" + nm[i])
+		q = crexternal("__nwsaom_" + nm[i])
+		*q = *p
+	}
+	rmexternal("__nwsaom_groupmode")
+	pm = crexternal("__nwsaom_groupmode")
+	*pm = 1
+	rmexternal("__nwsaom_grouppres")
+	pp = crexternal("__nwsaom_grouppres")
+	*pp = 0
+	return(1)
+}
+/* protocol 380: tell the plugin which group acts in each period (for the next BAYESRUN / MLRUN) */
+void SaomGroupsChainSend() {
+	if (!SaomGroupsMode()) return
+	if (SaomNativePluginVersion() < 380) {
+		errprintf("{p 0 2 2}ml and bayes with groups() need a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	stata("plugin call saomnativesim, " + char(34) + "CHAINGRP|" + invtokens(strofreal(SaomGroupsPeriodGroup())) + char(34))
+}
 real matrix SaomGroupsKept(string scalar nm) {
 	pointer(real matrix) scalar p
 	p = findexternal("__nwsaom_gk_" + nm)
@@ -20956,6 +20990,7 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 	if (coev) SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0, Behwaves)
 	else SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0)
 	SaomOffsetSend(0)
+	SaomGroupsChainSend()
 	E = J(0, 3, 0)
 	for (pd=1; pd<=P; pd++) {
 		t = (*Gall[pd+1]).all_ties()

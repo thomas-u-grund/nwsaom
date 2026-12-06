@@ -69,6 +69,17 @@ program nwsaom_ml, eclass
 	}
 	local nwaves = e(nwaves)
 	local nper = `nwaves' - 1
+	// joint estimation of several groups: the chain of virtual waves of the fit, one period per period of every group (see the groups chapter of the manual)
+	local isg = (!`mn' & `"`e(groupvar)'"' != "")
+	if `isg' {
+		if e(has_behavior) == 1 {
+			di as err "{p 0 0 2}maximum likelihood estimation with groups() is not yet available with a co-evolving behavior.{p_end}"
+			exit 198
+		}
+		_nwsaom_groupsml, check
+		local nper = colsof(e(rates))
+		local nwaves = `nper' + 1
+	}
 	local coev = (e(has_behavior) == 1)
 	local mb = (`mn' & e(has_behavior) == 1)
 	if `mn' local coev = 0
@@ -118,9 +129,11 @@ program nwsaom_ml, eclass
 	}
 	if !`mn' mata: __nwsaom_ml_Gs = (`gs')
 	di as txt "{p 0 0 2}Maximum likelihood (iterations: phase 1 `n1', phase 2 `nsub' x `nstart2', phase 3 `n3') ...{p_end}"
+	if `isg' mata: st_numscalar("__nwsaom_g_ok", SaomGroupsRestore())
 	if `mn' mata: st_matrix("`out'", SaomMNMLRun(`nper', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `pbmb'))
 	else mata: st_matrix("`out'", SaomMLRun(__nwsaom_ml_Gs, `nper', __nwsaom_last_M, `coev', `mbs', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `symval'))
 	capture mata: mata drop __nwsaom_ml_Gs __nwsaom_ml_Mb0 __nwsaom_ml_Bw0
+	if `isg' mata: SaomGroupsReset()
 	local KP = `K' + `NR'
 	local ok = scalar(__saom_ml_okinfo)
 	matrix `bb' = J(1, `K', 0)
@@ -145,6 +158,10 @@ program nwsaom_ml, eclass
 	forvalues p = 1/`nper' {
 		local rcn `rcn' period`p'
 		local rcnb `rcnb' period`p'
+	}
+	if `isg' {
+		local rcn : colnames e(rates)
+		local rcnb `rcn'
 	}
 	matrix rownames `rr' = rate se tconv
 	tempname tc sc
