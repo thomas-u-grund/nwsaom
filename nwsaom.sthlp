@@ -442,7 +442,7 @@ covariate times the outdegree, the sum over the ties of the similarity; centred 
 the effect's statistic on the end network and the end behavior). Choose the statistics so that they are not linear combinations of the statistics of the model (for
 example not all three reciprocity statistics together with {cmd:reciprocity}); the fit stops when the covariance matrix of the statistics is singular. Unconditional
 estimation: the rates are estimated as parameters. Needs {opt waves()} and a directed one-mode network without missing data or composition change; not with
-{opt groups()}, {opt ml}, {opt fix()}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the statistics{p_end}
+{opt groups()}, {opt ml}, {opt fix()}. The statistics that involve a second network are an option of {helpb nwsaom##multinet:nwsaom multinet}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the statistics{p_end}
 {synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only loses ties), or the first behavior only increases (only decreases), is simulated in that direction only: ties are never dropped (never created) and the behavior never decreases (never increases) in that period. A note names the periods; the density and the linear shape effect cannot be estimated then and RSiena leaves them out, so hold them fixed with {opt fix()}. The rule applies to directed one-mode networks estimated by Method of Moments (also in the {cmd:estat} simulations); {opt noallowonly} gives the simulation of both directions{p_end}
 {synopt:{opth ratecov(varlist)}}Let node covariates raise or lower each actor's own opportunity to make a network change, instead of every actor sharing one constant rate for the
 period - actor i's own rate becomes {it:rate}*exp(sum of {it:b_k}*{it:x_k}[i]) over the variables, one coefficient each (RSiena's RateX effects). The coefficient is estimated
@@ -622,7 +622,7 @@ between-group standard deviation of every effect, heterogeneity test, Fisher's c
 {cmd:nwsaom multinet,} {opt net1(namelist)} {opt net2(namelist)} [{opt eff1(effects)} {opt eff2(effects)} {opt cross1(effects)} {opt cross2(effects)} [{opt sym1}] [{opt sym2}] [{opt actor:mode(#)}]
 [{opt tvcov(groups)}]
 [{opt beh:avior(namelist)} {opt beheff1(effects)} {opt beheff2(effects)} {opt beheff12(effects)} {opt beheff21(effects)} {opt behint(interactions)} {opt missbeh(namelist)}] [{opt theta0(numlist)}
-{opt fix(namelist)}] [{opt noconstraints}] {opt k0(#)} {opt k3(#)} {opt firstg(#)} {opt seed(#)} {opt ci} {opt level(#)} {it:display_options}]
+{opt fix(namelist)}] [{opt gmm(statlist)}] [{opt noconstraints}] {opt k0(#)} {opt k3(#)} {opt firstg(#)} {opt seed(#)} {opt ci} {opt level(#)} {it:display_options}]
 
 {p 4 4 2}
 Two one-mode networks (directed, or undirected with {opt sym1}/{opt sym2}) on the same actors evolve together (RSiena: two dependent network variables; unconditional Method of Moments, rates per
@@ -739,6 +739,15 @@ Co-evolution models start their rates from the closed form, as with {opt theta0(
 
 {synoptset 16}{...}
 {synopt:{opt maxruns(#)}}refit up to # times, stopping once the fit has converged (every |t| below {opt tconv()}, overall ratio below {opt tmax()}); default 1{p_end}
+
+{pstd}
+{bf:Generalized method of moments with the second network.} {opt gmm(statlist)} estimates the two networks by RSiena's generalized method of moments ({cmd:gmm = TRUE}) with extra statistics
+that involve both networks: {cmd:crprod} ({cmd:crprod_gmm}: the number of ties of the first network that are also ties of the second network at the end of the period), {cmd:from}
+({cmd:from_gmm}: for every tie i->j of the first network the number of ties of the second network that end in j) and {cmd:to} ({cmd:to_gmm}: the number of two-paths i->h in the second
+and h->j in the first network); they are statistics of the end state of both networks and have no parameter. A statistic acts on the first network;
+{cmd:net2:}{it:name} (for example {cmd:gmm(net2:from)}) puts it on the second network. The observed values equal RSiena's targets. Two directed one-mode networks without a behavior; not with
+{opt ml}, {opt sym1}, {opt sym2}, {opt theta0()}, {opt fix()} or {opt tvcov()}. Convergence statistics refer to the weighted moment conditions, see {opt gmm()} of {helpb nwsaom}.
+Example: {cmd:nwsaom multinet, net1(f1 f2 f3) net2(g1 g2 g3) eff1(outdegree reciprocity transtrip) eff2(outdegree reciprocity) gmm(crprod from)}.{p_end}
 
 {pstd}
 {bf:Constraints between the two networks.} As RSiena ({cmd:sienaDataCreate} detects them, {cmd:sienaDataConstraint} changes them), {cmd:nwsaom multinet} checks all waves of two one-mode networks on the same actors and, when the first network is {it:higher} (every tie of the second network is also a tie of the first), when the two are {it:disjoint} (never both ties) or when {it:at least one} of the two ties is present in every dyad, the simulations never leave that state: a change that would violate it is not an alternative. A note names what was found. Option {opt noconstraints} simulates without the constraints.

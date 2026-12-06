@@ -69,7 +69,7 @@ real rowvector __nwsaom_mn_startnet(real rowvector t, string rowvector cn, point
 	return(t)
 }
 void __nwsaom_mn_post(real rowvector theta01, real rowvector theta02, real scalar K0, real scalar K3, real scalar firstg, real scalar sym1, real scalar sym2,
-	string scalar bname, string scalar Vname, string scalar ratename, string scalar tcname, string scalar ncoefname, string scalar targetname) {
+	string scalar bname, string scalar Vname, string scalar ratename, string scalar tcname, string scalar ncoefname, string scalar targetname, | string scalar gmmitems) {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
 	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
 	struct SaomMNFit scalar fit
@@ -85,7 +85,10 @@ void __nwsaom_mn_post(real rowvector theta01, real rowvector theta02, real scala
 		t1 = __nwsaom_mn_startnet(t1, __nwsaom_mn_M1.coefnames, __nwsaom_mn_Gs1, sym1)
 		t2 = __nwsaom_mn_startnet(t2, __nwsaom_mn_M2.coefnames, __nwsaom_mn_Gs2, sym2)
 	}
-	fit = SaomEstimateMN(__nwsaom_mn_Gs1, __nwsaom_mn_M1, __nwsaom_mn_Gs2, __nwsaom_mn_M2, t1, t2, K0, K3, firstg, sym1, sym2)
+	if (args() >= 14 ? gmmitems != "" : 0) {
+		fit = SaomEstimateMN(__nwsaom_mn_Gs1, __nwsaom_mn_M1, __nwsaom_mn_Gs2, __nwsaom_mn_M2, t1, t2, K0, K3, firstg, sym1, sym2, tokens(gmmitems))
+	}
+	else fit = SaomEstimateMN(__nwsaom_mn_Gs1, __nwsaom_mn_M1, __nwsaom_mn_Gs2, __nwsaom_mn_M2, t1, t2, K0, K3, firstg, sym1, sym2)
 	p = fit.p1 + fit.p2
 	P = fit.P
 	st_matrix(bname, fit.par[1..p])
@@ -152,8 +155,35 @@ program define nwsaom_multinet, eclass
 		local __mn_cmdline = trim(substr(`"`__mn_cmdline'"', 2, .))
 	}
 	local __mn_cmdline `"nwsaom multinet, `__mn_cmdline'"'
-	syntax , NET1(string) NET2(string) [ ML MLOPTIONS(string) NOCONSTRaints NOALLOWonly EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
+	syntax , NET1(string) NET2(string) [ GMM(string) ML MLOPTIONS(string) NOCONSTRaints NOALLOWonly EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
 		K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) ACTORmode(integer 2) * ]
+	local __gmmitems ""
+	if `"`gmm'"' != "" {
+		if "`ml'`behavior'`sym1'`sym2'`theta0'`fix'`tvcov'" != "" {
+			di "{p 0 0 2}{err}gmm() is available for two directed one-mode networks without behavior(), ml, sym1, sym2, theta0(), fix() and tvcov().{p_end}"
+			error 198
+		}
+		foreach __g of local gmm {
+			local __g = lower("`__g'")
+			local __gn 1
+			if strpos("`__g'", ":") {
+				gettoken __gp __g : __g, parse(":")
+				local __g = subinstr("`__g'", ":", "", 1)
+				if !inlist("`__gp'", "net1", "net2") {
+					di "{p 0 0 2}{err}gmm(): `__gp':`__g' is not valid; write net1:name or net2:name.{p_end}"
+					error 198
+				}
+				local __gn = substr("`__gp'", 4, 1)
+			}
+			if !inlist("`__g'", "crprod", "from", "to") {
+				di "{p 0 0 2}{err}gmm(): `__g' is not a GMoM statistic of a second network; the statistics are crprod, from and to (crprod_gmm, from_gmm, to_gmm of RSiena), for the network the effects of the other network act on: net1:crprod, net2:from, or without a prefix for net1.{p_end}"
+				error 198
+			}
+			local __gmmitems `__gmmitems' `__gn':`__g'
+		}
+		local __gmmitems : list uniq __gmmitems
+		global NWSAOM_GMM "`__gmmitems'"
+	}
 	global NWSAOM_NOCONSTRAINT "`noconstraints'"
 	global NWSAOM_NOALLOWONLY "`noallowonly'"
 	global NWSAOM_MNSYM "`sym1'`sym2'"
@@ -466,7 +496,7 @@ program define nwsaom_multinet, eclass
 	if `hasbeh' {
 		mata: __nwsaom_mnb_post((.), (.), (.), `k0', `k3', `firstg', ("`sym1'" != ""), ("`sym2'" != ""), "`b'", "`V'", "`R'", "`tc'", "__NWSAOM_MN_COEFNAMES__", "`tg'")
 	}
-	else mata: __nwsaom_mn_post((.), (.), `k0', `k3', `firstg', ("`sym1'" != ""), ("`sym2'" != ""), "`b'", "`V'", "`R'", "`tc'", "__NWSAOM_MN_COEFNAMES__", "`tg'")
+	else mata: __nwsaom_mn_post((.), (.), `k0', `k3', `firstg', ("`sym1'" != ""), ("`sym2'" != ""), "`b'", "`V'", "`R'", "`tc'", "__NWSAOM_MN_COEFNAMES__", "`tg'", "`__gmmitems'")
 	local __cn "$__NWSAOM_MN_COEFNAMES__"
 	macro drop __NWSAOM_MN_COEFNAMES__
 	matrix colnames `b' = `__cn'
@@ -496,13 +526,14 @@ program define nwsaom_multinet, eclass
 	matrix `tc' = `tc'
 	ereturn matrix tconv = `tc'
 	ereturn scalar tconv_max = scalar(`tc'_max)
+	if "`__gmmitems'" != "" ereturn local gmm "`__gmmitems'"
 	ereturn local cmd "nwsaom_multinet"
 	ereturn local cmdline `"`__mn_cmdline'"'
 	ereturn local version "1.10.2"
 	_nwsaom_postengine
 	di
 	if `__tmany' di as text "{p 0 0 2}Several co-evolving networks (Method of Moments), `nw1' waves, `__nA1' actors and `=`nodes'-`__nA1'' events (network " cond(`__tm1', "1", "2") " is two-mode){p_end}"
-	else di as text "{p 0 0 2}Several co-evolving networks (Method of Moments), `nw1' waves, `nodes' actors{p_end}"
+	else di as text "{p 0 0 2}Several co-evolving networks (`=cond("`__gmmitems'" != "", "Generalized ", "")'Method of Moments), `nw1' waves, `nodes' actors{p_end}"
 	di
 	_nwsaom_tabopts __mn_t, `__mn_tabopts'
 	ereturn display, `__mn_t'

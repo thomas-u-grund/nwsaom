@@ -13135,9 +13135,28 @@ void SaomMNSimManyCB(struct SaomMNCtx scalar C, real rowvector par, real scalar 
 		Sp[., (pd-1)*ptot+p+P+pd] = S[., p+P+pd]
 	}
 }
+/* GMoM statistics of a second network (RSiena's crprod_gmm, from_gmm, to_gmm; protocol 320): one item "net:name" (net 1 or 2, name crprod, from or to) adds the statistic of
+   the cross-network effect of the OTHER network on this network, evaluated on the END state of both networks, as a native term (code 720 + v) without parameter. */
+real scalar SaomMNGmmV(string scalar nm) {
+	if (nm == "crprod") return(0)
+	if (nm == "from") return(3)
+	if (nm == "to") return(6)
+	return(-1)
+}
+void SaomMNAddCrossGmm(class SaomModel scalar M, real scalar s, string scalar nm, real scalar n) {
+	real rowvector dgo, dgs
+	pointer(class SaomTermData scalar) scalar ptd
+	dgo = SaomMNDeg(3 - s)
+	dgs = SaomMNDeg(s)
+	SaomMNAddCross(M, nm, n, 0, dgo[1], dgs[2], dgo[3], dgo[2], dgo[5])
+	ptd = M.td[M.nterms]
+	(*ptd).levels = (720 + SaomMNGmmV(nm) \ 0)
+	M.names[M.nterms] = "nat_gmx_" + nm
+	M.coefnames[sum(M.npar[1..M.nterms])] = "gmm_" + nm
+}
 struct SaomMNFit scalar SaomEstimateMN(pointer(class SaomGraph scalar) rowvector G1, class SaomModel scalar M1,
 	pointer(class SaomGraph scalar) rowvector G2, class SaomModel scalar M2,
-	real rowvector theta01, real rowvector theta02, real scalar K0, real scalar K3, real scalar firstg, | real scalar sym1, real scalar sym2) {
+	real rowvector theta01, real rowvector theta02, real scalar K0, real scalar K3, real scalar firstg, | real scalar sym1, real scalar sym2, string rowvector gmmitems) {
 	struct SaomMNFit scalar fit
 	struct SaomMNCtx scalar C
 	struct SaomNativeConfig scalar cfg1, cfg2
@@ -13145,12 +13164,36 @@ struct SaomMNFit scalar SaomEstimateMN(pointer(class SaomGraph scalar) rowvector
 	real scalar P, n, p1, p2, pd, ver, nfree1, nfree2
 	real rowvector par0, israte, rate10, rate20
 	pointer(real matrix) rowvector noev
+	real scalar gm1, gm2, ntn1, ntn2, p1o, p2o, k, s, dogmm
+	real rowvector gmidx, keepc
+	string scalar item, nm
 	P = cols(G1) - 1
 	if (cols(G2) - 1 != P) {
 		errprintf("{p 0 2 2}nwsaom multinet: both networks need the same number of waves{p_end}\n")
 		exit(198)
 	}
 	n = (*G1[1]).n
+	dogmm = (args() >= 12 ? cols(gmmitems) > 0 : 0)
+	ntn1 = M1.nterms
+	ntn2 = M2.nterms
+	p1o = M1.nparam()
+	p2o = M2.nparam()
+	gm1 = 0
+	gm2 = 0
+	if (dogmm) {
+		if (SaomNativePluginVersion() < 320) {
+			errprintf("{p 0 2 2}nwsaom multinet, gmm: needs the native plugin of this release (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
+			exit(198)
+		}
+		for (k=1; k<=cols(gmmitems); k++) {
+			item = gmmitems[k]
+			s = strtoreal(substr(item, 1, 1))
+			nm = substr(item, 3, .)
+			SaomMNAddCrossGmm((s == 1 ? M1 : M2), s, nm, n)
+			if (s == 1) gm1++
+			else gm2++
+		}
+	}
 	p1 = M1.nparam()
 	p2 = M2.nparam()
 	C.P = P; C.n = n; C.p1 = p1; C.p2 = p2; C.p = p1 + p2
@@ -13211,6 +13254,27 @@ struct SaomMNFit scalar SaomEstimateMN(pointer(class SaomGraph scalar) rowvector
 	for (pd=1; pd<=P; pd++) {
 		rate10[pd] = n * (0.2 + 2 * C.tr1[pd]) / (nfree1 + 1)
 		rate20[pd] = n * (0.2 + 2 * C.tr2[pd]) / (nfree2 + 1)
+	}
+	if (dogmm) {
+		if (strtoreal(st_global("NWSAOM_TRACE")) == 5) st_matrix("__nwsaom_tr_target", C.target)
+		par0 = (theta01, J(1, gm1, 0), theta02, J(1, gm2, 0), rate10, rate20)
+		israte = (J(1, p1 + p2, 0), J(1, 2 * P, 1))
+		gmidx = J(1, 0, 0)
+		if (gm1 > 0) gmidx = (p1o+1)..p1
+		if (gm2 > 0) gmidx = (gmidx, (p1+p2o+1)..(p1+p2))
+		keepc = (1..p1o, (p1+1)..(p1+p2o))
+		nf = SaomRMCoreGMMg(C, &SaomMNSimManyCB(), par0, gmidx, israte, K0, K3, firstg)
+		fit.target = C.target[., keepc]
+		SaomBatchCleanup()
+		SaomNativeCleanupFrame()
+		SaomGmmTrim(M1, ntn1)
+		SaomGmmTrim(M2, ntn2)
+		fit.par = nf.par
+		fit.tconv = nf.tconv
+		fit.Vfull = nf.Vfull
+		fit.tconvMax = nf.tconvMax
+		fit.p1 = p1o; fit.p2 = p2o; fit.P = P
+		return(fit)
 	}
 	par0 = (theta01, theta02, rate10, rate20)
 	israte = (J(1, p1 + p2, 0), J(1, 2 * P, 1))
