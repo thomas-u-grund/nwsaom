@@ -17,7 +17,7 @@ nwwebuse glasgow, nwclear
 gen byte p1 = 1
 gen byte p2 = 1
 gen byte p3 = 1
-foreach o in "present(p1 p2 p3)" "missnet(glasgow1 glasgow2)" "endow(reciprocity) creation(reciprocity)" "symmetric symtype(joint)" {
+foreach o in "present(p1 p2 p3)" "endow(reciprocity) creation(reciprocity)" "symmetric symtype(joint)" {
 	local w = cond(strpos("`o'", "present"), "waves(glasgow1 glasgow2 glasgow3)", "wave1(glasgow1) wave2(glasgow2)")
 	ereturn clear
 	capture noisily nwsaom, `w' outdegree reciprocity `o' ml seed(1)

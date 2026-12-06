@@ -16,3 +16,17 @@ This is a temporary file for this R session.
 ML network seed 1 theta: 5.645 -2.518 1.968 0.697  se: 0.996 0.14 0.254 0.109  tmax 0.301 
 If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpwOsQQS/Sienac36a3c4859b9.txt .
 This is a temporary file for this R session.
+ML network seed 2 theta: 6.018 -2.539 2.018 0.689  se: 0.904 0.136 0.227 0.099  tmax 0.315 
+effects: basic rate parameter net | outdegree (density) | reciprocity | transitive triplets 
+  effectNumber effectName          shortName include fix   test  initialValue
+1 15           reciprocity         recip     TRUE    FALSE FALSE          0  
+2 21           transitive triplets transTrip TRUE    FALSE FALSE          0  
+  parm
+1 0   
+2 0   
+  effectNumber effectName        shortName include fix   test  initialValue
+1 588          beh average alter avAlt     TRUE    FALSE FALSE          0  
+  parm
+1 0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpwOsQQS/Sienac36a31fa9f9a.txt .
+This is a temporary file for this R session.

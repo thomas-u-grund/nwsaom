@@ -52,7 +52,7 @@ program nwsaom_ml, eclass
 	local symval = 0
 	if !`mn' & `"`e(symtype)'"' != "" {
 		if `"`e(symtype)'"' != "forcing" {
-			di as err "{p 0 0 2}maximum likelihood estimation of a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only, as the other model types need other chains.{p_end}"
+			di as err "{p 0 0 2}maximum likelihood estimation of a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only. RSiena's maximum likelihood does not evaluate the other types as such (its chain for the confirmation model is the chain of the forcing model, its pairwise types break down, and it refuses the double-step types), so they are not offered.{p_end}"
 			exit 198
 		}
 		local symval = 4

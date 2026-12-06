@@ -83,4 +83,20 @@ forvalues k = 1/10 {
 	assert abs(SC[1,`k'] - EX[1,`k']) < 0.15
 }
 di "PASS nwsaom ml with missing tie and behavior values: the score of the augmented chain equals the exact score"
+
+* 3. ML on the 50-actor data with 98 missing ties per wave: RSiena 1.6.14 maxlike (dev/saom_ml_miss.R): -2.518 1.968 0.697, rate 5.645
+nwclear
+forvalues w = 1/2 {
+	import delimited "dev/saom_ml_miss_w`w'.csv", clear varnames(1)
+	mkmat v1-v50, matrix(G`w')
+	nwset, mat(G`w') directed name(ms`w') nooutput
+}
+nwsaom, waves(ms1 ms2) outdegree reciprocity transtrip seed(1) k3(100) ml mloptions(seed(2) n1(30) nstart2(40) n3(300))
+matrix B = e(b)
+assert abs(B[1,1] - (-2.518)) < 0.3 & abs(B[1,2] - 1.968) < 0.5 & abs(B[1,3] - 0.697) < 0.25
+di "PASS nwsaom ml on data with missing ties agrees with RSiena maxlike"
+* refusals: non-forcing non-directed model type
+capture nwsaom, waves(ms1 ms2) symmetric symtype(joint) outdegree ml
+assert _rc == 198
+di "PASS other non-directed model types are refused"
 exit

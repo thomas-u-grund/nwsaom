@@ -71,7 +71,7 @@ program nwsaom_bayes, eclass
 	local symval = 0
 	if !`mn' & `"`e(symtype)'"' != "" {
 		if `"`e(symtype)'"' != "forcing" {
-			di as err "{p 0 0 2}nwsaom bayes for a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only, as the other model types need other chains.{p_end}"
+			di as err "{p 0 0 2}nwsaom bayes for a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only. RSiena's maximum likelihood does not evaluate the other types as such (its chain for the confirmation model is the chain of the forcing model, its pairwise types break down, and it refuses the double-step types), so they are not offered.{p_end}"
 			exit 198
 		}
 		local symval = 4
@@ -348,6 +348,8 @@ program nwsaom_bayes, eclass
 	local waves_keep `"`e(waves)'"'
 	local symkeep `"`e(symtype)'"'
 	local tm_keep = e(twomode)
+	local missnet_keep `"`e(missnet)'"'
+	local missbeh_keep `"`e(missbeh)'"'
 	local cent_keep = e(centered)
 	ereturn post `bb' `Vb', obs(`nodes_keep')
 	ereturn local cmd "nwsaom_bayes"
@@ -355,13 +357,15 @@ program nwsaom_bayes, eclass
 	ereturn local title "Stochastic actor-oriented model (Bayesian: data augmentation, Metropolis-Hastings)"
 	ereturn local waves `"`waves_keep'"'
 	if "`symkeep'" != "" ereturn local symtype "`symkeep'"
+	if `"`missnet_keep'"' != "" ereturn local missnet `"`missnet_keep'"'
+	if `"`missbeh_keep'"' != "" ereturn local missbeh `"`missbeh_keep'"'
 	ereturn local post_frame "`frame'"
 	ereturn local priors "effects: flat, or normal(priormeaneta, priorsigeta); rates: normal(ratepriormean, ratepriorsd), gamma(priorrate) with gibbsrates"
 	ereturn scalar nodes = `nodes_keep'
 	ereturn scalar nwaves = `nwaves'
 	ereturn scalar has_behavior = `coev' | `mb'
 	ereturn scalar p_net = `pnet'
-	ereturn scalar twomode = 0
+	ereturn scalar twomode = (`tm_keep' == 1)
 	ereturn scalar mnet = `mnflag'
 	ereturn scalar centered = `cent_keep'
 	ereturn scalar nwarm = `nwarm'

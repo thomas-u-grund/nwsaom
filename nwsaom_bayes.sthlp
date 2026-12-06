@@ -21,7 +21,7 @@
 {cmd:nwsaom_bayes}.
 The fitted model must be one directed one-mode network, with or without one co-evolving behavior, or one non-directed network of the forcing model (the default of {opt symmetric}; RSiena's modelType 2), or two directed one-mode
 networks fitted with {helpb nwsaom_multinet:nwsaom multinet} (with or without one co-evolving behavior; the effects of each network, the cross-network effects, the constraints {cmd:higher}, {cmd:disjoint}, {cmd:atLeastOne} and {cmd:allowOnly} are part of the chain; the draws of the rates of the second
-network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). The model has no endowment/creation effects, rate covariates, structural zeros, missing-data or composition-change options, and is not fitted with {opt groups()}; the native plugin must be installed. Two-mode networks and the other non-directed model types are refused with an error message.
+network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). A two-mode network (without a behavior) is also covered. The model has no endowment/creation effects, rate covariates, structural zeros or composition-change options, and is not fitted with {opt groups()}; the native plugin must be installed. Missing tie and behavior values ({opt missnet()}, {opt missbeh()} or Stata missing values in the data) are covered for a directed or two-mode network; the missing start values are part of the sampled sequence. Missing data after {cmd:nwsaom multinet}, the other non-directed model types (RSiena's maxlike does not evaluate them as such) and one-mode networks among the actors of a two-mode network are refused with an error message.
 The estimates of the {cmd:nwsaom} fit are the starting values and its covariance matrix gives the proposal distribution for the effects.
 
 {synoptset 28 tabbed}{...}
@@ -69,7 +69,7 @@ Koskinen and Snijders (2007). The algorithm and its controls follow {cmd:multi_s
 {phang2}1. Metropolis-Hastings steps on the sequences of all periods: with probabilities 0.05, 0.05, 0.2, 0.3 and 0.3 insertion of a ministep without change, deletion of one, permutation of up to c0
 consecutive ministeps, insertion of a pair of
 ministeps that cancel (a tie toggled twice with no other toggle of that tie between) while permuting the ministeps in between, and deletion of such a pair with permutation; the remaining probability
-(0.1) belongs to the moves for missing data and does nothing here.
+(0.1) belongs to the moves for missing data (insertion and deletion of a ministep of an entry missing at the end, and of a ministep with a change of a missing start value) and does nothing without missing data.
 The permutation length c0 starts at 20, is adapted between 2 and 40 during the pre-warming and warming, and is then kept fixed;{p_end}
 {phang2}2. one Metropolis proposal for the rates of all periods, from a normal distribution with the standard errors of the fit as scale, with a normal prior;{p_end}
 {phang2}3. {opt nsampconst()} Metropolis proposals for the effects from a normal distribution with the covariance matrix of the fit (flat prior unless {opt priorsigeta()} is given).{p_end}
@@ -86,7 +86,7 @@ with one group multi_siena itself keeps the rate prior fixed at a normal distrib
 the starting values and proposal covariance come from the {cmd:nwsaom} fit (multi_siena first runs a short method-of-moments estimation of its own);
 the Metropolis-Hastings steps were written from the published description of the algorithm and the probability of each proposal is derived and checked, the permutation length is kept fixed in the main
 run;
-several behaviors, several networks, missing data, composition change, rate covariates, non-directed and two-mode models are not available. The posterior of the effects is, for a flat prior, close to
+several behaviors, several networks with missing data, composition change, rate covariates and the other non-directed model types are not available. The posterior of the effects is, for a flat prior, close to
 the maximum likelihood estimate and its standard error.
 
 
@@ -110,7 +110,7 @@ method of moments; {opt mult()} larger than 5 slows it further but mixes better.
 {synopt:{cmd:e(nwaves)}}number of waves{p_end}
 {synopt:{cmd:e(has_behavior)}}1 with a co-evolving behavior, 0 otherwise{p_end}
 {synopt:{cmd:e(p_net)}}number of network effects (the first columns of {cmd:e(b)}){p_end}
-{synopt:{cmd:e(twomode)}}0 (two-mode networks are not covered){p_end}
+{synopt:{cmd:e(twomode)}}1 for a two-mode network, 0 otherwise{p_end}
 {synopt:{cmd:e(centered)}}1 if the covariates were centred, as in the fit{p_end}
 {synopt:{cmd:e(nprewarm)}, {cmd:e(nwarm)}, {cmd:e(nmain)}, {cmd:e(nrunmh)}}the iteration settings{p_end}
 {synopt:{cmd:e(ndraws)}}number of saved draws{p_end}
