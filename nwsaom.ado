@@ -985,7 +985,7 @@ program nwsaom, eclass
 	local __ns_gW = 0
 	if `__ns_isgrp' {
 		local __ns_gbad ""
-		foreach __o in structural tvdyadcov tvdyadcovrecip tvdyadx dyadx netx ml {
+		foreach __o in structural tvdyadcov tvdyadcovrecip tvdyadx dyadx netx {
 			if `"``__o''"' != "" local __ns_gbad "`__ns_gbad' `__o'"
 		}
 		_nwsaom_groups build, groups(`groups') nodes(`nodes') nwaves(`__ns_nwaves') multi(`__ns_multi') tm(`__ns_tm') coev(`__ns_coev') haspres(`__ns_hpr') hasmissnet(`__ns_hasmissnet') gwaves(`gwaves') bad(`__ns_gbad') tvcov(`"`tvcov'"') joinat(`joinat') leaveat(`leaveat')

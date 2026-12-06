@@ -109,7 +109,17 @@ typedef struct {
 	int twomode;			/* a two-mode network (protocol 351): the egos are the actors (egos[0..ne-1]) and the alternatives of an actor are the events (availability) */
 	long ne;			/* the number of egos of the network variables (n, or the number of actors of a two-mode network) */
 	int *egos;
+	/* protocol 380 (joint estimation of several groups, RSiena sienaGroupCreate): in the glued chain of virtual waves only the actors of the
+	   group of a period act and have alternatives in it; ego choice, the number of actors in the rate density and the alternatives follow the group */
+	int grp;			/* 1: groups */
+	long *pna, **pact;		/* per period: the number of actors of its group and their indices (ascending) */
+	const double *gv;		/* the group code of every actor (1..n) */
 } bctx_t;
+
+/* protocol 380: the group code of the group that acts in each period, sent by CHAINGRP|P g_1 ... g_P before BAYESRUN / MLRUN; consumed by bctx_open() */
+static long *b_grp_req = NULL;
+static long b_grp_nreq = 0;
+static long bna(const bctx_t *B, long pd) { return B->grp ? B->pna[pd] : B->n; }
 
 static double b_unif(bctx_t *B) {
 	double u = rng_unif(&B->rng);
@@ -137,6 +147,8 @@ static long b_randint(bctx_t *B, long m) {		/* 0 .. m-1 */
 	return v >= m ? m - 1 : v;
 }
 
+static long bego(bctx_t *B, long pd) { return B->grp ? B->pact[pd][b_randint(B, B->pna[pd])] : 1 + b_randint(B, B->n); }
+
 static void bchain_ensure(bchain_t *c, long need) {
 	if (need <= c->cap) return;
 	c->cap = c->cap ? c->cap * 2 : 64;
@@ -159,6 +171,7 @@ static void bwork_ensure(bctx_t *B, long need) {
 }
 
 static double bne(const bctx_t *B, long w) { return (double)(w < B->nnet ? B->ne : B->n); }		/* the number of egos of dependent variable w */
+static double bnep(const bctx_t *B, long pd, long w) { return B->grp ? (double)bna(B, pd) : bne(B, w); }		/* the number of egos of variable w in period pd */
 static int b_isdiag(const bctx_t *B, int k, long i, long j) { return k < B->nnet ? (i == j) : (j == 0); }
 static double bsumrho(const bctx_t *B, long pd) { long w; double s = 0.0; for (w = 0; w < B->nvar; w++) s += B->rho[w * B->nper + pd]; return s; }
 static batch_state_t *bbs(const bctx_t *B, int net) { return B->nnet > 1 ? &batch_states[net] : batch_cur; }
@@ -200,12 +213,13 @@ static const double *bavail(bctx_t *B, bstate_t *st, int net, long actor) {
 	if (!B->useavail) return NULL;
 	tmego = (B->twomode && M->nstruct > 0 && M->struct_off && M->struct_off[actor + 1] > M->struct_off[actor]);
 	if (B->nnet == 2 && (mn_con01 | mn_con10)) { o = 1 - net; cs = (net == 0) ? mn_con01 : mn_con10; co = (net == 0) ? mn_con10 : mn_con01; dis = (cs | co) & 2; alo = (cs | co) & 4; con = 1; }
-	if (!con && !M->updown && !tmego) return NULL;
+	if (!con && !M->updown && !tmego && !B->grp) return NULL;
 	for (j = 1; j <= n; j++) B->availbuf[j] = tmego ? 0.0 : 1.0;
 	if (tmego) { long q; for (q = M->fr_off[actor]; q < M->fr_off[actor + 1]; q++) B->availbuf[M->fr_j[q]] = 1.0; }
 	for (j = 1; j <= n; j++) {
 		int tie, ok = 1;
 		if (j == actor) continue;
+		if (B->grp && B->gv[j] != B->gv[actor]) { B->availbuf[j] = 0.0; continue; }	/* groups: only the other actors of the ego's own group are alternatives */
 		tie = has_edge(&st->g[net], actor, j) != 0;
 		if (con) {
 			int to = has_edge(&st->g[o], actor, j) != 0;
@@ -301,6 +315,7 @@ static void bbuild_state(bctx_t *B, long pd, bstate_t *st) {
 	for (net = 0; net < B->nnet; net++) {
 		const period_t *PDn = &bbs(B, net)->per[pd];
 		graph_init(&st->g[net], n, B->nnet > 1 ? 1 : B->M->need_adj, PDn->nties);
+		if (B->grp) st->g[net].grpn = B->Mp[net]->grpn;		/* groups: the statistics that contain the number of actors use the size of the actor's group */
 		for (r = 0; r < PDn->nties; r++) toggle(&st->g[net], PDn->ti[r], PDn->tj[r]);
 	}
 	if (B->Kb > 0) {
@@ -431,11 +446,11 @@ static int bpickvar(bctx_t *B, long pd) {		/* the dependent variable of a propos
 
 static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 	bchain_t *c = &B->ch[pd];
-	long R = c->R, n = B->n, D = 0, r;
+	long R = c->R, n = bna(B, pd), D = 0, r;
 	double srho = bsumrho(B, pd);
 	for (r = 0; r < R; r++) if (b_isdiag(B, c->ek[r], c->ei[r], c->ej[r])) D++;
 	if (insert) {
-		long g = b_randint(B, R + 1), i = B->twomode ? B->egos[b_randint(B, B->ne)] : 1 + b_randint(B, n);
+		long g = b_randint(B, R + 1), i = B->twomode ? B->egos[b_randint(B, B->ne)] : bego(B, pd);
 		int k = bpickvar(B, pd);
 		bstate_t *st = bgoto(B, pd, g);
 		double lp = bstep_lp(B, st, k, i, k < B->nnet ? i : 0);
@@ -511,15 +526,15 @@ static void bmove_permute(bctx_t *B, long pd, bmoves_t *mv) {
    and permute the ministeps after msa (RSiena's MH InsPermute) */
 static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 	bchain_t *c = &B->ch[pd];
-	long R = c->R, n = B->n, msa, i0, j0 = 0, msd, CL, msb, TL, cc, rl, s, h, Kp;
+	long R = c->R, n = B->n, na = bna(B, pd), msa, i0, j0 = 0, msd, CL, msb, TL, cc, rl, s, h, Kp;
 	long c0i = (long)B->c0[pd];
 	int perm[64], k0;
 	bstate_t *st;
 	double lz, uu, acc, lpX1, lpX2, dl, la, rho = 0.0, srho = bsumrho(B, pd), lwoff = 0.0;
-	if (R < 1 || n < 2) return;
+	if (R < 1 || na < 2) return;
 	msa = b_randint(B, R);
 	k0 = bpickvar(B, pd);
-	i0 = B->twomode ? B->egos[b_randint(B, B->ne)] : 1 + b_randint(B, n);
+	i0 = B->twomode ? B->egos[b_randint(B, B->ne)] : bego(B, pd);
 	if (k0 == c->ek[msa] && i0 == c->ei[msa]) return;
 	rho = B->rho[k0 * B->nper + pd];
 	st = bgoto(B, pd, msa);
@@ -593,7 +608,7 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 	B->ppos[pd] = msb;
 	Kp = bccp(B, B->tek, B->tei, B->tej, R + 2, 0);
 	if (Kp < 1) Kp = 1;
-	la = dl + log(rho) + log(srho) + log((double)B->ne) + log((double)R) + lwoff - log((double)(R + 1)) - log((double)(R + 2)) - log((double)Kp);
+	la = dl + log(rho) + log(srho) + log(B->twomode ? (double)B->ne : (double)na) + log((double)R) + lwoff - log((double)(R + 1)) - log((double)(R + 2)) - log((double)Kp);
 	mv->tried[3] += 1.0;
 	if (log(b_unif(B)) < la) {
 		bchain_ensure(c, R + 2);
@@ -613,7 +628,7 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 /* delete a consecutive cancelling pair msa, msb and permute the ministeps in between (RSiena's MH DelPermute) */
 static void bmove_delperm(bctx_t *B, long pd, bmoves_t *mv) {
 	bchain_t *c = &B->ch[pd];
-	long R = c->R, n = B->n, K, t, msa, msb, m, cc, rl, s, msd, CL, Rc, i0, j0;
+	long R = c->R, n = bna(B, pd), K, t, msa, msb, m, cc, rl, s, msd, CL, Rc, i0, j0;
 	long c0i = (long)B->c0[pd];
 	int perm[64], k0;
 	bstate_t *st;
@@ -996,6 +1011,21 @@ static int bctx_open(bctx_t *B, int nnet, long nend, long nbend, unsigned long l
 		if (bs->M.updown) B->useavail = 1;
 	}
 	if (nnet == 2 && (mn_con01 | mn_con10)) B->useavail = 1;
+	if (b_grp_req && M->grpcol > 0 && b_grp_nreq == nper) {		/* protocol 380: groups */
+		long a;
+		B->grp = 1; B->useavail = 1;
+		B->gv = bbs(B, 0)->attrmem[M->grpcol - 1];
+		B->pna = (long *)calloc((size_t)nper, sizeof(long)); B->pact = (long **)calloc((size_t)nper, sizeof(long *));
+		for (pd = 0; pd < nper; pd++) {
+			long cnt = 0;
+			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd]) cnt++;
+			B->pna[pd] = cnt;
+			B->pact[pd] = (long *)calloc((size_t)(cnt > 0 ? cnt : 1), sizeof(long));
+			cnt = 0;
+			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd]) B->pact[pd][cnt++] = a;
+		}
+	}
+	free(b_grp_req); b_grp_req = NULL; b_grp_nreq = 0;
 	for (net = 0; net < nnet; net++) B->kst[net] = B->Kn[net] + (B->useavail ? 1 : 0);
 	B->M = M; B->n = n; B->K = K; B->Kb = Kb; B->KT = K + Kb; B->nper = nper; B->nvar = nnet + (Kb > 0 ? 1 : 0);
 	rng_seed(&B->rng, seed);
@@ -1158,6 +1188,8 @@ static void bctx_close(bctx_t *B) {
 	for (pd = 0; pd < B->nper; pd++) { binvalidate(B, pd); free(B->ch[pd].ei); free(B->ch[pd].ej); free(B->ch[pd].ek); free(B->ch[pd].lp); free(B->ch[pd].off); }
 	free(B->ch); free(B->rho); free(B->c0); free(B->st); free(B->ppos); free(B->pvalid); free(B->cache); free(B->tei); free(B->tej); free(B->tek); free(B->tlp); free(B->pl); free(B->hk); free(B->hv); free(B->nxt); free(B->zend);
 	free(B->egos); free(B->tt); free(B->c3); free(B->chg); free(B->u); free(B->ijx); free(B->availbuf);
+	if (B->pact) { for (pd = 0; pd < B->nper; pd++) free(B->pact[pd]); free(B->pact); }
+	free(B->pna);
 }
 
 
@@ -1205,7 +1237,7 @@ static ST_retcode miss_set_cmd(char *arg) {
 static int bmodel_ok(int nnet, const char *who) {
 	long pd;
 	int net;
-	char msg[200];
+	char msg[400];
 	for (net = 0; net < nnet; net++) {
 		batch_state_t *bs = (nnet > 1) ? &batch_states[net] : batch_cur;
 		const model_t *M = &bs->M;
@@ -1253,17 +1285,18 @@ static double bnormlp(double x, double m, double sd) { return -0.5 * (x - m) * (
 
 /* one proposal for the rates of all periods and variables (multi_siena's sampleVaryingParameters); returns the acceptance probability */
 static double brate_prop(bctx_t *B, bst_t *S, int change, int *accepted) {
-	long pd, w, q, n = B->n;
+	long pd, w, q, n;
 	double la = 0.0, newr[128];
 	*accepted = 0;
 	for (w = 0; w < B->nvar; w++) for (pd = 0; pd < B->nper; pd++) {
 		double Rw = bcountw(B, pd, w);
 		q = w * B->nper + pd;
+		n = bna(B, pd);
 		{
 			double r0 = B->rho[q], r1 = r0 + sqrt(S->scaleRate) * S->rsd[q] * b_norm(B);
 			if (r1 < 0.01) r1 = r0;
 			newr[q] = r1;
-			la += (-bne(B, w) * r1 + Rw * log(r1)) - (-bne(B, w) * r0 + Rw * log(r0));
+			la += (-bnep(B, pd, w) * r1 + Rw * log(r1)) - (-bnep(B, pd, w) * r0 + Rw * log(r0));
 			if (S->rps[q] > 0.0) la += bnormlp(r1, S->rpm[q], S->rps[q]) - bnormlp(r0, S->rpm[q], S->rps[q]);
 		}
 	}
@@ -1314,7 +1347,7 @@ static int bbatch(bctx_t *B, bst_t *S, bmoves_t *mv, int change, double *prate, 
 	else if (S->ratemode == 1 && change) {
 		for (w = 0; w < B->nvar; w++) for (pd = 0; pd < B->nper; pd++) {
 			q = w * B->nper + pd;
-			B->rho[q] = b_gamma(B, S->gshape[q] + bcountw(B, pd, w)) / (S->grate[q] + bne(B, w));
+			B->rho[q] = b_gamma(B, S->gshape[q] + bcountw(B, pd, w)) / (S->grate[q] + bnep(B, pd, w));
 		}
 	}
 	for (i = 0; i < S->nsampconst; i++) { *peta = beta_prop(B, S, change, &acc); anyacc += acc; if (change) { S->nEtaProp += 1.0; S->sumEtaAcc += acc; } }

@@ -9644,6 +9644,40 @@ void SaomGroupsKeep() {
 		*q = *p
 	}
 }
+/* protocol 380: ml / bayes after a fit with groups(): the group tables of the fit were kept under __nwsaom_gk_ when the fit ended; put them back as
+   the live tables of the groups mode (without composition change) for the chain run, and SaomGroupsReset() stores them again afterwards */
+real scalar SaomGroupsRestore() {
+	string rowvector nm
+	pointer(real matrix) scalar p, q
+	pointer(real scalar) scalar pm, pp
+	real scalar i
+	if (rows(SaomGroupsKept("groupid")) == 0) return(0)
+	nm = ("groupid", "groupw", "gcreg", "gcval", "gbeh", "groupbal")
+	for (i=1; i<=cols(nm); i++) {
+		p = findexternal("__nwsaom_gk_" + nm[i])
+		if (p == NULL) continue
+		rmexternal("__nwsaom_" + nm[i])
+		q = crexternal("__nwsaom_" + nm[i])
+		*q = *p
+	}
+	rmexternal("__nwsaom_groupmode")
+	pm = crexternal("__nwsaom_groupmode")
+	*pm = 1
+	rmexternal("__nwsaom_grouppres")
+	pp = crexternal("__nwsaom_grouppres")
+	*pp = 0
+	return(1)
+}
+/* protocol 380: tell the plugin which group acts in each period (for the next BAYESRUN / MLRUN) */
+void SaomGroupsChainSend() {
+	if (!SaomGroupsMode()) return
+	if (SaomNativePluginVersion() < 380) {
+		errprintf("{p 0 2 2}ml and bayes with groups() need a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	stata("plugin call saomnativesim, " + char(34) + "CHAINGRP|" + invtokens(strofreal(SaomGroupsPeriodGroup())) + char(34))
+}
 real matrix SaomGroupsKept(string scalar nm) {
 	pointer(real matrix) scalar p
 	p = findexternal("__nwsaom_gk_" + nm)
@@ -20862,7 +20896,7 @@ void __nwsaom_mp_fit_and_post(
 
 /* posterior summaries of a draws frame written by SaomBayesRun(): the first Kp columns (effects and rates) -> matrices
    __nwsaom_bayes_mean (1 x Kp), _sd, _V (covariance of the first K), _q (3 x Kp: lower, median, upper limit of the equal-tailed interval), _ess (1 x Kp) */
-void SaomBayesSummary(string scalar frname, real scalar K, real scalar Kp, real scalar level)
+void SaomBayesSummary(string scalar frname, real scalar K, real scalar Kp, real scalar level, | string rowvector vars)
 {
 	real matrix D, Q
 	real colvector x, ac, so
@@ -20872,7 +20906,7 @@ void SaomBayesSummary(string scalar frname, real scalar K, real scalar Kp, real 
 
 	origframe = st_framecurrent()
 	st_framecurrent(frname)
-	D = st_data(., (1..Kp))
+	D = (args() >= 5 ? st_data(., vars) : st_data(., (1..Kp)))
 	st_framecurrent(origframe)
 	N = rows(D)
 	mn = mean(D)
@@ -20960,6 +20994,7 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 	else SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0)
 	SaomOffsetSend(0)
 	if (st_global("NWSAOM_MLMISS") == "1") SaomChainMiss(Gall, P, coev, Behwaves)
+	SaomGroupsChainSend()
 	E = J(0, 3, 0)
 	for (pd=1; pd<=P; pd++) {
 		t = (*Gall[pd+1]).all_ties()
@@ -21084,6 +21119,80 @@ real scalar SaomBayesRun(pointer(class SaomGraph scalar) rowvector Gall, real sc
 	argstr = argstr + " " + invtokens(J(1, NR, strofreal(prate, "%25.17g")))
 	argstr = argstr + " " + invtokens(strofreal(rsd, "%25.17g"))
 	for (i=1; i<=KT; i++) argstr = argstr + " " + invtokens(strofreal(Vprop[i, .], "%25.17g"))
+	origframe = st_framecurrent()
+	st_framecurrent("__saom_bayes")
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	stata("plugin call saomnativesim " + invtokens(st_varname(1..st_nvar())) + ", " + char(34) + argstr + char(34))
+	nsave = st_numscalar("__saom_bayes_nsave")
+	draws = (nsave > 0 ? st_data((1::nsave), (7..6+nout)) : J(0, nout, .))
+	st_framecurrent(origframe)
+	stata("capture frame drop __saom_bayes")
+	stata("plugin call saomnativesim, " + char(34) + "BATCHCLEAN|" + char(34))
+	stata("capture frame drop " + frname)
+	stata("frame create " + frname)
+	st_framecurrent(frname)
+	st_addobs(rows(draws))
+	junk = st_addvar("double", names)
+	if (rows(draws) > 0) st_store((1::rows(draws)), names, draws)
+	st_framecurrent(origframe)
+	return(rows(draws))
+}
+
+/* the prior scale matrix of the between-group covariance matrix (multi_siena, priorRatesFromData = 1): the rate block is reductionFactor times the covariance matrix of the
+   basic rates of the periods over the groups (Rg: groups x periods) plus 0.01 on the diagonal, the block of the Kr random effects priorSig times the identity */
+real matrix SaomBayesHPriorSigma(real matrix Rg, real scalar Kr, real scalar priorSig, real scalar red)
+{
+	real matrix S, C
+	real scalar Pg, p1, i
+	Pg = cols(Rg)
+	p1 = Pg + Kr
+	S = J(p1, p1, 0)
+	C = (rows(Rg) > 1 ? variance(Rg) : J(Pg, Pg, 0))
+	S[1::Pg, 1::Pg] = red * C
+	for (i=1; i<=Pg; i++) S[i, i] = S[i, i] + 0.01
+	for (i=Pg+1; i<=p1; i++) S[i, i] = priorSig
+	return(S)
+}
+
+/* nwsaom bayes, hierarchical (groups): the sampler of the plugin (BAYESHRUN, protocol 381), see native/saom_bayesh.c. rnd[k], pos[k]: effect k randomly varying or constant and its
+   position among the random effects / the constant effects; rho0 the rates of the (virtual) periods; the draws are stored in frame frname (columns named names), returns their number */
+real scalar SaomBayesHRun(pointer(class SaomGraph scalar) rowvector Gall, real scalar P, class SaomModel scalar M,
+	real rowvector rnd, real rowvector pos, real rowvector theta, real rowvector rho0, real rowvector pem, real rowvector pes,
+	real rowvector pmu, real matrix psig, real scalar pdf, real scalar pkappa, real matrix propCov, real matrix propEta,
+	real scalar G, real scalar Pg, real scalar nprewarm, real scalar nwarm, real scalar nmain, real scalar nrunmh, real scalar nimprove,
+	real scalar nmh, real scalar nsampvar, real scalar nsampconst, real scalar seed, real scalar mult, real scalar targetmh, real scalar geo,
+	string scalar frname, string rowvector names)
+{
+	class SaomBehaviorModel scalar Mb0
+	pointer(real colvector) rowvector Bw0
+	real matrix draws
+	real scalar K, Ke, Kr, p1, nout, nE, nBE, nsave, junk, i
+	string scalar origframe, argstr
+	string rowvector vn
+
+	K = cols(theta)
+	Ke = sum(rnd :== 0)
+	Kr = K - Ke
+	p1 = Pg + Kr
+	if (K != M.nparam() | cols(names) != Ke + p1 + p1 * (p1 + 1) / 2 + G * p1 + 2) {
+		errprintf("{p 0 2 2}nwsaom bayes: the dimensions of the hierarchical model do not match.{p_end}\n")
+		exit(198)
+	}
+	nout = cols(names)
+	Mb0 = SaomBehaviorModel()
+	Bw0 = J(1, 0, NULL)
+	vn = "o" :+ strofreal(1..nout)
+	SaomChainPrepare(Gall, P, M, 0, Mb0, Bw0, 0, 0, "__saom_bayes", vn, nmain, nE, nBE)
+	argstr = "BAYESHRUN|" + strofreal(nE) + " " + strofreal(nBE) + " " + strofreal(nprewarm) + " " + strofreal(nwarm) + " " + strofreal(nmain) + " " + strofreal(nrunmh) + " " + strofreal(nimprove) + " " + strofreal(nmh) + " " + strofreal(nsampvar) + " " + strofreal(nsampconst)
+	argstr = argstr + " " + strofreal(seed, "%20.0f") + " " + strofreal(mult, "%20.10g") + " " + strofreal(targetmh, "%20.10g") + " " + strofreal(geo, "%20.10g")
+	argstr = argstr + " " + strofreal(K) + " " + strofreal(Ke) + " " + strofreal(Kr) + " " + strofreal(G) + " " + strofreal(Pg)
+	argstr = argstr + " " + invtokens(strofreal(rnd)) + " " + invtokens(strofreal(pos)) + " " + invtokens(strofreal(theta, "%25.17g")) + " " + invtokens(strofreal(rho0, "%25.17g"))
+	if (Ke > 0) argstr = argstr + " " + invtokens(strofreal(pem, "%25.17g")) + " " + invtokens(strofreal(pes, "%25.17g"))
+	argstr = argstr + " " + invtokens(strofreal(pmu, "%25.17g"))
+	for (i=1; i<=p1; i++) argstr = argstr + " " + invtokens(strofreal(psig[i, .], "%25.17g"))
+	argstr = argstr + " " + strofreal(pdf, "%25.17g") + " " + strofreal(pkappa, "%25.17g")
+	for (i=1; i<=p1; i++) argstr = argstr + " " + invtokens(strofreal(propCov[i, .], "%25.17g"))
+	for (i=1; i<=Ke; i++) argstr = argstr + " " + invtokens(strofreal(propEta[i, .], "%25.17g"))
 	origframe = st_framecurrent()
 	st_framecurrent("__saom_bayes")
 	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")

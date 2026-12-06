@@ -15,15 +15,38 @@ capture program drop nwsaom_bayes
 program nwsaom_bayes, eclass
 	version 14
 	_nwsaom_libcheck
+	// hierarchical analysis of several groups (the model of multiSiena's multi_siena): hierarchical or random(): _nwsaom_bayesh.ado
+	if strpos(lower(`"`0'"'), "hier") | strpos(lower(`"`0'"'), "random(") {
+		_nwsaom_bayesh `0'
+		exit
+	}
 	syntax [, NPREWARM(integer 50) NWARM(integer 50) NMAIN(integer 250) NRUNMH(integer 20) NIMPROVEMH(integer 100) MHGEOM(real 0) MULT(real 5) TARGETMH(real 0.25) ///
 		NMH(integer 0) NSAMPCONST(integer 1) NSAMPRATES(integer 0) THETA0(numlist) RATE0(numlist >0) FIXRATES ///
 		SEED(integer -1) PRIORMEANETA(numlist) PRIORSIGETA(numlist >0) RATEPRIORMEAN(numlist) RATEPRIORSD(real 1) GIBBSRATES PRIORRATE(numlist min=2 max=2 >=0) ///
 		FRAME(name) LEVEL(cilevel) NOTABLE NOHEADER]
 
 	local mn = (`"`e(cmd)'"' == "nwsaom_multinet" | (`"`e(cmd)'"' == "nwsaom_bayes" & e(mnet) == 1))
-	if `"`e(cmd)'"' == "nwsaom" & e(ngroups) < . {
-		di as err "nwsaom bayes is not yet available after a fit with groups()."
-		exit 198
+	local isg = (inlist(`"`e(cmd)'"', "nwsaom", "nwsaom_bayes") & e(ngroups) < .)
+	local pnames ""
+	if `isg' {
+		local pnames : colnames e(rates)
+		local pnames : subinstr local pnames "rate_" "", all
+		local pnames : subinstr local pnames "period" "", all
+		tempname gm_rg gm_rp gm_gn gm_gw
+		matrix `gm_rg' = e(rates_group)
+		matrix `gm_rp' = e(rates_period)
+		matrix `gm_gn' = e(groupn)
+		matrix `gm_gw' = e(groupwaves)
+		local gm_var `"`e(groupvar)'"'
+		local gm_ng = e(ngroups)
+		local gm_nw = e(nwaves)
+	}
+	if `isg' {
+		if e(has_behavior) == 1 {
+			di as err "{p 0 0 2}nwsaom bayes after a fit with groups() is not yet available with a co-evolving behavior.{p_end}"
+			exit 198
+		}
+		_nwsaom_groupsml, check
 	}
 	if !inlist(`"`e(cmd)'"', "nwsaom", "nwsaom_bayes", "nwsaom_multinet") {
 		di as err "nwsaom bayes works on the model of the last nwsaom fit; run nwsaom first."
@@ -94,6 +117,10 @@ program nwsaom_bayes, eclass
 	}
 	local nwaves = e(nwaves)
 	local nper = `nwaves' - 1
+	if `isg' {
+		local nper = colsof(e(rates))
+		local nwaves = `nper' + 1
+	}
 	tempname b V rt Vp
 	matrix `b' = e(b)
 	matrix `V' = e(V)
@@ -276,6 +303,7 @@ program nwsaom_bayes, eclass
 	mata: __nwsaom_by_rpm = strtoreal(tokens("`rpm'"))
 	mata: __nwsaom_by_rps = strtoreal(tokens("`rps'"))
 	mata: __nwsaom_by_rsd = strtoreal(tokens("`rsdl'"))
+	if `isg' mata: st_numscalar("__nwsaom_g_ok", SaomGroupsRestore())
 	di as txt "{p 0 0 2}Sampling: `nprewarm' pre-warming + `nwarm' warming + `nmain' main iterations of `nrunmh' batches ...{p_end}"
 	local pbmb = 0
 	if `mb' mata: st_local("pbmb", strofreal(__nwsaom_mn_Mbeh.nparam()))
@@ -290,6 +318,7 @@ program nwsaom_bayes, eclass
 		if `__rc' exit `__rc'
 	}
 	capture mata: mata drop __nwsaom_by_Mb0 __nwsaom_by_Bw0 __nwsaom_by_Gs __nwsaom_by_names __nwsaom_by_th __nwsaom_by_V __nwsaom_by_rho __nwsaom_by_pm __nwsaom_by_ps __nwsaom_by_rpm __nwsaom_by_rps __nwsaom_by_rsd
+	if `isg' mata: SaomGroupsReset()
 	local ndraw = scalar(__nwsaom_by_n)
 	local acc_th = scalar(__saom_bayes_acc_theta)
 	local acc_dg = scalar(__saom_bayes_acc_diag)
@@ -325,7 +354,7 @@ program nwsaom_bayes, eclass
 	matrix `rr' = `mean'[1, `K'+1..`K'+`nper'] \ `sd'[1, `K'+1..`K'+`nper']
 	local rcn ""
 	forvalues pd = 1/`nper' {
-		local rcn `rcn' rate_period`pd'
+		local rcn `rcn' rate_period`=cond(`isg', word("`pnames'", `pd'), "`pd'")'
 	}
 	matrix colnames `rr' = `rcn'
 	matrix rownames `rr' = mean sd
@@ -360,6 +389,14 @@ program nwsaom_bayes, eclass
 	if `"`missnet_keep'"' != "" ereturn local missnet `"`missnet_keep'"'
 	if `"`missbeh_keep'"' != "" ereturn local missbeh `"`missbeh_keep'"'
 	ereturn local post_frame "`frame'"
+	if `isg' {
+		ereturn matrix rates_group = `gm_rg'
+		ereturn matrix rates_period = `gm_rp'
+		ereturn matrix groupn = `gm_gn'
+		ereturn matrix groupwaves = `gm_gw'
+		ereturn scalar ngroups = `gm_ng'
+		ereturn local groupvar `"`gm_var'"'
+	}
 	ereturn local priors "effects: flat, or normal(priormeaneta, priorsigeta); rates: normal(ratepriormean, ratepriorsd), gamma(priorrate) with gibbsrates"
 	ereturn scalar nodes = `nodes_keep'
 	ereturn scalar nwaves = `nwaves'
@@ -409,7 +446,11 @@ program nwsaom_bayes, eclass
 		di as txt "{hline 13}{c +}{hline 63}"
 		forvalues k = 1/`Kp' {
 			if `k' <= `K' local nmk : word `k' of `names'
-			else if `k' <= `K' + `nper' local nmk "rate_period`=`k'-`K''"
+			else if `k' <= `K' + `nper' {
+				local pk = `k' - `K'
+				if `isg' local pk : word `pk' of `pnames'
+				local nmk "rate_period`pk'"
+			}
 			else if `mb' & `k' > `K' + 2 * `nper' local nmk "brate_period`=`k'-`K'-2*`nper''"
 			else local nmk "`=cond(`mn', "net2rate", "brate")'_period`=`k'-`K'-`nper''"
 			local nmk = abbrev("`nmk'", 12)
