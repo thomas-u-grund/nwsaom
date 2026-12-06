@@ -17,14 +17,33 @@ program define _nwsaom_gmm
 			di "{p 0 0 2}{err}gmm() needs {bf:waves(netlist)}.{p_end}"
 			error 198
 		}
-		if !regexm(`"`c'"', "gmm[ ]*\(([^)]*)\)") {
+		if !regexm(`"`cmd'"', "[gG][mM][mM][ ]*\(([^)]*)\)") {
 			di "{err}gmm() cannot be read."
 			error 198
 		}
 		local list = regexs(1)
+		local nocen = regexm(`"`c'"', "[ ,]nocenter[ ,]") | regexm(`"`c'"', "[ ,]nocenter$")
+		local unc ""
+		if regexm(`"`cmd'"', "[uU][nN][cC][eE][nN][tT][eE][rR][eE][dD][ ]*\(([^)]*)\)") local unc = regexs(1)
+		global NWSAOM_GMMCTR = 1 - `nocen'
+		global NWSAOM_GMMUNC "`unc'"
 		foreach g of local list {
+			if strpos("`g'", ":") {
+				gettoken kd vn : g, parse(":")
+				local vn = subinstr("`vn'", ":", "", 1)
+				if !inlist(lower("`kd'"), "egox", "simx") | "`vn'" == "" {
+					di "{p 0 0 2}{err}gmm(): `g' is not a GMoM statistic; covariate statistics are written egox:varname and simx:varname.{p_end}"
+					error 198
+				}
+				capture confirm numeric variable `vn'
+				if _rc {
+					di "{err}gmm(): `vn' is not a numeric variable."
+					error 198
+				}
+				continue
+			}
 			if !inlist("`g'", "newrecip", "realrecip", "persistrecip", "realtrans", "agreetrans") {
-				di "{p 0 0 2}{err}gmm(): `g' is not a GMoM statistic; the statistics are newrecip, realrecip, persistrecip, realtrans and agreetrans.{p_end}"
+				di "{p 0 0 2}{err}gmm(): `g' is not a GMoM statistic; the statistics are newrecip, realrecip, persistrecip, realtrans, agreetrans, egox:varname and simx:varname.{p_end}"
 				error 198
 			}
 		}

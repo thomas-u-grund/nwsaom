@@ -10644,12 +10644,29 @@ void SaomGmmRegOne(class SaomModel scalar M, string scalar nm, real scalar n) {
 	M.addterm("nat_gmm_" + nm, 1, &stat_saom_nat(), &change_saom_nat(), td, ("gmm_" + nm))
 }
 
+/* a covariate statistic of gmm(): egox:var (RSiena's egoX_gmm) or simx:var (simX_gmm) of a constant covariate. Both are the statistic of the
+   ordinary egoX / simX effect (a function of the END network), added as a term whose parameter is not estimated and stays 0. */
+void SaomGmmRegCov(class SaomModel scalar M, string scalar spec, real scalar n) {
+	class SaomTermData scalar td
+	string scalar kd, vn
+	real scalar m, center
+	kd = strlower(substr(spec, 1, strpos(spec, ":") - 1))
+	vn = substr(spec, strpos(spec, ":") + 1, .)
+	center = (st_global("NWSAOM_GMMCTR") != "0") & !anyof(tokens(st_global("NWSAOM_GMMUNC")), vn)
+	td = SaomTermData()
+	SaomRegCov(M, (kd == "egox" ? "nodeocov" : "simcov"), vn, n, center, td, ("gmm_" + kd + "_" + vn), m)
+}
+
 /* adds the gmm statistics (a rowvector of names) as terms; returns their number */
 real scalar SaomGmmAdd(class SaomModel scalar M, string rowvector nms, real scalar n) {
 	real scalar k
 	for (k=1; k<=cols(nms); k++) {
+		if (strpos(nms[k], ":")) {
+			SaomGmmRegCov(M, nms[k], n)
+			continue
+		}
 		if (SaomGmmCode(nms[k]) == 0) {
-			errprintf("{p 0 2 2}gmm(): %s is not a GMoM statistic; the statistics are newrecip, realrecip, persistrecip, realtrans and agreetrans.{p_end}\n", nms[k])
+			errprintf("{p 0 2 2}gmm(): %s is not a GMoM statistic; the statistics are newrecip, realrecip, persistrecip, realtrans, agreetrans, egox:varname and simx:varname.{p_end}\n", nms[k])
 			exit(198)
 		}
 		SaomGmmRegOne(M, nms[k], n)

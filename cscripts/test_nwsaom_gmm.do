@@ -74,3 +74,31 @@ assert _rc == 198
 capture nwsaom, waves(w1 w2 w3) outdegree reciprocity gmm(newrecip) fix(outdegree)
 assert _rc == 198
 di "PASS gmm() errors"
+
+* 4. covariate statistics egox:var and simx:var (RSiena egoX_gmm, simX_gmm; dev/saom_gmm_cov.R, s50 first 30 actors, covariate = first column of s50a)
+* RSiena targets (summed over the two periods): egoX_gmm 12.7333, simX_gmm 6.0937
+* RSiena estimates, mean of five seeds, gmm egoX_gmm simX_gmm: rates 6.214 3.634, outdegree -2.751, reciprocity 2.690, transTrip 0.590 (se 0.212 0.329 0.125)
+quietly import delimited "dev/saom_gmm_cov.csv", clear
+global NWSAOM_TRACE 5
+quietly nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip gmm(egox:cv simx:cv) k0(30) k3(30) seed(1)
+matrix t = __nwsaom_tr_target
+assert abs(t[1,4] + t[2,4] - 12.7333333) < 1e-5
+assert abs(t[1,5] + t[2,5] - 6.0937) < 1e-3
+global NWSAOM_TRACE
+di "PASS the covariate statistics equal RSiena's targets"
+nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip gmm(egox:cv simx:cv) seed(21)
+assert "`e(gmm)'" == "egox:cv simx:cv"
+matrix b = e(b)
+assert abs(b[1,1] - (-2.751)) < 0.25
+assert abs(b[1,2] - 2.690) < 0.35
+assert abs(b[1,3] - 0.590) < 0.25
+assert e(tconv_max) < 1
+matrix V = e(V)
+assert abs(sqrt(V[2,2]) - 0.329) < 0.15
+nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip gmm(newrecip egox:cv) seed(22)
+assert colsof(e(b)) == 3
+capture nwsaom, waves(w1 w2 w3) outdegree reciprocity gmm(egox:nonesuch)
+assert _rc != 0
+capture nwsaom, waves(w1 w2 w3) outdegree reciprocity gmm(altx:cv)
+assert _rc == 198
+di "PASS gmm() with covariate statistics"
