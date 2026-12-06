@@ -1,0 +1,9 @@
+effects: constant friendship rate (period 1) constant friendship rate (period 2) constant friendship rate (period 4) constant friendship rate (period 5) outdegree (density) reciprocity transitive triplets rate drinking (period 1) rate drinking (period 2) rate drinking (period 4) rate drinking (period 5) drinking linear shape drinking quadratic shape drinking average alter 
+targets: 42 28 30 30 152 114 121 9.8133 17 15 10 18 11.6667 117.5511 39.8253 37.5795 
+theta mean:
+ [1]  5.388  3.261  2.894  3.144 -3.154  3.169  0.686  1.908  1.347  0.807
+[11]  2.069  0.431 -0.388  0.858
+sd:
+ [1] 0.192 0.085 0.103 0.057 0.022 0.035 0.003 0.084 0.018 0.007 0.059 0.016
+[13] 0.020 0.050
+max tconv: 0.5 0.343 0.288 0.514 0.336 
