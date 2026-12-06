@@ -21,4 +21,12 @@ if core:
         print("core Mata library matches lib/core_mlib.sha256")
 else:
     print("NWCORE not set: the core Mata library hash was not compared")
+# every source file of the native plugin must be in nwsaom.pkg (net get and nwinstall, buildplugin copy exactly these files)
+import glob
+pkg = open(os.path.join(root, "nwsaom.pkg")).read().split("\n")
+listed = set(l.split(None, 1)[1].strip() for l in pkg if l.startswith("f ") and len(l.split(None, 1)) == 2)
+for f in sorted(glob.glob(os.path.join(root, "native", "*.c")) + glob.glob(os.path.join(root, "native", "*.h")) + glob.glob(os.path.join(root, "native", "spi", "*"))):
+    rel = os.path.relpath(f, root)
+    if rel not in listed:
+        print("native source " + rel + " is not in nwsaom.pkg"); rc = 1
 sys.exit(rc)

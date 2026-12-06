@@ -13,13 +13,13 @@ Where to get the source
   * On GitHub: https://github.com/thomas-u-grund/nwsaom, folder native/.
 
 Files
-  saom_sim.c, saom_ml.c, saom_bayes.c, saom_struct.c   the plugin (saom_sim.c includes the others)
+  saom_sim.c, saom_ml.c, saom_bayes.c, saom_bayesh.c, saom_struct.c   the plugin (saom_sim.c includes the others)
   stplugin.c, stplugin.h   StataCorp's Stata Plugin Interface 3.0 (https://www.stata.com/plugins/),
                            redistributed unchanged; not part of nwsaom's own code
   makefile                 the build rules (Makefile in the repository; net get writes lower case names)
 
 Layout needed for the build (as in the repository)
-  native/saom_sim.c  native/saom_ml.c  native/saom_bayes.c  native/saom_struct.c  native/Makefile
+  native/saom_sim.c  native/saom_ml.c  native/saom_bayes.c  native/saom_bayesh.c  native/saom_struct.c  native/Makefile
   native/spi/stplugin.c  native/spi/stplugin.h
 
 Build

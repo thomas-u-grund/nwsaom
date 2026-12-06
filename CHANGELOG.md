@@ -3,6 +3,11 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [1.11.1] - 2026-12-06
+
+### Fixed
+- **`nwinstall, buildplugin(nwsaom)` and `net get nwsaom` now copy all source files of the plugin.** The file `native/saom_bayesh.c` (the hierarchical Bayesian analysis of several groups) was missing from the package file list, so building the plugin on your own computer stopped with "file not found". The package file list is now checked by the release tools. (The list of source files that `nwinstall, buildplugin` fetches is part of the core package and is corrected in a core patch release; until then build from a clone of the repository with `make` in `native/`.)
+
 ## [1.11.0] - 2026-12-06
 
 Summary: closes gaps to RSiena 1.6.14. New: maximum likelihood and Bayes with missing data, two-mode networks and several groups; a two-mode network with a behavior of the actors in `nwsaom multinet`; the generalized method of moments with missing data, composition change, groups and non-directed networks; behavior interactions, `maxdegree()`, `offset()`, `behmodeltype()`, the settings model, continuous behavior, and more `estat` after multinet fits. **Defaults change in three places that now follow RSiena (see "Results that change").** Needs the native plugin of this release; the Linux and Windows plugins are built by the CI after the push.
