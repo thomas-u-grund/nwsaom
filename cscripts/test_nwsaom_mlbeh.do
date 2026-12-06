@@ -42,7 +42,10 @@ __nwsaom_last_Behwaves = (&__tb_z1, &__tb_z2, &__tb_z3)
 __nwsaom_beh_minval = 0
 __nwsaom_beh_maxval = 2
 end
+* the exact scores below are for chains in both directions (the example periods are partly one-directional): switch RSiena's allowOnly off
+global NWSAOM_NOALLOWONLY 1
 nwsaom_ml, theta0(-0.8 0.5 0.3 0.4 -0.3 0.6) rate0(3 3 2 2) nsub(0) n1(5) n3(60000) mult(10) seed(5) notable
+global NWSAOM_NOALLOWONLY
 matrix SC = e(ml_score)
 * exact observed-data score (R, dev/saom_ml_exact_coev.R): effects (outdegree, reciprocity, behavior egoX, linear, quadratic, avAlt), network rates, behavior rates
 * (the egoX term of the behavior keeps the centring constant of the fitted Glasgow data, 3.11333)
