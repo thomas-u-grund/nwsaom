@@ -18401,14 +18401,26 @@ real rowvector stat_saom_gmmbeh(class SaomGraph scalar G, class SaomTermData sca
 }
 
 /* the gmm() items for a model with a behavior: split into the network-side (egox:behavior, simx:behavior) and the behavior-side statistics */
-void SaomGmmSplitB(string rowvector nms, string rowvector netitems, string rowvector behitems, string rowvector netother) {
-	real scalar k
+void SaomGmmSplitB(string rowvector nms, string rowvector netitems, string rowvector behitems, string rowvector netother, | real rowvector behnum) {
+	real scalar k, b
+	string scalar kd
 	netitems = J(1, 0, "")
 	behitems = J(1, 0, "")
 	netother = J(1, 0, "")
+	behnum = J(1, 0, .)
 	for (k=1; k<=cols(nms); k++) {
 		if (nms[k] == "egox:behavior" | nms[k] == "simx:behavior") netitems = (netitems, nms[k])
-		else if (anyof(("avalt", "avsim", "totalt", "maxalt", "minalt"), nms[k])) behitems = (behitems, nms[k])
+		else if (anyof(("avalt", "avsim", "totalt", "maxalt", "minalt"), nms[k])) {
+			behitems = (behitems, nms[k])
+			behnum = (behnum, 1)
+		}
+		else if (strpos(nms[k], ":") & anyof(("avalt", "avsim", "totalt", "maxalt", "minalt"), substr(nms[k], 1, strpos(nms[k], ":") - 1))) {
+			// the statistic of behavior number b: avalt:2
+			kd = substr(nms[k], 1, strpos(nms[k], ":") - 1)
+			b = strtoreal(substr(nms[k], strpos(nms[k], ":") + 1, .))
+			behitems = (behitems, kd)
+			behnum = (behnum, b)
+		}
 		else netother = (netother, nms[k])
 	}
 }
@@ -18454,8 +18466,8 @@ struct SaomCoevMBFit scalar SaomEstimateRMGMMB(
 	struct SaomMBCtx scalar C
 	struct SaomNetFit scalar nf
 	string rowvector netitems, behitems, netother
-	real rowvector par0, israte, ratesNet0, ratesBeh0, gmidx, rsim, th0b1, thRest, simMean2
-	real scalar pNet0, pB1, g1, g2, g3, k, pd, P, p0, ptot0, n, rng, ntn, t, tc
+	real rowvector par0, israte, ratesNet0, ratesBeh0, gmidx, rsim, th0b1, thRest, simMean2, behnum, pBs, g3b, cpb, parb
+	real scalar pNet0, pB1, g1, g2, g3, k, pd, P, p0, ptot0, n, rng, ntn, t, tc, b, nbq, kk
 	class SaomBehavior scalar Bend
 	pointer(real colvector) rowvector bw1
 	real colvector lv
@@ -18466,7 +18478,20 @@ struct SaomCoevMBFit scalar SaomEstimateRMGMMB(
 		errprintf("{p 0 2 2}nwsaom, gmm: the statistics of a model with a behavior need the native plugin of this release (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
 		exit(198)
 	}
-	SaomGmmSplitB(nms, netitems, behitems, netother)
+	SaomGmmSplitB(nms, netitems, behitems, netother, behnum)
+	nbq = cols(Mbehs)
+	if (cols(behnum) > 0) if (max(behnum) > nbq | min(behnum) < 1) {
+		errprintf("{p 0 2 2}nwsaom, gmm: the behavior number of a statistic is above the number of behaviors (%f).{p_end}\n", nbq)
+		exit(198)
+	}
+	if (cols(netitems) > 0 & nbq > 4) {
+		errprintf("{p 0 2 2}nwsaom, gmm: egox:behavior and simx:behavior need at most four behaviors.{p_end}\n")
+		exit(198)
+	}
+	pBs = J(1, nbq, 0)
+	for (b=1; b<=nbq; b++) pBs[b] = (*Mbehs[b]).nparam()
+	g3b = J(1, nbq, 0)
+	for (k=1; k<=cols(behnum); k++) g3b[behnum[k]] = g3b[behnum[k]] + 1
 	__saom_sg = Gwaves
 	P = cols(Gwaves) - 1
 	n = (*Gwaves[1]).n
@@ -18476,21 +18501,27 @@ struct SaomCoevMBFit scalar SaomEstimateRMGMMB(
 	g1 = SaomGmmAdd(M, netother, n)
 	for (k=1; k<=cols(netitems); k++) SaomGmmAddBehNetTerm(M, netitems[k], n)
 	g2 = cols(netitems)
-	for (k=1; k<=cols(behitems); k++) SaomGmmAddBehTerm(*Mbehs[1], behitems[k])
+	// the behavior terms are added behavior by behavior (in the order of the items within a behavior)
+	for (b=1; b<=nbq; b++) for (k=1; k<=cols(behitems); k++) if (behnum[k] == b) SaomGmmAddBehTerm(*Mbehs[b], behitems[k])
 	g3 = cols(behitems)
-	// the similarity mean of the first behavior is needed by avsim and simx:behavior
+	// the similarity mean of a behavior is needed by avsim (and by simx:behavior for the first behavior)
 	simMean2 = simMean
-	if ((anyof(behitems, "avsim") | anyof(netitems, "simx:behavior")) & simMean2[1] == 0) {
-		bw1 = J(1, cols(Behwaves), NULL)
-		for (k=1; k<=cols(Behwaves); k++) bw1[k] = Behwaves[1,k]
-		rng = behmax[1] - behmin[1]
-		simMean2[1] = saom_similarity_mean(bw1, rng)
-		(*Mbehs[1]).setsimmean(simMean2[1])
+	for (b=1; b<=nbq; b++) {
+		kk = 0
+		for (k=1; k<=cols(behitems); k++) if (behnum[k] == b & behitems[k] == "avsim") kk = 1
+		if (b == 1 & anyof(netitems, "simx:behavior")) kk = 1
+		if (kk & simMean2[b] == 0) {
+			bw1 = J(1, cols(Behwaves), NULL)
+			for (k=1; k<=cols(Behwaves); k++) bw1[k] = Behwaves[b,k]
+			rng = behmax[b] - behmin[b]
+			simMean2[b] = saom_similarity_mean(bw1, rng)
+			(*Mbehs[b]).setsimmean(simMean2[b])
+		}
 	}
 	C = SaomMBInit(Gwaves, M, Behwaves, behmin, behmax, simMean2, overallMean, Mbehs, ratesNet0, ratesBeh0)
 	if (!C.use_native) {
 		SaomGmmTrim(M, ntn)
-		SaomGmmTrimBeh(*Mbehs[1], pB1)
+		for (b=1; b<=nbq; b++) if (g3b[b] > 0) SaomGmmTrimBeh(*Mbehs[b], pBs[b])
 		errprintf("{p 0 2 2}nwsaom, gmm: the generalized method of moments needs the native plugin of this release (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
 		exit(198)
 	}
@@ -18509,24 +18540,28 @@ struct SaomCoevMBFit scalar SaomEstimateRMGMMB(
 			(*ptd).levels = lv
 			C.target[pd, tc] = (*M.statfn[t])(*Gwaves[pd+1], *ptd)
 		}
-		if (g3 > 0) {
+		for (b=1; b<=nbq; b++) if (g3b[b] > 0) {
 			Bend = SaomBehavior()
-			Bend.init(*Behwaves[1, pd+1], behmin[1], behmax[1], C.overallMeanPd[1, pd], C.simMeanPd[1, pd])
-			for (k=1; k<=g3; k++) C.target[pd, C.pNet + C.off[1] + pB1 + k - 1] = (*(*Mbehs[1]).statfn[pB1 + k])(Bend, *Gwaves[pd+1])[1]
+			Bend.init(*Behwaves[b, pd+1], behmin[b], behmax[b], C.overallMeanPd[b, pd], C.simMeanPd[b, pd])
+			for (k=1; k<=g3b[b]; k++) C.target[pd, C.pNet + C.off[b] - 1 + pBs[b] + k] = (*(*Mbehs[b]).statfn[pBs[b] + k])(Bend, *Gwaves[pd+1])[1]
 		}
 	}
 	if (strtoreal(st_global("NWSAOM_TRACE")) == 5) st_matrix("__nwsaom_tr_target", C.target)
 	gmidx = J(1, 0, 0)
 	if (g1 + g2 > 0) gmidx = (pNet0+1)..C.pNet
-	if (g3 > 0) gmidx = (gmidx, (C.pNet + pB1 + 1)..(C.pNet + pB1 + g3))
-	th0b1 = theta0Beh[1..pB1]
-	thRest = (cols(theta0Beh) > pB1 ? theta0Beh[(pB1+1)..cols(theta0Beh)] : J(1, 0, 0))
-	par0 = (theta0Net, J(1, g1 + g2, 0), th0b1, J(1, g3, 0), thRest, ratesNet0, ratesBeh0)
+	parb = J(1, 0, 0)
+	cpb = 0
+	for (b=1; b<=nbq; b++) {
+		if (g3b[b] > 0) gmidx = (gmidx, (C.pNet + C.off[b] + pBs[b])..(C.pNet + C.off[b] - 1 + pBs[b] + g3b[b]))
+		parb = (parb, theta0Beh[(cpb+1)..(cpb+pBs[b])], J(1, g3b[b], 0))
+		cpb = cpb + pBs[b]
+	}
+	par0 = (theta0Net, J(1, g1 + g2, 0), parb, ratesNet0, ratesBeh0)
 	israte = (J(1, C.p, 0), J(1, C.P + C.nb * C.P, 1))
 	nf = SaomRMCoreGMMg(C, &SaomMBSimManyCB(), par0, gmidx, israte, K0, K3, firstg)
 	if (C.use_native) SaomBatchCleanup()
 	SaomGmmTrim(M, ntn)
-	SaomGmmTrimBeh(*Mbehs[1], pB1)
+	for (b=1; b<=nbq; b++) if (g3b[b] > 0) SaomGmmTrimBeh(*Mbehs[b], pBs[b])
 
 	p0 = C.p - cols(gmidx)
 	ptot0 = p0 + C.P + C.nb * C.P

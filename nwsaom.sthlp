@@ -439,7 +439,7 @@ i->h, j->h), {cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} (RSiena's {cmd:
 covariate times the outdegree, the sum over the ties of the similarity; centred as the covariate effects, see {opt nocenter} and {opt uncentered()}). With
 {opt behavior()}: {cmd:egox:behavior} and {cmd:simx:behavior} (the same with the end values of the dependent behavior) and the statistics of the first behavior
 {cmd:avalt}, {cmd:avsim}, {cmd:totalt}, {cmd:maxalt} and {cmd:minalt} (RSiena's {cmd:avAlt_gmm}, {cmd:avSim_gmm}, {cmd:totAlt_gmm}, {cmd:maxAlt_gmm}, {cmd:minAlt_gmm}:
-the effect's statistic on the end network and the end behavior). Choose the statistics so that they are not linear combinations of the statistics of the model (for
+the effect's statistic on the end network and the end behavior); {cmd:avalt:}{it:#} (likewise {cmd:avsim:}{it:#}, {cmd:totalt:}{it:#}, {cmd:maxalt:}{it:#}, {cmd:minalt:}{it:#}) is the statistic of behavior number {it:#} of {cmd:behavior(... | ...)}. Choose the statistics so that they are not linear combinations of the statistics of the model (for
 example not all three reciprocity statistics together with {cmd:reciprocity}); the fit stops when the covariance matrix of the statistics is singular. Unconditional
 estimation: the rates are estimated as parameters. Needs {opt waves()} and a directed one-mode network without missing data or composition change; not with
 {opt groups()}, {opt ml}, {opt fix()}. The statistics that involve a second network are an option of {helpb nwsaom##multinet:nwsaom multinet}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the statistics{p_end}

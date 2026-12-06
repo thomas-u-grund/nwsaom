@@ -98,3 +98,54 @@ assert _rc == 198
 capture nwsaom, waves(w1 w2 w3) outdegree reciprocity gmm(egox:behavior)
 assert _rc == 198
 di "PASS gmm() with a behavior: combinations and errors"
+
+* 5. statistics of the SECOND behavior: avalt:2 avsim:2 totalt:2 maxalt:2 minalt:2 (RSiena avAlt_gmm etc. with depvar = smoking; dev/saom_gmm_beh2.R, smoking s50s,
+*    behaviors drinking (linear quadratic avalt) and smoking (linear quadratic avalt), mean of three seeds).
+* RSiena targets (summed over the periods): avAlt_gmm 29.7442, avSim_gmm 6.8326, totAlt_gmm 76.1408, maxAlt_gmm 34.6072, minAlt_gmm 15.1472
+* RSiena estimates with avAlt_gmm: outdegree -2.652 reciprocity 2.428 transTrip 0.615; drinking 0.420 -0.515 1.226; smoking -1.839 1.953 2.561; rates 6.468 5.266, 1.262 1.705, 2.459 2.426
+quietly {
+	import delimited "dev/saom_gmm_beh_a.csv", clear
+	gen long _id = _n
+	tempfile aa
+	save `aa'
+	import delimited "dev/saom_gmm_beh_s.csv", clear
+	gen long _id = _n
+	merge 1:1 _id using `aa', nogenerate
+}
+global NWSAOM_TRACE 5
+local mb "behavior(a1 a2 a3 : linear quadratic avalt | s1 s2 s3 : linear quadratic avalt)"
+quietly nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip `mb' gmm(avalt:2) k0(30) k3(30) seed(1)
+matrix t = __nwsaom_tr_target
+assert colsof(t) == 10
+assert abs(t[1,10] + t[2,10] - 29.7442) < 1e-3
+assert abs(t[1,9] + t[2,9] - 33.9625) < 1e-3
+quietly nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip `mb' gmm(avsim:2 totalt:2 maxalt:2 minalt:2) k0(30) k3(30) seed(1)
+matrix t = __nwsaom_tr_target
+assert abs(t[1,10] + t[2,10] - 6.8326) < 1e-3
+assert abs(t[1,11] + t[2,11] - 76.1408) < 1e-3
+assert abs(t[1,12] + t[2,12] - 34.6072) < 1e-3
+assert abs(t[1,13] + t[2,13] - 15.1472) < 1e-3
+* the statistics of both behaviors in one model: the order of the columns is behavior 1 then behavior 2
+quietly nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip `mb' gmm(avalt avalt:2) k0(30) k3(30) seed(1)
+matrix t = __nwsaom_tr_target
+assert abs(t[1,7] + t[2,7] - 44.9137) < 1e-3
+assert abs(t[1,11] + t[2,11] - 29.7442) < 1e-3
+global NWSAOM_TRACE
+di "PASS the GMoM statistics of the second behavior equal RSiena's targets"
+nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip `mb' gmm(avalt:2) seed(25)
+assert "`e(gmm)'" == "avalt:2"
+matrix b = e(b)
+assert colsof(b) == 9
+assert abs(b[1,1] - (-2.652)) < 0.3
+assert abs(b[1,2] - 2.428) < 0.4
+assert abs(b[1,3] - 0.615) < 0.25
+assert abs(b[1,4] - 0.420) < 0.7
+assert e(tconv_max) < 1.5
+matrix r = e(rates)
+assert abs(r[1,1] - 6.468) < 2.5 & abs(r[1,2] - 5.266) < 2.5
+di "PASS gmm(avalt:2)"
+capture nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip `mb' gmm(avalt:3)
+assert _rc != 0
+capture nwsaom, waves(w1 w2 w3) outdegree reciprocity transtrip `mb' gmm(avalt:x)
+assert _rc == 198
+di "PASS gmm() with the statistics of the second behavior: errors"
