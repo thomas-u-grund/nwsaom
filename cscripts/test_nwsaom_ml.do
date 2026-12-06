@@ -51,7 +51,10 @@ __nwsaom_last_G1 = tb_graph(st_matrix("W1"))
 __nwsaom_last_G2 = tb_graph(st_matrix("W2"))
 __nwsaom_last_G3 = tb_graph(st_matrix("W3"))
 end
+* the exact scores below are for chains in both directions (the example periods are partly one-directional): switch RSiena's allowOnly off
+global NWSAOM_NOALLOWONLY 1
 nwsaom_ml, theta0(-1 0.7 0.2) rate0(3 3) nsub(0) n1(5) n3(80000) mult(10) seed(5) notable
+global NWSAOM_NOALLOWONLY
 matrix SC = e(ml_score)
 * exact observed-data score: theta (-1, .7, .2), rates (3, 3): 6.1168, 0.8994, 0.8070, -0.4418, 0.6181
 matrix EX = (6.1168, 0.8994, 0.8070, -0.4418, 0.6181)

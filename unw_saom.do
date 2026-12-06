@@ -20927,6 +20927,9 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 		SaomBatchSetup(Gstart, P, cfg, J(1,0,0), J(1,0,NULL), 0, 0, 0, 0, 0, J(0,3,0), J(n,P,0), 0, J(n,P,1), J(1,0,0), symtype, J(0,0,0), noev)
 	}
 	else SaomBatchSetup(Gstart, P, cfg, J(1,0,0), J(1,0,NULL), 0, 0, 0, 0, 0, J(0,3,0), J(n,P,0), 0, J(n,P,1))
+	// RSiena's allowOnly: a period that only gains (loses) ties or only increases (decreases) the behavior is simulated in that direction only
+	if (coev) SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0, Behwaves)
+	else SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0)
 	E = J(0, 3, 0)
 	for (pd=1; pd<=P; pd++) {
 		t = (*Gall[pd+1]).all_ties()
@@ -21042,14 +21045,64 @@ real matrix SaomMLRun(pointer(class SaomGraph scalar) rowvector Gall, real scala
 	stata("plugin call saomnativesim, " + char(34) + "BATCHCLEAN|" + char(34))
 	return(out)
 }
+/* the plugin's batch state of a multinet model with a behavior for the ML / Bayes chains (as SaomEstimateMNB() sets it up) */
+void SaomMNSetupBatchChainB() {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	external class SaomBehaviorModel scalar __nwsaom_mn_Mbeh
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	external real rowvector __nwsaom_mn_net2flag
+	external real scalar __nwsaom_mn_behmin, __nwsaom_mn_behmax
+	struct SaomNativeConfig scalar cfg1, cfg2
+	struct SaomBehaviorNativeConfig scalar cfgB
+	pointer(real matrix) rowvector noev
+	real matrix missPd
+	real colvector allb
+	real rowvector codes
+	real scalar P, n, pd, hasmissb, overallMean
+	P = cols(__nwsaom_mn_Gs1) - 1
+	n = (*__nwsaom_mn_Gs1[1]).n
+	cfg1 = SaomNativeSetup(__nwsaom_mn_M1)
+	cfg2 = SaomNativeSetup(__nwsaom_mn_M2)
+	cfgB = SaomBehaviorNativeSetup(__nwsaom_mn_Mbeh)
+	if (any(cfgB.fntype :!= 0)) {
+		errprintf("{p 0 2 2}the behavior effects of this model are not available here (endowment/creation effects).{p_end}\n")
+		exit(198)
+	}
+	allb = *__nwsaom_mn_Bw[1]
+	for (pd=2; pd<=P+1; pd++) allb = allb \ *__nwsaom_mn_Bw[pd]
+	missPd = J(n, P, 0)
+	hasmissb = 0
+	if (findexternal("__nwsaom_mn_Miss") != NULL) {
+		if (cols(*findexternal("__nwsaom_mn_Miss")) == P + 1) {
+			for (pd=1; pd<=P; pd++) missPd[., pd] = ((*(*findexternal("__nwsaom_mn_Miss"))[pd] :| *(*findexternal("__nwsaom_mn_Miss"))[pd+1]) :!= 0)
+			hasmissb = (max(missPd) > 0)
+		}
+	}
+	if (hasmissb) {
+		errprintf("{p 0 2 2}maximum likelihood and Bayesian estimation do not cover missing data.{p_end}\n")
+		exit(198)
+	}
+	overallMean = SaomBehCentre(allb)
+	SaomSetEngine(1, "")
+	noev = J(1, P, NULL)
+	codes = cfgB.termcodes :+ 10000 * __nwsaom_mn_net2flag
+	SaomSetBatchSlot(0)
+	SaomBatchSetup(__nwsaom_mn_Gs1, P, cfg1, codes, __nwsaom_mn_Bw, __nwsaom_mn_behmin, __nwsaom_mn_behmax, __nwsaom_mn_Mbeh.simMean, overallMean, 0, J(0, 3, 0), missPd, 0, J(n, P, 1), cfgB.fntype, 0, J(0, 0, 0), noev)
+	SaomSetBatchSlot(1)
+	SaomBatchSetup(__nwsaom_mn_Gs2, P, cfg2, J(1, 0, 0), J(1, 0, NULL), 0, 0, 0, 0, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), J(1, 0, 0), 0, J(0, 0, 0), noev)
+	SaomSetBatchSlot(0)
+	SaomStructSendMN(P, n)
+}
 /* nwsaom bayes / nwsaom multinet ..., ml: two co-evolving networks (the model of the last nwsaom multinet fit; no behavior). Sets up the plugin's resident models of both
    networks (starting networks of the periods, the constraints between the networks and allowOnly of the data) and the input frame of the sampler: columns 1-3 the end
    ties (1000 * (network - 1) + period, i, j), columns 4-6 the end behavior (none here); nextra further columns follow. Returns the number of end-tie rows. */
-real scalar SaomMNChainPrepare(real scalar P, string scalar frname, string rowvector extranames, real scalar nrowsmin)
+real scalar SaomMNChainPrepare(real scalar P, string scalar frname, string rowvector extranames, real scalar nrowsmin, | real scalar hasbeh)
 {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
-	real matrix E, t
-	real scalar pd, net, nE, nrows, junk
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	real matrix E, t, BE
+	real scalar pd, net, nE, nBE, nrows, junk, n
 	string scalar origframe
 	string rowvector vn
 
@@ -21058,7 +21111,13 @@ real scalar SaomMNChainPrepare(real scalar P, string scalar frname, string rowve
 		exit(198)
 	}
 	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
-	SaomMNSetupBatch(0, 0)
+	n = (*__nwsaom_mn_Gs1[1]).n
+	BE = J(0, 3, 0)
+	if (args() >= 5 ? hasbeh : 0) {
+		SaomMNSetupBatchChainB()
+		for (pd=1; pd<=P; pd++) BE = BE \ (J(n, 1, pd), (1::n), *__nwsaom_mn_Bw[pd+1])
+	}
+	else SaomMNSetupBatch(0, 0)
 	SaomMNConstraintSend()
 	E = J(0, 3, 0)
 	for (net=1; net<=2; net++) for (pd=1; pd<=P; pd++) {
@@ -21066,7 +21125,9 @@ real scalar SaomMNChainPrepare(real scalar P, string scalar frname, string rowve
 		if (rows(t) > 0) E = E \ (J(rows(t), 1, 1000 * (net - 1) + pd), t[., 1..2])
 	}
 	nE = rows(E)
-	nrows = max((nE, nrowsmin, 1))
+	nBE = rows(BE)
+	st_numscalar("__nwsaom_mn_nBE", nBE)
+	nrows = max((nE, nBE, nrowsmin, 1))
 	origframe = st_framecurrent()
 	stata("capture frame drop " + frname)
 	stata("frame create " + frname)
@@ -21075,6 +21136,7 @@ real scalar SaomMNChainPrepare(real scalar P, string scalar frname, string rowve
 	vn = ("e_pd", "e_i", "e_j", "b_pd", "b_i", "b_z", extranames)
 	junk = st_addvar("double", vn)
 	if (nE > 0) st_store((1::nE), ("e_pd", "e_i", "e_j"), E)
+	if (nBE > 0) st_store((1::nBE), ("b_pd", "b_i", "b_z"), BE)
 	st_framecurrent(origframe)
 	return(nE)
 }
@@ -21084,10 +21146,10 @@ real scalar SaomMNBayesRun(real scalar P, real rowvector theta, real matrix Vpro
 	real rowvector ratepm, real rowvector ratepsd, real scalar pshape, real scalar prate, real rowvector rsd,
 	real scalar nprewarm, real scalar nwarm, real scalar nmain, real scalar nrunmh, real scalar nimprove, real scalar nmh,
 	real scalar nsampconst, real scalar nsamprates, real scalar seed, real scalar mult, real scalar targetmh, real scalar ratemode, real scalar geo,
-	string scalar frname, string rowvector names)
+	string scalar frname, string rowvector names, | real scalar pb)
 {
 	real matrix draws
-	real scalar KT, NR, nout, nsave, nE, i, junk
+	real scalar KT, NR, nout, nsave, nE, i, junk, Kb
 	string scalar origframe, argstr
 	string rowvector vn
 
@@ -21096,10 +21158,11 @@ real scalar SaomMNBayesRun(real scalar P, real rowvector theta, real matrix Vpro
 	nsave = nmain
 	nout = KT + NR + 2
 	vn = "o" :+ strofreal(1..nout)
-	nE = SaomMNChainPrepare(P, "__saom_bayes", vn, nsave)
-	argstr = "MNBAYESRUN2|" + strofreal(nE) + " 0 " + strofreal(nprewarm) + " " + strofreal(nwarm) + " " + strofreal(nmain) + " " + strofreal(nrunmh) + " " + strofreal(nimprove) + " " + strofreal(nmh) + " " + strofreal(nsampconst) + " " + strofreal(nsamprates)
+	Kb = (args() >= 27 ? pb : 0)
+	nE = SaomMNChainPrepare(P, "__saom_bayes", vn, nsave, Kb > 0)
+	argstr = "MNBAYESRUN" + "2" + "|" + strofreal(nE) + " " + strofreal(st_numscalar("__nwsaom_mn_nBE")) + " " + strofreal(nprewarm) + " " + strofreal(nwarm) + " " + strofreal(nmain) + " " + strofreal(nrunmh) + " " + strofreal(nimprove) + " " + strofreal(nmh) + " " + strofreal(nsampconst) + " " + strofreal(nsamprates)
 	argstr = argstr + " " + strofreal(seed, "%20.0f") + " " + strofreal(mult, "%20.10g") + " " + strofreal(targetmh, "%20.10g") + " " + strofreal(ratemode) + " " + strofreal(geo, "%20.10g")
-	argstr = argstr + " " + strofreal(KT) + " 0 " + strofreal(P)
+	argstr = argstr + " " + strofreal(KT - Kb) + " " + strofreal(Kb) + " " + strofreal(P)
 	argstr = argstr + " " + invtokens(strofreal(theta, "%25.17g"))
 	argstr = argstr + " " + invtokens(strofreal(pmean, "%25.17g"))
 	argstr = argstr + " " + invtokens(strofreal(psd, "%25.17g"))
@@ -21131,10 +21194,10 @@ real scalar SaomMNBayesRun(real scalar P, real rowvector theta, real matrix Vpro
 
 /* maximum likelihood for two co-evolving networks (MNMLRUN2): the matrix of SaomMLRun() */
 real matrix SaomMNMLRun(real scalar P, real rowvector theta, real rowvector rho0, real scalar n1, real scalar nsub, real scalar n2start, real scalar n3,
-	real scalar nmh, real scalar seed, real scalar mult, real scalar gain, real scalar geo)
+	real scalar nmh, real scalar seed, real scalar mult, real scalar gain, real scalar geo, | real scalar pb)
 {
 	real matrix out
-	real scalar KT, NR, KP, nE
+	real scalar KT, NR, KP, nE, Kb
 	string scalar origframe, argstr
 	string rowvector vn
 
@@ -21142,9 +21205,10 @@ real matrix SaomMNMLRun(real scalar P, real rowvector theta, real rowvector rho0
 	NR = cols(rho0)
 	KP = KT + NR
 	vn = ("est", "tconv", "c" :+ strofreal(1..KP), "score")
-	nE = SaomMNChainPrepare(P, "__saom_ml", vn, KP)
-	argstr = "MNMLRUN2|" + strofreal(nE) + " 0 " + strofreal(n1) + " " + strofreal(nsub) + " " + strofreal(n2start) + " " + strofreal(n3) + " " + strofreal(nmh)
-	argstr = argstr + " " + strofreal(seed, "%20.0f") + " " + strofreal(mult, "%20.10g") + " " + strofreal(gain, "%20.10g") + " " + strofreal(geo, "%20.10g") + " " + strofreal(KT) + " 0 " + strofreal(P)
+	Kb = (args() >= 13 ? pb : 0)
+	nE = SaomMNChainPrepare(P, "__saom_ml", vn, KP, Kb > 0)
+	argstr = "MNMLRUN2|" + strofreal(nE) + " " + strofreal(st_numscalar("__nwsaom_mn_nBE")) + " " + strofreal(n1) + " " + strofreal(nsub) + " " + strofreal(n2start) + " " + strofreal(n3) + " " + strofreal(nmh)
+	argstr = argstr + " " + strofreal(seed, "%20.0f") + " " + strofreal(mult, "%20.10g") + " " + strofreal(gain, "%20.10g") + " " + strofreal(geo, "%20.10g") + " " + strofreal(KT - Kb) + " " + strofreal(Kb) + " " + strofreal(P)
 	argstr = argstr + " " + invtokens(strofreal(theta, "%25.17g")) + " " + invtokens(strofreal(rho0, "%25.17g"))
 	origframe = st_framecurrent()
 	st_framecurrent("__saom_ml")
