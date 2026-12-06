@@ -8364,7 +8364,7 @@ void SaomUpDownApply(pointer(class SaomGraph scalar) rowvector Gw, real scalar P
 
 	rmexternal("__nwsaom_updown")
 	if (st_global("NWSAOM_NOALLOWONLY") != "") return
-	if (haspresent | SaomGroupsMode()) return
+	if (SaomGroupsMode() ? SaomGroupsHasPres() : haspresent) return
 	f = SaomUpDownFlags(Gw, P, hasmiss, mm)
 	fb = J(1, P, 0)
 	if (args() >= 7) if (cols(Bw) >= P + 1) fb = SaomUpDownBehFlags(Bw, P, (args() >= 8 ? missBeh : J(0, 0, 0)))
@@ -8388,7 +8388,7 @@ void SaomUpDownApplyMB(pointer(class SaomGraph scalar) rowvector Gw, real scalar
 	string scalar txt
 	rmexternal("__nwsaom_updown")
 	if (st_global("NWSAOM_NOALLOWONLY") != "") return
-	if (haspresent | SaomGroupsMode()) return
+	if (SaomGroupsMode() ? SaomGroupsHasPres() : haspresent) return
 	if (SaomNativePluginVersion() < 164) return
 	f = SaomUpDownFlags(Gw, P, 0, J(1, 0, NULL))
 	fb = SaomUpDownBehFlags(Bw[1,.], P, J(0, 0, 0))
@@ -8589,7 +8589,6 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 			J(1, 0, 0), C.symtype, (C.hasratecov ? C.ratecovattr : J(0, 0, 0)), C.compEv)
 		if (SaomStructOn()) SaomStructSend(C.P, C.n)
 		SaomUpDownApply(Gwaves, C.P, C.symtype, C.hasmiss, (C.hasmiss ? missMaskPd : J(1, 0, NULL)), (C.haspresent & !all(C.presentPd :== 1)))
-		SaomUpDownApply(Gwaves, C.P, C.symtype, C.hasmiss, (C.hasmiss ? missMaskPd : J(1, 0, NULL)), C.haspresent)
 		if (C.settings) {
 			stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
 			stata("plugin call saomnativesim, " + char(34) + "SETTINGS|1" + char(34))

@@ -113,3 +113,21 @@ nwsaom, waves(m1 m2) outdegree reciprocity behavior(a1 a2 : linear quadratic | s
 assert abs(el(e(b), 1, 2) - 0.338) < 0.3 & abs(el(e(b), 1, 3) - (-0.108)) < 0.5 & abs(el(e(b), 1, 4) - 0.323) < 0.5
 assert abs(el(e(b), 1, 5) - (-0.905)) < 0.5
 di "PASS two behaviors, the second only increases: estimates equal RSiena's within Monte Carlo error"
+
+* 9. two groups: the network of group 1 only gains ties, the one of group 2 gains and loses ties (RSiena 1.6.14, dev/saom_allowonly_groups.R, sienaGroupCreate, five seeds):
+*    density -0.097, reciprocity -0.19 (conditional estimation). The restriction applies per group and period. Monte Carlo tolerance 0.3.
+nwclear
+import delimited "dev/saom_aog_actors.csv", clear
+forvalues w = 1/2 {
+	preserve
+	import delimited "dev/saom_aog_w`w'.csv", clear
+	mkmat v*, matrix(GA`w')
+	restore
+	nwset, mat(GA`w') name(ga`w') nooutput
+}
+nwsaom, waves(ga1 ga2) groups(group) outdegree reciprocity seed(3) cores(1)
+assert abs(el(e(b), 1, 1) - (-0.097)) < 0.3 & abs(el(e(b), 1, 2) - (-0.19)) < 0.3
+di "PASS groups: one group that only gains ties, estimates equal RSiena's within Monte Carlo error"
+quietly nwsaom, waves(ga1 ga2) groups(group) outdegree reciprocity seed(3) cores(1) noallowonly
+assert abs(el(e(b), 1, 1) - (-0.097)) > 0.1 | abs(el(e(b), 1, 2) - (-0.19)) > 0.1
+di "PASS groups noallowonly gives other numbers"

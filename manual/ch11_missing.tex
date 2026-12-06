@@ -43,10 +43,10 @@ Missing data are handled in the native engine, when the model is otherwise nativ
 
 \section{Periods that change in one direction only: \opt{noallowonly}}\label{sec:allowonly}
 As RSiena does for data created with \texttt{allowOnly = TRUE} (its default), \nwsaom{} detects the periods in which the observed network only
-gains ties (or only loses ties) and the periods in which the first behavior only increases (only decreases). Such a period is simulated in that
+gains ties (or only loses ties) and the periods in which a behavior only increases (only decreases). Such a period is simulated in that
 direction only: no tie is dropped (created) and the behavior does not decrease (increase). A note names the periods. In these periods the density
 and the linear shape effect are not identified, which is why RSiena leaves them out; hold them fixed with \opt{fix()}. The rule applies to directed,
-non-directed (all model types), two-mode and \cmd{multinet} networks estimated by the Method of Moments, and also to \cmd{estat gof} and the other \cmd{estat} simulations. Option \opt{noallowonly}
+non-directed (all model types), two-mode and \cmd{multinet} networks, to every co-evolving behavior and to each group of \opt{groups()}, estimated by the Method of Moments (with composition change, \opt{ml} and \opt{bayes} both directions are simulated), and also to \cmd{estat gof} and the other \cmd{estat} simulations. Option \opt{noallowonly}
 switches it off and simulates both directions, as \nwsaom{} did up to version 1.10.2. On data with such a period the estimates agree with RSiena
 1.6.14 within Monte Carlo error (reciprocity $0.14$ against $0.14$, transitive triplets $-0.20$ against $-0.20$ in the network-only check of the test suite).
 
