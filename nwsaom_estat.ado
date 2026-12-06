@@ -234,9 +234,14 @@ program define nwsaom_estat_run, rclass
 			exit 198
 		}
 	}
+	// RSiena's Offset of the fit (offset()): the simulations of estat use it (SaomOffsetSend())
+	global NWSAOM_OFFSET ""
+	if e(offset) < . global NWSAOM_OFFSET = e(offset)
+	global NWSAOM_BEHABS ""
+	if e(behabs) < . global NWSAOM_BEHABS = e(behabs)
 	if e(settings) == 1 {
-		if !inlist("`subcmd'", "gof", "simulate") {
-			di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit of the settings model ({bf:settings}); available: {bf:gof}, {bf:simulate}.{p_end}"
+		if !inlist("`subcmd'", "gof", "simulate", "importance") {
+			di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit of the settings model ({bf:settings}); available: {bf:gof}, {bf:simulate}, {bf:importance}.{p_end}"
 			exit 198
 		}
 		// the universal and primary setting rates of every period: the simulations of estat gof and estat simulate use them (SaomSettingsSend1())

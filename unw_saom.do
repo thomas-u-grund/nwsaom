@@ -8450,6 +8450,22 @@ void SaomSettingsSend1() {
 	stata("plugin call saomnativesim, " + char(34) + "SETTINGS1|" + strofreal((*ps)[2*pd-1], "%25.17g") + " " + strofreal((*ps)[2*pd], "%25.17g") + char(34))
 }
 
+/* RSiena's Offset (offset()) and behModelType (behmodeltype()): the values are in the globals NWSAOM_OFFSET and NWSAOM_BEHABS (bit mask of the behaviors with the absorbing model); sent to the plugin after the batch setup (OFFSET|v) or for the next single-call
+   simulation (OFFSET1|v). Needs plugin protocol 290. */
+void SaomOffsetSend(real scalar single) {
+	real scalar v, ab
+	v = strtoreal(st_global("NWSAOM_OFFSET"))
+	ab = strtoreal(st_global("NWSAOM_BEHABS"))
+	if ((v >= . | v == 0) & (ab >= . | ab == 0)) return
+	if (SaomNativePluginVersion() < 291) {
+		errprintf("{p 0 2 2}offset() needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	if (v < . & v != 0) stata("plugin call saomnativesim, " + char(34) + (single ? "OFFSET1|" : "OFFSET|") + strofreal(v, "%25.17g") + char(34))
+	if (ab < . & ab != 0) stata("plugin call saomnativesim, " + char(34) + (single ? "BEHABS1|" : "BEHABS|") + strofreal(ab) + char(34))
+}
+
 /* the flags (network, first behavior) of period pd for the postestimation simulations */
 real colvector SaomUpDownGet(real scalar pd) {
 	pointer(real matrix) scalar pf
@@ -8626,6 +8642,7 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 			stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
 			stata("plugin call saomnativesim, " + char(34) + "SETTINGS|1" + char(34))
 		}
+		SaomOffsetSend(0)
 	}
 	else if (SaomStructOn()) {
 		errprintf("{p 0 2 2}nwsaom: structural zeros and ones (the codes 10 and 11) need the native plugin of this release (update nwsaom: net install ... replace, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
@@ -14730,6 +14747,11 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	SaomStructNeedBatch(C.use_batch)
 	if (SaomStructOn()) SaomStructSend(P, n)
 	if (C.use_batch) SaomUpDownApply(Gwaves, P, C.symtype, C.hasmiss, (C.hasmiss ? C.missMaskNetPd : J(1, 0, NULL)), C.haspresent, Behwaves, C.missBehPd)
+	if (C.use_batch) SaomOffsetSend(0)
+	else if (strtoreal(st_global("NWSAOM_BEHABS")) < .) {
+		errprintf("{p 0 2 2}nwsaom: behmodeltype() needs the native plugin of this release (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
+		exit(198)
+	}
 	// the observed statistics of the covariate rate effects, from the start values of the plugin (one implementation of every effect)
 	C.targetRC = J(P, max((nrcT, 1)), 0)
 	if (nrcT > 0) {
@@ -17272,6 +17294,7 @@ real scalar SaomGofSimNet(class SaomGraph scalar G, class SaomModel scalar M,
 		SaomStructSend1(G.n)
 		SaomUpDownSend1((args() >= 3 ? symtype : 0))
 		SaomSettingsSend1()
+		SaomOffsetSend(1)
 		if (rows(rcattr) > 0) r = SaomSimulateIntervalNative(G, M, cfg, theta, rate, 1, 0, J(0, 2, 0), (haspr ? pr : J(0, 1, 0)), symtype, rcattr, rccoef)
 		else r = SaomSimulateIntervalNative(G, M, cfg, theta, rate, 1, 0, J(0, 2, 0), (haspr ? pr : J(0, 1, 0)), symtype)
 		return(1)
@@ -17314,6 +17337,7 @@ real scalar SaomGofSimCoev(class SaomGraph scalar G, class SaomModel scalar M, r
 	if (native) {
 		SaomStructSend1(G.n)
 		SaomUpDownSend1((args() >= 4 ? symtype : 0))
+		SaomOffsetSend(1)
 		// a non-directed relation: the model type of the fit (placeholders for the missing-data arguments)
 		st = 0
 		if (args() >= 9) st = symtype
@@ -18320,6 +18344,7 @@ struct SaomMBCtx scalar SaomMBInit(
 	if (C.use_native) SaomBatchSetupMB(Gwaves, C.P, C.cfg, C.codes, C.fnt, C.pB, Behwaves, behmin, behmax, simMean, overallMean, C.haspres, C.presentPd, C.compEv, C.overallMeanPd, C.simMeanPd, C.symtype)
 	if (SaomStructOn()) SaomStructSend(C.P, C.n)
 	if (C.use_native) SaomUpDownApplyMB(Gwaves, C.P, C.symtype, C.haspres, Behwaves)
+	if (C.use_native) SaomOffsetSend(0)
 	ratesNet0out = ratesNet0
 	ratesBeh0out = rowshape(ratesBeh0, 1)
 	return(C)
@@ -20930,6 +20955,7 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 	// RSiena's allowOnly: a period that only gains (loses) ties or only increases (decreases) the behavior is simulated in that direction only
 	if (coev) SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0, Behwaves)
 	else SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0)
+	SaomOffsetSend(0)
 	E = J(0, 3, 0)
 	for (pd=1; pd<=P; pd++) {
 		t = (*Gall[pd+1]).all_ties()

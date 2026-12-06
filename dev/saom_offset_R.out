@@ -1,0 +1,6 @@
+REF symmetric modelType 3 offset 0  mean theta (outdegree): 0.347  mean rate: 3.374 
+REF symmetric modelType 3 offset 1.5  mean theta (outdegree): 0.168  mean rate: 2.478 
+REF symmetric modelType 3 offset -1.5  mean theta (outdegree): 0.684  mean rate: 6.091 
+REF settings offset 0  mean simulated deviations: -2.373 1.093 -9.033 -6.553 
+REF settings offset 50  mean simulated deviations: -2.373 1.093 -9.033 -6.553 
+REF settings offset -50  mean simulated deviations: -2.373 1.093 -9.033 -6.553 

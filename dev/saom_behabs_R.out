@@ -1,0 +1,82 @@
+  effectNumber effectName  shortName include fix   test  initialValue parm
+1 15           reciprocity recip     TRUE    FALSE FALSE          0   0   
+  effectNumber effectName      shortName include fix   test  initialValue parm
+1 588          A average alter avAlt     TRUE    FALSE FALSE          0   0   
+REF A effects: rates,  outdegree (density) | reciprocity | A linear shape | A quadratic shape | A average alter 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e03a6b723b.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e064189d73.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e0c091c5c.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e02a24e230.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e05b7dd2ed.txt .
+This is a temporary file for this R session.
+REF A behModelType 1 : 2.526 0.017 0.284 0.667 0.425 -0.149 -0.543 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e021a2f488.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e051641df8.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e03ebae87.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e0660f2313.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e06bc7e8bd.txt .
+This is a temporary file for this R session.
+REF A behModelType 2 : 2.524 0.018 0.285 0.733 0.461 -0.312 -0.546 
+  effectNumber effectName  shortName include fix   test  initialValue parm
+1 16           reciprocity recip     TRUE    FALSE FALSE          0   0   
+  effectNumber effectName      shortName include fix   test  initialValue parm
+1 782          A average alter avAlt     TRUE    FALSE FALSE          0   0   
+  effectNumber effectName        shortName include fix   test  initialValue
+1 966          S quadratic shape quad      FALSE   FALSE FALSE          0  
+  parm
+1 0   
+  effectNumber effectName      shortName include fix   test  initialValue parm
+1 1052         S average alter avAlt     TRUE    FALSE FALSE          0   0   
+REF B effects: rates,  outdegree (density) | reciprocity | A linear shape | A quadratic shape | A average alter | S linear shape | S average alter 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e011810793.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e02e184cdf.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e03d5edc1d.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e01ec51365.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e01c7c5bab.txt .
+This is a temporary file for this R session.
+REF B (A=1, S=1) : 2.515 0.031 0.289 0.668 0.429 -0.154 -0.493 1.329 0.305 0.359 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e028664629.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e052884277.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e06fc3bcf5.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e01baab226.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e06395eafa.txt .
+This is a temporary file for this R session.
+REF B (A=2, S=1) : 2.514 0.031 0.288 0.737 0.461 -0.315 -0.505 1.318 0.306 0.372 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e0775f62a.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e051744339.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e027e97cf6.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e0520b0ef2.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e054025bf2.txt .
+This is a temporary file for this R session.
+REF B (A=1, S=2) : 2.512 0.035 0.289 0.666 0.435 -0.156 -0.529 1.635 0.26 0.239 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e066e297f4.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e0266648f1.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e053ed9e9.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e0615452af.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp5ibUoK/Siena85e067009114.txt .
+This is a temporary file for this R session.
+REF B (A=2, S=2) : 2.515 0.03 0.286 0.731 0.472 -0.316 -0.54 1.639 0.259 0.249 

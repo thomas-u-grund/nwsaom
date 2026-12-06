@@ -19,10 +19,10 @@ Source: `sienaModelCreate()` (= `sienaAlgorithmCreate()`), `sienaDataCreate()`, 
 | RSiena | nwsaom |
 |---|---|
 | `MaxDegree` | `maxdegree(#)` since 1.11, directed one-mode, MoM only (not multinet, not non-directed) |
-| `Offset` (fixed offsets in the objective function) | not implemented |
-| `behModelType = 2` (boundary-absorbing behaviour model) | not implemented |
+| `Offset` | `offset(#)` for the non-directed model type 3 (the confirmation of the alter), the only place where siena07 applies it (RSiena documents it for the settings model as well, but there it has no effect: refused) |
+| `behModelType = 2` (boundary-absorbing behaviour model) | `behmodeltype(#...)`, Method of Moments, native, one or several behaviors (not ml, gmm, groups, multinet) |
 | `useStdInits = TRUE` | not offered (nwsaom always uses RSiena's closed-form starting values, which is the default `FALSE`) |
-| effect parameters with defaults (gwesp 0.69, `threshold`, `outTrunc`...): RSiena fills the default when the effect is included without `parameter` | nwsaom requires the parameter in the option, e.g. `gwesp(0.69)` |
+| effect parameters with defaults (gwesp 0.69, `threshold`, `outTrunc`...): RSiena fills the default when the effect is included without `parameter` | `gwesp`, `gwespfb/bf/bb/rr`, `gwdspff/fb` (0.69), `outtrunc`, `outmore`, `outthreshold`, `outinv`, `outsqinv` (1), `avdeg` (2) can be written without the value (or as `name(default)`); the `ownx()`, behavior-shape and other `:#` families already had defaults. All getEffects()$parm values: dev/saom_parm_defaults_R.out |
 | `modelType` 7-11 (double-step, contemporaneous evaluation models) for directed networks | not implemented (2-6 for non-directed networks only) |
 | `simOnly`, `localML`, `maximumPermutationLength` and the other ML chain settings | `mloptions()` has n1, nsub, nstart2, n3, mult, gain, seed only |
 | allowOnly with composition change, ML, Bayes | not applied (both directions are simulated) |

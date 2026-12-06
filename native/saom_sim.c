@@ -4607,6 +4607,8 @@ typedef struct model_s {
 	int behudx[MAXBEH];			// the same for the behaviors 2.. (index b = 1..nbeh-1)
 	int maxdeg;				// RSiena's MaxDegree: a tie can be created only while the actor's outdegree is below this value (0 = no limit)
 	int behud;				// RSiena's allowOnly for the first behavior in this period: 1 = only increases, 2 = only decreases, 0 = both
+	int behabs;				// protocol 291, RSiena's behModelType = 2 (absorbing boundaries): bit b set = behavior b (0 = the first) has the boundary-absorbing model
+	double offset;				// protocol 290, RSiena's Offset (sienaAlgorithmCreate): a fixed addition to the log-odds of the alter's confirmation (non-directed modelType 3) (non-directed modelType 3); 0 = none
 	int settings;				// RSiena's settings model (createSettings): 1 = universal and primary setting steps, the rates are P->rate (universal) and P->rateBeh (primary)
 	int updown;				// RSiena's allowOnly: 1 = the network of this period only gains ties (uponly), 2 = only loses ties (downonly), 0 = both
 	int sflag;				// structural codes 10/11 (STRUCTSET): an ego without a free alternative among the active actors has rate 0; end-of-period overrides
@@ -5527,6 +5529,8 @@ static void cont_step(const model_t *M, graph_t *g, double *z, double *behc, lon
 static volatile int saom_stepcap_on = 0, saom_stepcap_hit = 0;
 static int md1_val = 0;	/* MAXDEG1|: RSiena's MaxDegree for the next single-call simulation */
 static int set1_on = 0; static double set1_ru = 0.0, set1_rp = 0.0;	/* SETTINGS1|ru rp: the next single-call simulation is a settings-model run (RSiena's createSettings) with these universal and primary setting rates */
+static int abs1_val = 0;	/* BEHABS1|mask: RSiena's behModelType = 2 of the behaviors in the bit mask, for the next single-call simulation */
+static double off1_val = 0.0;	/* OFFSET1|v: RSiena's Offset for the next single-call simulation */
 static int ud1_flag = 0, ud1_beh = 0;	/* UPDOWN1|: the allowOnly flag of the next single-call simulation */
 static __thread long *ud_buf = NULL;	/* allowOnly: the permitted alternatives of the acting ego */
 static __thread long ud_cap = 0;
@@ -6158,6 +6162,7 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 								ca[k] = saom_eval_change((int)k, (int *)M->termcodes, (int *)M->attridx, (double *)M->p1, attrs, &g, choice, actor, 0, NULL, NULL);
 								ua += P->theta[k] * ca[k];
 							}
+							ua += M->offset;	/* RSiena calculateSymmetricTieFlipProbabilities(): the alter's agreement gets the universal offset */
 							pa = stable_logistic(ua);
 							doit = (rng_unif(&rng) < pa);
 							if (P->want_score) for (k = 0; k < M->nterms; k++) score[k] += (doit ? (1.0 - pa) : -pa) * ca[k];
@@ -6225,7 +6230,7 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 					else actor = PD->haspresent ? presentIdxArr[(long)(rng_unif(&rng) * (double)npresent)] : 1 + (long)(rng_unif(&rng) * (double)n);
 					cur = bv[actor];
 					double chgDown[MAXBEHTERMS], chgUp[MAXBEHTERMS];
-					double uDown = 0.0, uUp = 0.0, maxu2 = 0.0, denom2, draw2, diff;
+					double uDown = 0.0, uUp = 0.0, maxu2 = 0.0, denom2, draw2, diff, w0;
 					int bud = (bsel == 0) ? M->behud : M->behudx[bsel];
 					int hasDown = (cur > Mb->behminval && bud != 1), hasUp = (cur < Mb->behmaxval && bud != 2);
 
@@ -6243,7 +6248,9 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 						}
 						if (uUp > maxu2) maxu2 = uUp;
 					}
-					denom2 = exp(0.0 - maxu2);
+					/* RSiena's behModelType = 2 (BehaviorVariable::calculateProbabilities()): at a boundary of the range the missing direction counts as a second no-change option */
+					w0 = ((M->behabs >> bsel) & 1) && (cur <= Mb->behminval || cur >= Mb->behmaxval) ? 2.0 : 1.0;
+					denom2 = w0 * exp(0.0 - maxu2);
 					if (hasDown) denom2 += exp(uDown - maxu2);
 					if (hasUp) denom2 += exp(uUp - maxu2);
 					if (P->want_score) {
@@ -6266,7 +6273,7 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 					}
 					else {
 						if (hasDown) draw2 -= exp(uDown - maxu2);
-						if (draw2 <= exp(0.0 - maxu2)) diff = 0.0;
+						if (draw2 <= w0 * exp(0.0 - maxu2)) diff = 0.0;
 						else {
 							diff = 1.0;
 							bv[actor] = cur + 1.0;
@@ -8444,6 +8451,8 @@ static ST_retcode legacy_call(char *arg0) {
 	}
 	{ long *so0 = M.struct_off, *sj0 = M.struct_j, *fo0 = M.fr_off, *fj0 = M.fr_j;
 	M.updown = ud1_flag; ud1_flag = 0; M.behud = ud1_beh; ud1_beh = 0; M.maxdeg = md1_val;
+	M.offset = off1_val; off1_val = 0.0;
+	M.behabs = abs1_val; abs1_val = 0;
 	if (set1_on) { M.settings = 1; M.need_adj = 1; P.rate = set1_ru; P.rateBeh = set1_rp; set1_on = 0; }
 	sf1_attach(&M);
 	simulate_period(&M, &PD, &P, rngseed, 1, &R);
@@ -8832,6 +8841,26 @@ static ST_retcode contribm_cmd(char *arg) {
 #include "saom_ml.c"
 #include "saom_struct.c"
 
+/* protocol 290: OFFSET|v after BATCHSETUP sets RSiena's Offset for every period of the batch data */
+static ST_retcode saom_offset_set(char *arg) {
+	long P, pd;
+	if (!batch_cur->ready) { SF_error("saom_sim: OFFSET needs a BATCHSETUP first\n"); return 198; }
+	P = batch_cur->P;
+	batch_cur->M.offset = atof(arg);
+	if (batch_cur->Mpd) for (pd = 0; pd < P; pd++) batch_cur->Mpd[pd].offset = batch_cur->M.offset;
+	return 0;
+}
+
+/* protocol 291: BEHABS|mask after BATCHSETUP sets RSiena's behModelType = 2 for the behaviors in the bit mask (bit b = behavior b) in every period of the batch data */
+static ST_retcode saom_behabs_set(char *arg) {
+	long P, pd;
+	if (!batch_cur->ready) { SF_error("saom_sim: BEHABS needs a BATCHSETUP first\n"); return 198; }
+	P = batch_cur->P;
+	batch_cur->M.behabs = atoi(arg);
+	if (batch_cur->Mpd) for (pd = 0; pd < P; pd++) batch_cur->Mpd[pd].behabs = batch_cur->M.behabs;
+	return 0;
+}
+
 /* RSiena's settings model: SETTINGS|1 after BATCHSETUP switches the universal / primary setting steps on for every period of the batch data (SETTINGS|0 off). */
 static ST_retcode saom_settings_set(char *arg) {
 	long P, pd;
@@ -8958,6 +8987,10 @@ STDLL stata_call(int argc, char *argv[]) {
 		batch_cur->M.maxdeg = atoi(argv[0] + 7);
 		return 0;
 	}
+	if (strncmp(argv[0], "BEHABS1|", 8) == 0) { abs1_val = atoi(argv[0] + 8); return 0; }
+	if (strncmp(argv[0], "BEHABS|", 7) == 0) return saom_behabs_set(argv[0] + 7);
+	if (strncmp(argv[0], "OFFSET1|", 8) == 0) { off1_val = atof(argv[0] + 8); return 0; }
+	if (strncmp(argv[0], "OFFSET|", 7) == 0) return saom_offset_set(argv[0] + 7);
 	if (strncmp(argv[0], "SETTINGS1|", 10) == 0) { const char *sp = strchr(argv[0] + 10, ' '); set1_ru = atof(argv[0] + 10); set1_rp = sp ? atof(sp + 1) : 0.0; set1_on = 1; return 0; }
 	if (strncmp(argv[0], "UPDOWN1|", 8) == 0) { ud1_flag = atoi(argv[0] + 8); ud1_beh = atoi(strchr(argv[0] + 8, ' ') ? strchr(argv[0] + 8, ' ') + 1 : "0"); return 0; }
 	if (strncmp(argv[0], "UPDOWN|", 7) == 0) {
