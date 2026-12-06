@@ -53,6 +53,8 @@ qui nwsaom multinet, net1(na1 na2 na3 na4) net2(nb1 nb2 nb3 nb4) behavior(z1 z2 
 estat score
 assert r(df) == 1
 estat timetest, effects(net1_outdegree beh_linear)
-capture estat gof
+capture estat gof, nsim(5) stats(outdegree behavior)
+assert _rc == 0
+capture estat mems
 assert _rc == 198
 di "PASS mnpost"

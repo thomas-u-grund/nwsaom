@@ -57,6 +57,10 @@ program define nwsaom_estat_simulate, rclass
 		di as err "nsim() must be at least 1."
 		exit 198
 	}
+	if e(settings) == 1 & "`rates'" != "" {
+		di as err "{p 0 0 2}rates() is not available after the settings model (there are two rates per period); use {bf:theta()} to change the coefficients.{p_end}"
+		exit 198
+	}
 	if `seed' != -1 set seed `seed'
 
 	local nodes = e(nodes)

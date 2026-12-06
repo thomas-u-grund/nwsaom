@@ -197,6 +197,7 @@ program define nwsaom_continuous, eclass
 	ereturn matrix tconv = `tc'
 	ereturn scalar tconv_max = scalar(`tc'_max)
 	ereturn local cmd "nwsaom_continuous"
+	ereturn local estat_cmd "nwsaom_estat"
 	ereturn local cmdline `"`__ct_cmdline'"'
 	ereturn local version "1.10.2"
 	_nwsaom_postengine

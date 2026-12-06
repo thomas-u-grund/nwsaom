@@ -146,6 +146,7 @@ program define nwsaom_estat, rclass
 	capture noisily nwsaom_estat_run `0'
 	local __es_rc = _rc
 	capture mata: mata drop __nwsaom_gofopts
+	capture mata: mata drop __nwsaom_gof_setrates
 	// an error inside a simulation can leave the user in the plugin's data frame
 	if `"`c(frame)'"' != `"`__es_frame'"' {
 		frame change `__es_frame'
@@ -184,6 +185,22 @@ program define nwsaom_estat_run, rclass
 		di as err "estat `subcmd' is not yet available after a fit with groups()."
 		exit 198
 	}
+	if `"`e(cmd)'"' == "nwsaom_continuous" {
+		if "`subcmd'" == "gof" {
+			nwsaom_estat_gofct `rest'
+			return add
+			exit
+		}
+		if "`subcmd'" == "simulate" {
+			nwsaom_estat_simct `rest'
+			return add
+			exit
+		}
+		if !inlist("`subcmd'", "score", "timetest") | 1 {
+			di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom continuous (available: {bf:gof}, {bf:simulate}).{p_end}"
+			exit 198
+		}
+	}
 	if `"`e(cmd)'"' == "nwsaom_multiplex" {
 		di as err "{p 0 0 2}estat `subcmd' is not available after nwsaom multiplex; fit the model with {bf:nwsaom multinet}, after which {bf:estat score} and {bf:estat timetest} are available.{p_end}"
 		exit 321
@@ -218,8 +235,12 @@ program define nwsaom_estat_run, rclass
 		}
 	}
 	if e(settings) == 1 {
-		di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit of the settings model ({bf:settings}).{p_end}"
-		exit 198
+		if !inlist("`subcmd'", "gof", "simulate") {
+			di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit of the settings model ({bf:settings}); available: {bf:gof}, {bf:simulate}.{p_end}"
+			exit 198
+		}
+		// the universal and primary setting rates of every period: the simulations of estat gof and estat simulate use them (SaomSettingsSend1())
+		mata: __nwsaom_gof_setrates = st_matrix("e(rates)")
 	}
 	if "`e(tvcov)'" != "" {
 		di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit with time-varying covariates ({bf:tvcov()}).{p_end}"
@@ -1010,6 +1031,16 @@ capture mata: mata drop SaomMNGof()
 capture mata: mata drop SaomMNImportance()
 capture mata: mata drop SaomMNSimulate()
 capture mata: mata drop SaomMNSimNet()
+capture mata: mata drop SaomMNSetupBatchB()
+capture mata: mata drop SaomMNFinalsB()
+capture mata: mata drop SaomMNSimBeh()
+capture mata: mata drop SaomMNBehHas()
+capture mata: mata drop SaomCtSetup()
+capture mata: mata drop SaomCtFinal()
+capture mata: mata drop SaomCtRun()
+capture mata: mata drop SaomCtGof()
+capture mata: mata drop SaomCtSimulate()
+capture mata: mata drop SaomCtSimVar()
 mata:
 // OUT-degree distribution (rowsum of the directed adjacency matrix - RSiena's
 // own OutdegreeDistribution()). counts[1..maxdeg+1] = exact out-degree
@@ -1282,20 +1313,278 @@ void saom_gof_mhdtest(real matrix sims, real rowvector obs, real scalar twotaile
 	st_numscalar(pname, p)
 	st_numscalar(obsmhdname, obsMHD)
 }
+/* 1 when the multinet model in memory has a co-evolving behavior */
+real scalar SaomMNBehHas() {
+	return(findexternal("__nwsaom_mn_Mbeh") != NULL & findexternal("__nwsaom_mn_Bw") != NULL & rows(st_matrix("e(rates)")) == 6)
+}
+/* the plugin's batch state of a multinet model with a behavior, as SaomEstimateMNB() sets it up (the fit cleans it up at its end) */
+void SaomMNSetupBatchB(real scalar sym1, real scalar sym2) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	external class SaomBehaviorModel scalar __nwsaom_mn_Mbeh
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	external real rowvector __nwsaom_mn_net2flag
+	external real scalar __nwsaom_mn_behmin, __nwsaom_mn_behmax
+	struct SaomNativeConfig scalar cfg1, cfg2
+	struct SaomBehaviorNativeConfig scalar cfgB
+	pointer(real matrix) rowvector noev
+	real matrix missPd
+	real colvector allb
+	real rowvector codes
+	real scalar P, n, pd, hasmissb, overallMean, ver
+	P = cols(__nwsaom_mn_Gs1) - 1
+	n = (*__nwsaom_mn_Gs1[1]).n
+	ver = SaomNativePluginVersion()
+	if (ver < 230) {
+		errprintf("{p 0 2 2}estat after nwsaom multinet with a behavior needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	cfg1 = SaomNativeSetup(__nwsaom_mn_M1)
+	cfg2 = SaomNativeSetup(__nwsaom_mn_M2)
+	cfgB = SaomBehaviorNativeSetup(__nwsaom_mn_Mbeh)
+	allb = *__nwsaom_mn_Bw[1]
+	for (pd=2; pd<=P+1; pd++) allb = allb \ *__nwsaom_mn_Bw[pd]
+	missPd = J(n, P, 0)
+	hasmissb = 0
+	if (findexternal("__nwsaom_mn_Miss") != NULL) {
+		if (cols(*findexternal("__nwsaom_mn_Miss")) == P + 1) {
+			for (pd=1; pd<=P; pd++) missPd[., pd] = ((*(*findexternal("__nwsaom_mn_Miss"))[pd] :| *(*findexternal("__nwsaom_mn_Miss"))[pd+1]) :!= 0)
+			hasmissb = (max(missPd) > 0)
+		}
+	}
+	overallMean = SaomBehCentre(allb)
+	SaomSetEngine(1, "")
+	noev = J(1, P, NULL)
+	codes = cfgB.termcodes :+ 10000 * __nwsaom_mn_net2flag
+	SaomSetBatchSlot(0)
+	SaomBatchSetup(__nwsaom_mn_Gs1, P, cfg1, codes, __nwsaom_mn_Bw, __nwsaom_mn_behmin, __nwsaom_mn_behmax, __nwsaom_mn_Mbeh.simMean, overallMean, hasmissb, J(0, 3, 0), missPd, 0, J(n, P, 1), cfgB.fntype, 4 * sym1, J(0, 0, 0), noev)
+	SaomSetBatchSlot(1)
+	SaomBatchSetup(__nwsaom_mn_Gs2, P, cfg2, J(1, 0, 0), J(1, 0, NULL), 0, 0, 0, 0, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), J(1, 0, 0), 4 * sym2, J(0, 0, 0), noev)
+	SaomSetBatchSlot(0)
+}
+/* the end networks (as SaomMNFinals()) and the end behaviors (Bres, one per run and period) of nsim simulated runs of a multinet model with a behavior;
+   par = (effects of net 1, net 2, behavior, rates of net 1, net 2, behavior) */
+pointer(real matrix) colvector SaomMNFinalsB(real scalar nsim, real rowvector par, real scalar p1, real scalar p2, real scalar P, real scalar n, real scalar sym1, real scalar sym2,
+	pointer(real colvector) colvector Bres) {
+	real scalar p, k, pd, net, i
+	real matrix out
+	string scalar origframe, argstr
+	string rowvector names
+	pointer(real matrix) colvector res
+	p = cols(par) - 3 * P
+	res = J(nsim * P * 2, 1, NULL)
+	Bres = J(nsim * P, 1, NULL)
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	SaomMNSetupBatchB(sym1, sym2)
+	stata("plugin call saomnativesim, " + char(34) + "MNKEEP|1" + char(34))
+	out = SaomMNRunB(P, nsim, 0, par[1..p1], par[(p1+1)..(p1+p2)], par[(p1+p2+1)..p], par[(p+1)..(p+P)], par[(p+P+1)..(p+2*P)], par[(p+2*P+1)..(p+3*P)])
+	names = J(1, n, "")
+	for (i=1; i<=n; i++) names[i] = "o" + strofreal(i)
+	origframe = st_framecurrent()
+	st_framecurrent("__saom_batch_out")
+	if (st_nvar() < n) for (i=st_nvar()+1; i<=n; i++) (void) st_addvar("double", names[i])
+	if (st_nobs() < n) st_addobs(n - st_nobs())
+	for (k=1; k<=nsim; k++) for (pd=1; pd<=P; pd++) {
+		for (net=1; net<=2; net++) {
+			argstr = "MNFIN|" + strofreal(k-1) + " " + strofreal(pd-1) + " " + strofreal(net-1)
+			stata("plugin call saomnativesim " + invtokens(names) + ", " + char(34) + argstr + char(34))
+			res[((k-1) * P + pd - 1) * 2 + net] = &(st_data((1::n), names))
+		}
+		stata("plugin call saomnativesim o1, " + char(34) + "MNFINB|" + strofreal(k-1) + " " + strofreal(pd-1) + char(34))
+		Bres[(k-1) * P + pd] = &(st_data((1::n), "o1"))
+	}
+	st_framecurrent(origframe)
+	SaomBatchCleanup()
+	SaomNativeCleanupFrame()
+	return(res)
+}
+void SaomMNSimBeh(real scalar k, real scalar pd, real scalar P, string scalar vname) {
+	external pointer(real colvector) colvector __nwsaom_mnsim_FB
+	st_store((1::rows(*__nwsaom_mnsim_FB[(k-1) * P + pd])), vname, *__nwsaom_mnsim_FB[(k-1) * P + pd])
+}
+/* nwsaom continuous (RSiena's continuous behavior, SDE model): the plugin's batch state as SaomEstimateCont() sets it up; returns the number of periods */
+real scalar SaomCtSetup() {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1
+	external class SaomModel scalar __nwsaom_mn_M1
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	struct SaomNativeConfig scalar cfg
+	pointer(real matrix) rowvector noev
+	string rowvector cn, nm
+	real rowvector codes, allc
+	real colvector allz
+	real scalar P, n, pd, k, zmin, zmax, om, sm, pC
+	if (SaomNativePluginVersion() < 230) {
+		errprintf("{p 0 2 2}estat after nwsaom continuous needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	P = cols(__nwsaom_mn_Gs1) - 1
+	n = (*__nwsaom_mn_Gs1[1]).n
+	cn = st_matrixcolstripe("e(b)")[., 2]'
+	nm = SaomContNames()
+	allc = SaomContCodes()
+	codes = J(1, 0, 0)
+	for (k=1; k<=cols(cn); k++) if (substr(cn[k], 1, 5) == "cont_") codes = (codes, allc[selectindex(nm :== substr(cn[k], 6, .))])
+	pC = cols(codes)
+	cfg = SaomNativeSetup(__nwsaom_mn_M1)
+	if (!cfg.eligible) {
+		errprintf("estat after nwsaom continuous: an effect has no native implementation.\n")
+		exit(198)
+	}
+	allz = *__nwsaom_mn_Bw[1]
+	for (pd=2; pd<=P+1; pd++) allz = allz \ *__nwsaom_mn_Bw[pd]
+	zmin = min(allz); zmax = max(allz); om = mean(allz)
+	sm = saom_similarity_mean(__nwsaom_mn_Bw, zmax - zmin)
+	SaomSetEngine(1, "")
+	noev = J(1, P, NULL)
+	SaomSetBatchSlot(0)
+	SaomBatchSetup(__nwsaom_mn_Gs1, P, cfg, codes, __nwsaom_mn_Bw, zmin, zmax, sm, om, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), J(1, pC, 0), 0, J(0, 0, 0), noev)
+	return(P)
+}
+/* one simulation of period pd (the batch set up by SaomCtSetup()) at par = (effects of the network, of the continuous behavior, network rates, scale parameters); the final network (dense) and z */
+void SaomCtFinal(real rowvector par, real scalar pN, real scalar pC, real scalar P, real scalar pd, real scalar n, real matrix D, real colvector z) {
+	real scalar i, seed, junk, nt
+	real matrix ties
+	string rowvector names
+	string scalar origframe, argstr
+	names = ("f1", "f2", "f3")
+	origframe = st_framecurrent()
+	if (!st_frameexists("__saom_batch_fin")) stata("frame create __saom_batch_fin")
+	st_framecurrent("__saom_batch_fin")
+	if (st_nvar() < 3) for (i=st_nvar()+1; i<=3; i++) junk = st_addvar("double", names[i])
+	if (st_nobs() < max((n * (n - 1), n, 1))) st_addobs(max((n * (n - 1), n, 1)) - st_nobs())
+	seed = floor(runiform(1,1) * 2147483647)
+	argstr = "BATCHRUN|1 " + strofreal(seed, "%12.0f") + " 1 0 0"
+	for (i=1; i<=pN + pC; i++) argstr = argstr + " " + strofreal(par[i], "%25.17g")
+	for (i=1; i<=P; i++) argstr = argstr + " " + strofreal(par[pN + pC + i], "%25.17g")
+	for (i=1; i<=P; i++) argstr = argstr + " " + strofreal(par[pN + pC + P + i], "%25.17g")
+	for (i=1; i<=P; i++) argstr = argstr + " 0"
+	argstr = argstr + " 0 0 " + strofreal(pd)
+	stata("plugin call saomnativesim " + invtokens(names) + ", " + char(34) + argstr + char(34))
+	nt = st_numscalar("__saom_native_finalties")
+	ties = (nt > 0 ? st_data((1::nt), names[1..2]) : J(0, 2, 0))
+	z = st_data((1::n), names[3])
+	st_framecurrent(origframe)
+	D = J(n, n, 0)
+	for (i=1; i<=rows(ties); i++) D[ties[i,1], ties[i,2]] = 1
+}
+/* nsim simulated runs of all periods of the fitted continuous-behavior model: the end networks and the end values of z */
+void SaomCtRun(real scalar nsim, pointer(real matrix) colvector F, pointer(real colvector) colvector FB) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1
+	external class SaomModel scalar __nwsaom_mn_M1
+	real rowvector par
+	real matrix rt, D
+	real colvector z
+	real scalar P, n, pN, pC, k, pd
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	P = SaomCtSetup()
+	n = (*__nwsaom_mn_Gs1[1]).n
+	pN = __nwsaom_mn_M1.nparam()
+	rt = st_matrix("e(rates)")
+	par = (st_matrix("e(b)"), rt[1, 1..P], rt[2, 1..P])
+	pC = cols(st_matrix("e(b)")) - pN
+	F = J(nsim * P, 1, NULL)
+	FB = J(nsim * P, 1, NULL)
+	for (k=1; k<=nsim; k++) for (pd=1; pd<=P; pd++) {
+		SaomCtFinal(par, pN, pC, P, pd, n, D, z)
+		F[(k-1) * P + pd] = &(D :+ 0)
+		FB[(k-1) * P + pd] = &(z :+ 0)
+	}
+	SaomBatchCleanup()
+	SaomNativeCleanupFrame()
+}
+/* estat gof after nwsaom continuous: the degree and geodesic distributions of the network, pooled over the periods (as sienaGOF on the network of the model) */
+void SaomCtGof(real scalar nsim, string rowvector stats, real scalar maxdeg, real scalar maxdist, real scalar twotailed) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1
+	pointer(real matrix) colvector F
+	pointer(real colvector) colvector FB
+	real rowvector v, ob
+	real matrix sm, D
+	real scalar P, k, pd, si, K, pv, mhd
+	string scalar s
+	P = cols(__nwsaom_mn_Gs1) - 1
+	SaomCtRun(nsim, F, FB)
+	printf("\n{txt}Goodness of fit: Mahalanobis distance test\n{res}%g{txt} simulations at the estimates, %g periods pooled\n\n", nsim, P)
+	printf("{txt}{hline 21}{c TT}{hline 32}\n{txt}%20s {c |}%14s%9s%9s\n{hline 21}{c +}{hline 32}\n", "Statistic", "Mahalanobis", "P-value", "Fit")
+	for (si=1; si<=cols(stats); si++) {
+		s = stats[si]
+		for (pd=1; pd<=P; pd++) {
+			D = (*__nwsaom_mn_Gs1[pd+1]).to_dense()
+			v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
+			ob = (pd == 1 ? v : ob + v)
+		}
+		K = cols(ob)
+		sm = J(nsim, K, 0)
+		for (k=1; k<=nsim; k++) for (pd=1; pd<=P; pd++) {
+			D = *F[(k-1) * P + pd]
+			v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
+			sm[k,.] = sm[k,.] + v
+		}
+		st_numscalar("__nwsaom_gof_p", .); st_numscalar("__nwsaom_gof_obsmhd", .)
+		saom_gof_mhdtest(sm, ob, twotailed, "__nwsaom_gof_p", "__nwsaom_gof_obsmhd")
+		pv = st_numscalar("__nwsaom_gof_p"); mhd = st_numscalar("__nwsaom_gof_obsmhd")
+		printf("{txt}%20s {c |}{res}%14.3f%9.3f{txt}%9s\n", s, mhd, pv, (pv < 0.05 ? "rejected" : "ok"))
+		st_numscalar("r_p_" + s, pv)
+		st_numscalar("r_mhd_" + s, mhd)
+	}
+	printf("{txt}{hline 21}{c BT}{hline 32}\n{p 0 0 2}rejected: P < 0.05 (%s-tailed); the model does not reproduce this statistic{p_end}\n", twotailed ? "two" : "one")
+}
+/* estat simulate after nwsaom continuous: ties, mutual dyads and transitive triples of the simulated end networks, mean and standard deviation of z; rows (period) of
+   __nwsaom_ctsim_sim and __nwsaom_ctsim_obs: ties, mutual, transitive, mean z, sd z */
+void SaomCtSimulate(real scalar nsim) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	external pointer(real matrix) colvector __nwsaom_ctsim_F
+	external pointer(real colvector) colvector __nwsaom_ctsim_FB
+	real matrix D, simm, obsm
+	real scalar P, k, pd
+	P = cols(__nwsaom_mn_Gs1) - 1
+	SaomCtRun(nsim, __nwsaom_ctsim_F, __nwsaom_ctsim_FB)
+	simm = J(P, 5, 0); obsm = J(P, 5, 0)
+	for (pd=1; pd<=P; pd++) {
+		D = (*__nwsaom_mn_Gs1[pd+1]).to_dense()
+		obsm[pd,.] = (sum(D), sum(D :* D') / 2, sum((D * D) :* D), mean(*__nwsaom_mn_Bw[pd+1]), sqrt(variance(*__nwsaom_mn_Bw[pd+1])))
+		for (k=1; k<=nsim; k++) {
+			D = *__nwsaom_ctsim_F[(k-1) * P + pd]
+			simm[pd,.] = simm[pd,.] + (sum(D), sum(D :* D') / 2, sum((D * D) :* D), mean(*__nwsaom_ctsim_FB[(k-1) * P + pd]), sqrt(variance(*__nwsaom_ctsim_FB[(k-1) * P + pd]))) / nsim
+		}
+	}
+	st_matrix("__nwsaom_ctsim_sim", simm)
+	st_matrix("__nwsaom_ctsim_obs", obsm)
+}
+void SaomCtSimVar(real scalar k, real scalar pd, real scalar P, string scalar mname) {
+	external pointer(real matrix) colvector __nwsaom_ctsim_F
+	st_matrix(mname, *__nwsaom_ctsim_F[(k-1) * P + pd])
+}
 /* estat simulate after nwsaom multinet (network-only): nsim runs from the observed first wave of every period; ties, mutual dyads and transitive triples of both networks */
 void SaomMNSimulate(real scalar nsim, real scalar sym1, real scalar sym2) {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
 	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	external class SaomBehaviorModel scalar __nwsaom_mn_Mbeh
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
 	external pointer(real matrix) colvector __nwsaom_mnsim_F
+	external pointer(real colvector) colvector __nwsaom_mnsim_FB
 	real rowvector par
-	real matrix rt, D, simm, obsm
-	real scalar P, n, p1, p2, k, pd, net, r
+	real matrix rt, D, simm, obsm, bm
+	real scalar P, n, p1, p2, k, pd, net, r, hasb
 	P = cols(__nwsaom_mn_Gs1) - 1
 	n = (*__nwsaom_mn_Gs1[1]).n
 	p1 = __nwsaom_mn_M1.nparam(); p2 = __nwsaom_mn_M2.nparam()
 	rt = st_matrix("e(rates)")
-	par = (st_matrix("e(b)")[1, 1..(p1+p2)], rt[1, 1..P], rt[2, 1..P])
-	__nwsaom_mnsim_F = SaomMNFinals(nsim, par, p1, P, n, sym1, sym2)
+	hasb = SaomMNBehHas()
+	if (hasb) {
+		par = (st_matrix("e(b)")[1, 1..(p1+p2+__nwsaom_mn_Mbeh.nparam())], rt[1, 1..P], rt[2, 1..P], rt[3, 1..P])
+		__nwsaom_mnsim_F = SaomMNFinalsB(nsim, par, p1, p2, P, n, sym1, sym2, __nwsaom_mnsim_FB)
+		bm = J(P, 2, 0)
+		for (pd=1; pd<=P; pd++) {
+			bm[pd, 2] = mean(*__nwsaom_mn_Bw[pd+1])
+			for (k=1; k<=nsim; k++) bm[pd, 1] = bm[pd, 1] + mean(*__nwsaom_mnsim_FB[(k-1) * P + pd]) / nsim
+		}
+		st_matrix("__nwsaom_mnsim_beh", bm)
+	}
+	else {
+		par = (st_matrix("e(b)")[1, 1..(p1+p2)], rt[1, 1..P], rt[2, 1..P])
+		__nwsaom_mnsim_F = SaomMNFinals(nsim, par, p1, P, n, sym1, sym2)
+	}
 	simm = J(2 * P, 3, 0); obsm = J(2 * P, 3, 0)
 	for (net=1; net<=2; net++) for (pd=1; pd<=P; pd++) {
 		r = (net - 1) * P + pd
@@ -1317,6 +1606,12 @@ void SaomMNSimNet(real scalar k, real scalar pd, real scalar net, real scalar P,
 void SaomMNImportance(real scalar sym1, real scalar sym2) {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
 	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	external class SaomBehaviorModel scalar __nwsaom_mn_Mbeh
+	struct SaomBehaviorNativeConfig scalar cfgB
+	pointer(real matrix) rowvector Cb
+	real rowvector thb
+	real matrix RIb, Ivb, SGb
+	real scalar hasb, Kb
 	pointer(real matrix) rowvector Cm
 	real rowvector th, thn
 	real matrix X0, mk0, RI, Iv, SG
@@ -1327,7 +1622,20 @@ void SaomMNImportance(real scalar sym1, real scalar sym2) {
 	n = (*__nwsaom_mn_Gs1[1]).n
 	p1 = __nwsaom_mn_M1.nparam(); p2 = __nwsaom_mn_M2.nparam()
 	th = st_matrix("e(b)")
-	SaomMNSetupBatch(sym1, sym2)
+	hasb = SaomMNBehHas()
+	if (hasb) {
+		cfgB = SaomBehaviorNativeSetup(__nwsaom_mn_Mbeh)
+		if (!cfgB.eligible | any(cfgB.fntype :!= 0)) {
+			errprintf("{p 0 2 2}estat importance is not available with a behavior effect that has no native implementation or with endowment/creation effects.{p_end}\n")
+			exit(198)
+		}
+		if (findexternal("__nwsaom_mn_Miss") != NULL) if (cols(*findexternal("__nwsaom_mn_Miss")) == P + 1) for (k=1; k<=P+1; k++) if (any(*(*findexternal("__nwsaom_mn_Miss"))[k] :!= 0)) {
+			errprintf("{p 0 2 2}estat importance is not available after a fit with missing behavior values.{p_end}\n")
+			exit(198)
+		}
+		SaomMNSetupBatchB(sym1, sym2)
+	}
+	else SaomMNSetupBatch(sym1, sym2)
 	origframe = st_framecurrent()
 	stata("capture frame drop __saom_contrib")
 	stata("frame create __saom_contrib")
@@ -1354,6 +1662,24 @@ void SaomMNImportance(real scalar sym1, real scalar sym2) {
 		st_matrix("__nwsaom_mnimp_I" + strofreal(net), Iv)
 		st_matrix("__nwsaom_mnimp_sigma" + strofreal(net), SG)
 	}
+	if (hasb) {
+		Kb = __nwsaom_mn_Mbeh.nparam()
+		thb = th[(p1+p2+1)..(p1+p2+Kb)]
+		RIb = J(Kb, P, .); Ivb = J(Kb, P, .); SGb = J(Kb, P, .)
+		for (w=1; w<=P; w++) {
+			Cb = J(1, Kb, NULL)
+			for (k=1; k<=Kb; k++) {
+				stata("plugin call saomnativesim c1 c2, " + char(34) + "CONTRIBM|" + strofreal(w) + " " + strofreal(k) + char(34))
+				X0 = st_data((1::n), (1, 2))
+				Cb[k] = &((X0[., 1], J(n, 1, 0), X0[., 2]) :+ 0)
+			}
+			SaomImpPeriod(Cb, thb, eRI, eI, sg, rh)
+			RIb[., w] = eRI; Ivb[., w] = eI; SGb[., w] = sg
+		}
+		st_matrix("__nwsaom_mnimp_RI3", RIb)
+		st_matrix("__nwsaom_mnimp_I3", Ivb)
+		st_matrix("__nwsaom_mnimp_sigma3", SGb)
+	}
 	stata("plugin call saomnativesim, " + char(34) + "CONTRIBX|0 -1" + char(34))
 	st_framecurrent(origframe)
 	stata("capture frame drop __saom_contrib")
@@ -1364,41 +1690,66 @@ void SaomMNImportance(real scalar sym1, real scalar sym2) {
 void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, real scalar maxdist, real scalar twotailed, real scalar sym1, real scalar sym2) {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
 	external class SaomModel scalar __nwsaom_mn_M1, __nwsaom_mn_M2
+	external class SaomBehaviorModel scalar __nwsaom_mn_Mbeh
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	external real scalar __nwsaom_mn_behmin, __nwsaom_mn_behmax
 	pointer(real matrix) colvector F
+	pointer(real colvector) colvector FB
 	real rowvector par, v, ob
 	real matrix rt, sm, D
-	real scalar P, n, p1, p2, k, pd, net, si, K, pv, mhd
+	real scalar P, n, p1, p2, k, pd, net, si, K, pv, mhd, hasb, nn
 	string scalar s, lab
 	P = cols(__nwsaom_mn_Gs1) - 1
 	n = (*__nwsaom_mn_Gs1[1]).n
 	p1 = __nwsaom_mn_M1.nparam(); p2 = __nwsaom_mn_M2.nparam()
 	rt = st_matrix("e(rates)")
-	par = (st_matrix("e(b)")[1, 1..(p1+p2)], rt[1, 1..P], rt[2, 1..P])
-	F = SaomMNFinals(nsim, par, p1, P, n, sym1, sym2)
+	hasb = SaomMNBehHas()
+	if (hasb) {
+		par = (st_matrix("e(b)")[1, 1..(p1+p2+__nwsaom_mn_Mbeh.nparam())], rt[1, 1..P], rt[2, 1..P], rt[3, 1..P])
+		F = SaomMNFinalsB(nsim, par, p1, p2, P, n, sym1, sym2, FB)
+	}
+	else {
+		par = (st_matrix("e(b)")[1, 1..(p1+p2)], rt[1, 1..P], rt[2, 1..P])
+		F = SaomMNFinals(nsim, par, p1, P, n, sym1, sym2)
+	}
 	printf("\n{txt}Goodness of fit: Mahalanobis distance test\n{res}%g{txt} simulations at the estimates, %g periods pooled\n\n", nsim, P)
 	printf("{txt}{hline 21}{c TT}{hline 32}\n{txt}%20s {c |}%14s%9s%9s\n{hline 21}{c +}{hline 32}\n", "Statistic", "Mahalanobis", "P-value", "Fit")
-	for (net=1; net<=2; net++) for (si=1; si<=cols(stats); si++) {
+	nn = (hasb ? 3 : 2)
+	for (net=1; net<=nn; net++) for (si=1; si<=cols(stats); si++) {
 		s = stats[si]
+		if ((net == 3) != (s == "behavior")) continue
 		for (pd=1; pd<=P; pd++) {
-			D = (net == 1 ? (*__nwsaom_mn_Gs1[pd+1]).to_dense() : (*__nwsaom_mn_Gs2[pd+1]).to_dense())
-			v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
+			if (net == 3) v = saom_gof_behdist(*__nwsaom_mn_Bw[pd+1], __nwsaom_mn_behmin, __nwsaom_mn_behmax)
+			else {
+				D = (net == 1 ? (*__nwsaom_mn_Gs1[pd+1]).to_dense() : (*__nwsaom_mn_Gs2[pd+1]).to_dense())
+				v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
+			}
 			ob = (pd == 1 ? v : ob + v)
 		}
 		K = cols(ob)
 		sm = J(nsim, K, 0)
 		for (k=1; k<=nsim; k++) for (pd=1; pd<=P; pd++) {
-			D = *F[((k-1) * P + pd - 1) * 2 + net]
-			v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
+			if (net == 3) v = saom_gof_behdist(*FB[(k-1) * P + pd], __nwsaom_mn_behmin, __nwsaom_mn_behmax)
+			else {
+				D = *F[((k-1) * P + pd - 1) * 2 + net]
+				v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
+			}
 			sm[k,.] = sm[k,.] + v
 		}
 		pv = .; mhd = .
 		st_numscalar("__nwsaom_gof_p", .); st_numscalar("__nwsaom_gof_obsmhd", .)
 		saom_gof_mhdtest(sm, ob, twotailed, "__nwsaom_gof_p", "__nwsaom_gof_obsmhd")
 		pv = st_numscalar("__nwsaom_gof_p"); mhd = st_numscalar("__nwsaom_gof_obsmhd")
-		lab = "net" + strofreal(net) + " " + s
+		lab = (net == 3 ? "behavior" : "net" + strofreal(net) + " " + s)
 		printf("{txt}%20s {c |}{res}%14.3f%9.3f{txt}%9s\n", lab, mhd, pv, (pv < 0.05 ? "rejected" : "ok"))
-		st_numscalar("r_p_net" + strofreal(net) + "_" + s, pv)
-		st_numscalar("r_mhd_net" + strofreal(net) + "_" + s, mhd)
+		if (net == 3) {
+			st_numscalar("r_p_behavior", pv)
+			st_numscalar("r_mhd_behavior", mhd)
+		}
+		else {
+			st_numscalar("r_p_net" + strofreal(net) + "_" + s, pv)
+			st_numscalar("r_mhd_net" + strofreal(net) + "_" + s, mhd)
+		}
 	}
 	printf("{txt}{hline 21}{c BT}{hline 32}\n{p 0 0 2}rejected: P < 0.05 (%s-tailed); the model does not reproduce this statistic{p_end}\n", twotailed ? "two" : "one")
 }
@@ -1915,42 +2266,56 @@ real rowvector saom_mems_report(real matrix outdata, real scalar nint) {
 }
 end
 
-/* estat gof after nwsaom multinet (two one-mode networks, no behavior): the degree and geodesic distributions of both networks, pooled over the periods */
+/* estat gof after nwsaom multinet (two one-mode networks, with or without a co-evolving behavior): the degree and geodesic distributions of both networks and, with a behavior, its distribution, pooled over the periods */
 program define nwsaom_estat_gofmn, rclass
 	syntax [, NSIM(integer 50) SEED(integer -1) STATS(string) MAXDEG(integer 15) MAXDIST(integer 6) TWOTAILED]
 	if `nsim' < 5 {
 		di as err "{p 0 0 2}nsim() must be at least 5 - the Mahalanobis test needs a genuine reference distribution, not a handful of draws.{p_end}"
 		exit 198
 	}
-	if "`stats'" == "" local stats "outdegree indegree geodesic"
+	local hasb = (rowsof(e(rates)) == 6)
+	if "`stats'" == "" {
+		local stats "outdegree indegree geodesic"
+		if `hasb' local stats "`stats' behavior"
+	}
 	foreach s of local stats {
-		if !inlist("`s'", "outdegree", "indegree", "geodesic") {
-			di as err "{p 0 0 2}after nwsaom multinet, stats() supports {bf:outdegree}, {bf:indegree} and {bf:geodesic} (got `s').{p_end}"
+		if !inlist("`s'", "outdegree", "indegree", "geodesic", "behavior") {
+			di as err "{p 0 0 2}after nwsaom multinet, stats() supports {bf:outdegree}, {bf:indegree}, {bf:geodesic} and (with a behavior) {bf:behavior} (got `s').{p_end}"
+			exit 198
+		}
+		if "`s'" == "behavior" & !`hasb' {
+			di as err "{p 0 0 2}stats(behavior) requires a fit with a co-evolving behavior; this multinet fit has none.{p_end}"
 			exit 198
 		}
 	}
-	if rowsof(e(rates)) != 4 | e(twomode1) == 1 | e(twomode2) == 1 {
-		di as err "{p 0 0 2}estat gof after nwsaom multinet is available for two one-mode networks without a behavior.{p_end}"
+	if !inlist(rowsof(e(rates)), 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
+		di as err "{p 0 0 2}estat gof after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
 		exit 198
 	}
 	if `seed' >= 0 set seed `seed'
 	mata: SaomMNGof(`nsim', tokens("`stats'"), `maxdeg', `maxdist', `=("`twotailed'" != "")', `=regexm(`"`e(cmdline)'"', "[, ]sym1")', `=regexm(`"`e(cmdline)'"', "[, ]sym2")')
 	foreach n in 1 2 {
 		foreach s of local stats {
+			if "`s'" == "behavior" continue
 			return scalar p_net`n'_`s' = scalar(r_p_net`n'_`s')
 			return scalar mhd_net`n'_`s' = scalar(r_mhd_net`n'_`s')
 		}
 	}
+	if strpos(" `stats' ", " behavior ") {
+		return scalar p_behavior = scalar(r_p_behavior)
+		return scalar mhd_behavior = scalar(r_mhd_behavior)
+	}
 end
 
-/* estat simulate after nwsaom multinet (two one-mode networks, no behavior) */
+/* estat simulate after nwsaom multinet (two one-mode networks, with or without a co-evolving behavior) */
 program define nwsaom_estat_simmn, rclass
 	syntax [, NSIM(integer 100) SEED(integer -1) GENerate(string) NAme(string) REPlace]
 	if "`generate'" == "" local generate "`name'"
-	if rowsof(e(rates)) != 4 | e(twomode1) == 1 | e(twomode2) == 1 {
-		di as err "{p 0 0 2}estat simulate after nwsaom multinet is available for two one-mode networks without a behavior.{p_end}"
+	if !inlist(rowsof(e(rates)), 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
+		di as err "{p 0 0 2}estat simulate after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
 		exit 198
 	}
+	local hasb = (rowsof(e(rates)) == 6)
 	if `nsim' < 1 {
 		di as err "nsim() must be positive"
 		exit 198
@@ -1964,6 +2329,13 @@ program define nwsaom_estat_simmn, rclass
 					di as err "{p 0 0 2}network {bf:`generate'_`net'_1_p`pd'} already exists; use {opt replace}.{p_end}"
 					exit 110
 				}
+			}
+		}
+		if `hasb' {
+			capture confirm variable `generate'_beh_1_p1
+			if !_rc {
+				di as err "{p 0 0 2}variable {bf:`generate'_beh_1_p1} already exists; use {opt replace}.{p_end}"
+				exit 110
 			}
 		}
 	}
@@ -1986,6 +2358,17 @@ program define nwsaom_estat_simmn, rclass
 		}
 	}
 	di as txt "{hline 14}{c BT}{hline 44}"
+	if `hasb' {
+		tempname BM
+		matrix `BM' = __nwsaom_mnsim_beh
+		matrix colnames `BM' = sim obs
+		di as txt "Mean of the behavior at the end of the period (simulated mean of " as res `nsim' as txt " runs, observed)"
+		di as txt "{hline 14}{c TT}{hline 22}"
+		forvalues pd = 1/`P' {
+			di as txt %13s "period `pd'" " {c |}" as res %11.3f `BM'[`pd', 1] %11.3f `BM'[`pd', 2]
+		}
+		di as txt "{hline 14}{c BT}{hline 22}"
+	}
 	if "`generate'" != "" {
 		forvalues k = 1/`nsim' {
 			forvalues net = 1/2 {
@@ -1995,40 +2378,52 @@ program define nwsaom_estat_simmn, rclass
 					qui nwset, mat(__nwsaom_mnsim_one) directed name(`generate'_`net'_`k'_p`pd') nooutput
 				}
 			}
+			if `hasb' {
+				forvalues pd = 1/`P' {
+					if "`replace'" != "" capture drop `generate'_beh_`k'_p`pd'
+					qui generate double `generate'_beh_`k'_p`pd' = .
+					mata: SaomMNSimBeh(`k', `pd', `P', "`generate'_beh_`k'_p`pd'")
+				}
+			}
 		}
 		di as txt "Saved " as res `nsim' * 2 * `P' as txt " networks named `generate'_{it:net}_{it:run}_p{it:period}."
+		if `hasb' di as txt "Saved " as res `nsim' * `P' as txt " behavior variables named `generate'_beh_{it:run}_p{it:period}."
 	}
 	return matrix sim = `S'
 	return matrix obs = `O'
-	capture matrix drop __nwsaom_mnsim_sim __nwsaom_mnsim_obs __nwsaom_mnsim_one
+	if `hasb' return matrix beh = `BM'
+	capture matrix drop __nwsaom_mnsim_sim __nwsaom_mnsim_obs __nwsaom_mnsim_one __nwsaom_mnsim_beh
 end
 
-/* estat importance after nwsaom multinet (two one-mode networks, no behavior) */
+/* estat importance after nwsaom multinet (two one-mode networks, with or without a co-evolving behavior) */
 program define nwsaom_estat_impmn, rclass
 	syntax [, SEED(integer -1)]
-	if rowsof(e(rates)) != 4 | e(twomode1) == 1 | e(twomode2) == 1 {
-		di as err "{p 0 0 2}estat importance after nwsaom multinet is available for two one-mode networks without a behavior.{p_end}"
+	if !inlist(rowsof(e(rates)), 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
+		di as err "{p 0 0 2}estat importance after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
 		exit 198
 	}
+	local hasb = (rowsof(e(rates)) == 6)
 	mata: SaomMNImportance(`=regexm(`"`e(cmdline)'"', "[, ]sym1")', `=regexm(`"`e(cmdline)'"', "[, ]sym2")')
 	local names `"`e(coefnames)'"'
 	local cn : colnames e(b)
-	forvalues net = 1/2 {
+	local nnet = 2 + `hasb'
+	forvalues net = 1/`nnet' {
 		tempname RI`net' I`net' SG`net' m`net'
 		matrix `RI`net'' = __nwsaom_mnimp_RI`net'
 		matrix `I`net'' = __nwsaom_mnimp_I`net'
 		matrix `SG`net'' = __nwsaom_mnimp_sigma`net'
 	}
 	local P = e(nwaves) - 1
-	local p1 = rowsof(__nwsaom_mnimp_RI1)
-	local p2 = rowsof(__nwsaom_mnimp_RI2)
+	forvalues net = 1/`nnet' {
+		local p`net' = rowsof(__nwsaom_mnimp_RI`net')
+	}
 	di
 	di as txt "Relative importance of the effects (RSiena's sienaRI), averaged over the " as res `P' as txt " periods"
 	di as txt "{hline 28}{c TT}{hline 22}"
 	di as txt %27s "Effect" " {c |}" %11s "Importance" %11s "Rel. imp."
 	di as txt "{hline 28}{c +}{hline 22}"
 	local j = 0
-	forvalues net = 1/2 {
+	forvalues net = 1/`nnet' {
 		local K = `p`net''
 		forvalues k = 1/`K' {
 			local ++j
@@ -2041,7 +2436,7 @@ program define nwsaom_estat_impmn, rclass
 			}
 			di as txt %27s abbrev("`nm'", 27) " {c |}" as res %11.3f `im' %11.3f `ri'
 		}
-		if `net' == 1 di as txt "{hline 28}{c +}{hline 22}"
+		if `net' < `nnet' di as txt "{hline 28}{c +}{hline 22}"
 	}
 	di as txt "{hline 28}{c BT}{hline 22}"
 	return matrix ri_net1 = `RI1'
@@ -2050,5 +2445,90 @@ program define nwsaom_estat_impmn, rclass
 	return matrix importance_net2 = `I2'
 	return matrix sigma_net1 = `SG1'
 	return matrix sigma_net2 = `SG2'
+	if `hasb' {
+		return matrix ri_beh = `RI3'
+		return matrix importance_beh = `I3'
+		return matrix sigma_beh = `SG3'
+	}
 	capture matrix drop __nwsaom_mnimp_RI1 __nwsaom_mnimp_RI2 __nwsaom_mnimp_I1 __nwsaom_mnimp_I2 __nwsaom_mnimp_sigma1 __nwsaom_mnimp_sigma2
+	capture matrix drop __nwsaom_mnimp_RI3 __nwsaom_mnimp_I3 __nwsaom_mnimp_sigma3
+end
+
+/* estat gof after nwsaom continuous: the degree and geodesic distributions of the network (RSiena's sienaGOF has no statistic for the continuous behavior itself) */
+program define nwsaom_estat_gofct, rclass
+	syntax [, NSIM(integer 50) SEED(integer -1) STATS(string) MAXDEG(integer 15) MAXDIST(integer 6) TWOTAILED]
+	if `nsim' < 5 {
+		di as err "{p 0 0 2}nsim() must be at least 5 - the Mahalanobis test needs a genuine reference distribution, not a handful of draws.{p_end}"
+		exit 198
+	}
+	if "`stats'" == "" local stats "outdegree indegree geodesic"
+	foreach s of local stats {
+		if !inlist("`s'", "outdegree", "indegree", "geodesic") {
+			di as err "{p 0 0 2}after nwsaom continuous, stats() supports {bf:outdegree}, {bf:indegree} and {bf:geodesic} (got `s'); the continuous behavior has no goodness-of-fit statistic in RSiena either.{p_end}"
+			exit 198
+		}
+	}
+	if `seed' >= 0 set seed `seed'
+	mata: SaomCtGof(`nsim', tokens("`stats'"), `maxdeg', `maxdist', `=("`twotailed'" != "")')
+	foreach s of local stats {
+		return scalar p_`s' = scalar(r_p_`s')
+		return scalar mhd_`s' = scalar(r_mhd_`s')
+	}
+end
+
+/* estat simulate after nwsaom continuous */
+program define nwsaom_estat_simct, rclass
+	syntax [, NSIM(integer 100) SEED(integer -1) GENerate(string) NAme(string) REPlace]
+	if "`generate'" == "" local generate "`name'"
+	if `nsim' < 1 {
+		di as err "nsim() must be positive"
+		exit 198
+	}
+	local P = e(nwaves) - 1
+	if "`generate'" != "" & "`replace'" == "" {
+		forvalues pd = 1/`P' {
+			capture _nwsyntax `generate'_1_p`pd', max(1)
+			if !_rc {
+				di as err "{p 0 0 2}network {bf:`generate'_1_p`pd'} already exists; use {opt replace}.{p_end}"
+				exit 110
+			}
+		}
+		capture confirm variable `generate'_z_1_p1
+		if !_rc {
+			di as err "{p 0 0 2}variable {bf:`generate'_z_1_p1} already exists; use {opt replace}.{p_end}"
+			exit 110
+		}
+	}
+	if `seed' >= 0 set seed `seed'
+	mata: SaomCtSimulate(`nsim')
+	tempname S O
+	matrix `S' = __nwsaom_ctsim_sim
+	matrix `O' = __nwsaom_ctsim_obs
+	matrix colnames `S' = ties mutual transitive mean_z sd_z
+	matrix colnames `O' = ties mutual transitive mean_z sd_z
+	di
+	di as txt "Simulated (mean of " as res `nsim' as txt " runs) and observed end waves"
+	di as txt "{hline 10}{c TT}{hline 60}"
+	di as txt %9s "Period" " {c |}" %9s "Ties" %7s "(obs)" %9s "Mutual" %7s "(obs)" %9s "Mean z" %7s "(obs)" %9s "SD z" %7s "(obs)"
+	di as txt "{hline 10}{c +}{hline 60}"
+	forvalues pd = 1/`P' {
+		di as txt %9s "`pd'" " {c |}" as res %9.1f `S'[`pd', 1] %7.0f `O'[`pd', 1] %9.1f `S'[`pd', 2] %7.0f `O'[`pd', 2] %9.3f `S'[`pd', 4] %7.3f `O'[`pd', 4] %9.3f `S'[`pd', 5] %7.3f `O'[`pd', 5]
+	}
+	di as txt "{hline 10}{c BT}{hline 60}"
+	if "`generate'" != "" {
+		forvalues k = 1/`nsim' {
+			forvalues pd = 1/`P' {
+				mata: SaomCtSimVar(`k', `pd', `P', "__nwsaom_ctsim_one")
+				if "`replace'" != "" capture nwdrop `generate'_`k'_p`pd'
+				qui nwset, mat(__nwsaom_ctsim_one) directed name(`generate'_`k'_p`pd') nooutput
+				if "`replace'" != "" capture drop `generate'_z_`k'_p`pd'
+				qui generate double `generate'_z_`k'_p`pd' = .
+				mata: st_store((1::rows(*__nwsaom_ctsim_FB[(`k'-1) * `P' + `pd'])), "`generate'_z_`k'_p`pd'", *__nwsaom_ctsim_FB[(`k'-1) * `P' + `pd'])
+			}
+		}
+		di as txt "Saved " as res `nsim' * `P' as txt " networks named `generate'_{it:run}_p{it:period} and the simulated behavior in the variables `generate'_z_{it:run}_p{it:period}."
+	}
+	return matrix sim = `S'
+	return matrix obs = `O'
+	capture matrix drop __nwsaom_ctsim_sim __nwsaom_ctsim_obs __nwsaom_ctsim_one
 end

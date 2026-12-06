@@ -8416,6 +8416,23 @@ void SaomUpDownSend1(| real scalar symtype) {
 	stata("plugin call saomnativesim, " + char(34) + "UPDOWN1|" + strofreal(f[1]) + " " + strofreal(f[2]) + char(34))
 }
 
+/* the settings model (RSiena's createSettings): installs the universal and primary setting rates of the current period (SaomStructPeriodGet()) for the
+   NEXT single-call simulation; the rates of the fit are in the external __nwsaom_gof_setrates (1 x 2P, per period universal then primary) while estat runs */
+void SaomSettingsSend1() {
+	pointer(real matrix) scalar ps
+	real scalar pd
+	ps = findexternal("__nwsaom_gof_setrates")
+	if (ps == NULL) return
+	pd = SaomStructPeriodGet()
+	if (pd < 1 | 2 * pd > cols(*ps)) return
+	if (SaomNativePluginVersion() < 230) {
+		errprintf("{p 0 2 2}estat after the settings model needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	stata("plugin call saomnativesim, " + char(34) + "SETTINGS1|" + strofreal((*ps)[2*pd-1], "%25.17g") + " " + strofreal((*ps)[2*pd], "%25.17g") + char(34))
+}
+
 /* the flags (network, first behavior) of period pd for the postestimation simulations */
 real colvector SaomUpDownGet(real scalar pd) {
 	pointer(real matrix) scalar pf
@@ -17130,9 +17147,14 @@ real scalar SaomGofSimNet(class SaomGraph scalar G, class SaomModel scalar M,
 		if (hasst) cfg.structpairs = SaomMaskToDyadList(st :== 1)
 		SaomStructSend1(G.n)
 		SaomUpDownSend1((args() >= 3 ? symtype : 0))
+		SaomSettingsSend1()
 		if (rows(rcattr) > 0) r = SaomSimulateIntervalNative(G, M, cfg, theta, rate, 1, 0, J(0, 2, 0), (haspr ? pr : J(0, 1, 0)), symtype, rcattr, rccoef)
 		else r = SaomSimulateIntervalNative(G, M, cfg, theta, rate, 1, 0, J(0, 2, 0), (haspr ? pr : J(0, 1, 0)), symtype)
 		return(1)
+	}
+	if (findexternal("__nwsaom_gof_setrates") != NULL) {
+		errprintf("{p 0 2 2}estat after the settings model needs the native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
+		exit(198)
 	}
 	if (SaomStructOn()) {
 		errprintf("{p 0 2 2}estat gof/simulate with structural zeros and ones needs the native plugin of this release (no Mata implementation).{p_end}\n")
