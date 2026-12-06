@@ -82,10 +82,12 @@ program nwsaom_bayes, eclass
 	}
 	if !`mn' mata: st_numscalar("__nwsaom_by_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0)
 	if `mn' scalar __nwsaom_by_bad = 0
-	if scalar(__nwsaom_by_bad) == 1 | `"`e(missnet)'`e(missbeh)'`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
-		di as err "{p 0 0 2}nwsaom bayes does not cover endowment/creation effects, present()/joinat()/leaveat(), structural() or missing-data options.{p_end}"
+	if scalar(__nwsaom_by_bad) == 1 | `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
+		di as err "{p 0 0 2}nwsaom bayes does not cover endowment/creation effects, present()/joinat()/leaveat() or structural().{p_end}"
 		exit 198
 	}
+	local __nsm_mlmiss ""
+	_nwsaom_mlmiss, mn(`mn') symval(`symval')
 	if `nprewarm' < 0 | `nwarm' < 0 | `nmain' < 1 | `nrunmh' < 1 | `nsampconst' < 0 | `nsamprates' < 0 | `nmh' < 0 | `nimprovemh' < 0 | `mult' <= 0 {
 		di as err "{p 0 0 2}nprewarm(), nwarm(), nimprovemh() must be >= 0 and nmain(), nrunmh(), nsampconst(), mult() positive.{p_end}"
 		exit 198
@@ -278,7 +280,13 @@ program nwsaom_bayes, eclass
 	local pbmb = 0
 	if `mb' mata: st_local("pbmb", strofreal(__nwsaom_mn_Mbeh.nparam()))
 	if `mn' mata: st_numscalar("__nwsaom_by_n", SaomMNBayesRun(`nper', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names, `pbmb'))
-	else mata: st_numscalar("__nwsaom_by_n", SaomBayesRun(__nwsaom_by_Gs, `nper', __nwsaom_last_M, `coev', `mbs', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names, `symval'))
+	else {
+		global NWSAOM_MLMISS "`__nsm_mlmiss'"
+		capture noisily mata: st_numscalar("__nwsaom_by_n", SaomBayesRun(__nwsaom_by_Gs, `nper', __nwsaom_last_M, `coev', `mbs', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names, `symval'))
+		local __rc = _rc
+		global NWSAOM_MLMISS
+		if `__rc' exit `__rc'
+	}
 	capture mata: mata drop __nwsaom_by_Mb0 __nwsaom_by_Bw0 __nwsaom_by_Gs __nwsaom_by_names __nwsaom_by_th __nwsaom_by_V __nwsaom_by_rho __nwsaom_by_pm __nwsaom_by_ps __nwsaom_by_rpm __nwsaom_by_rps __nwsaom_by_rsd
 	local ndraw = scalar(__nwsaom_by_n)
 	local acc_th = scalar(__saom_bayes_acc_theta)

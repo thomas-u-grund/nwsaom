@@ -157,7 +157,7 @@ program define _nwsaom_precheck_ml
 	version 14
 	syntax , [OPTS(string) OTHER(integer 0)]
 	if `"`opts'"' != "" {
-		di as err "{p 0 0 2}maximum likelihood estimation does not cover endowment/creation effects, present()/joinat()/leaveat(), structural() or missing-data options (here: `=strtrim(`"`opts'"')').{p_end}"
+		di as err "{p 0 0 2}maximum likelihood estimation does not cover endowment/creation effects, present()/joinat()/leaveat(), or structural() (here: `=strtrim(`"`opts'"')').{p_end}"
 		exit 198
 	}
 	if `other' {

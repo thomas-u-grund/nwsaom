@@ -1,0 +1,15 @@
+Warning message:
+In data(s501) : data set ‘s501’ not found
+Warning message:
+In data(s502) : data set ‘s502’ not found
+Warning message:
+In data(s50a) : data set ‘s50a’ not found
+missing ties: 98 98  missing behavior: 4 4 
+  effectNumber effectName          shortName include fix   test  initialValue
+1 14           reciprocity         recip     TRUE    FALSE FALSE          0  
+2 20           transitive triplets transTrip TRUE    FALSE FALSE          0  
+  parm
+1 0   
+2 0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpwOsQQS/Sienac36a44c0889a.txt .
+This is a temporary file for this R session.

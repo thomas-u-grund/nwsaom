@@ -91,10 +91,6 @@ program define _nwsaom_automiss
 	scalar __nwsaom_am_net = `any'
 	scalar __nwsaom_am_beh = `anyb'
 	if (`any' | `anyb') {
-		if "`ml'" != "" {
-			di "{p 0 0 2}{err}maximum likelihood estimation cannot treat missing values. Use the default method of moments.{p_end}"
-			error 416
-		}
 		di "{p 6 6 2}{txt}(If a message below says that something cannot be combined with {bf:missnet()} or {bf:missbeh()}, these missing values are the reason.){p_end}"
 	}
 end

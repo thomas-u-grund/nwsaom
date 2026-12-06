@@ -20956,6 +20956,7 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 	if (coev) SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0, Behwaves)
 	else SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0)
 	SaomOffsetSend(0)
+	if (st_global("NWSAOM_MLMISS") == "1") SaomChainMiss(Gall, P, coev, Behwaves)
 	E = J(0, 3, 0)
 	for (pd=1; pd<=P; pd++) {
 		t = (*Gall[pd+1]).all_ties()
@@ -20974,6 +20975,70 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 	if (nE > 0) st_store((1::nE), ("e_pd", "e_i", "e_j"), E)
 	if (nBE > 0) st_store((1::nBE), ("b_pd", "b_i", "b_z"), BE)
 	st_framecurrent(origframe)
+}
+
+
+/* ML / Bayes with missing data: sends the options missing at the start and at the end of every period, the imputed start values and the observed distribution
+   of the start wave to the plugin (MISSSET). The masks are those of the fit (Mata matrices __ns_missnet_w#, vectors __ns_missbeh_w#); coev: the first
+   behavior. Called by SaomChainPrepare when the global macro NWSAOM_MLMISS is 1. */
+void SaomChainMiss(pointer(class SaomGraph scalar) rowvector Gall, real scalar P, real scalar coev, pointer(real colvector) rowvector Behwaves)
+{
+	real matrix X, Ms, Me, A, t
+	real colvector bs, be, bv, fr
+	real scalar n, pd, i, j, nm, ties, vv
+	pointer(real matrix) scalar pm
+	string scalar origframe
+	string rowvector vn
+
+	if (SaomNativePluginVersion() < 350) {
+		errprintf("{p 0 2 2}missing data under maximum likelihood / Bayes needs the current plugin build.{p_end}\n")
+		exit(198)
+	}
+	n = (*Gall[1]).n
+	X = J(0, 6, 0)
+	for (pd=1; pd<=P; pd++) {
+		pm = findexternal("__ns_missnet_w" + strofreal(pd))
+		Ms = (pm == NULL ? J(n, n, 0) : *pm)
+		pm = findexternal("__ns_missnet_w" + strofreal(pd+1))
+		Me = (pm == NULL ? J(n, n, 0) : *pm)
+		for (i=1; i<=n; i++) Ms[i,i] = 0
+		for (i=1; i<=n; i++) Me[i,i] = 0
+		A = J(n, n, 0)
+		t = (*Gall[pd]).all_ties()
+		for (i=1; i<=rows(t); i++) A[t[i,1], t[i,2]] = 1
+		nm = sum(Ms)
+		ties = sum(A :* (Ms :== 0))
+		X = X \ (4, pd, 0, (n*n - nm > 0 ? ties / (n*n - nm) : 0), 0, 0)
+		for (i=1; i<=n; i++) for (j=1; j<=n; j++) {
+			if (Ms[i,j] == 1) X = X \ (0, pd, 0, i, j, A[i,j])
+			if (Me[i,j] == 1) X = X \ (1, pd, 0, i, j, 0)
+		}
+		if (coev) {
+			pm = findexternal("__ns_missbeh_w" + strofreal(pd))
+			bs = (pm == NULL ? J(n, 1, 0) : (*pm)[., 1])
+			pm = findexternal("__ns_missbeh_w" + strofreal(pd+1))
+			be = (pm == NULL ? J(n, 1, 0) : (*pm)[., 1])
+			bv = *Behwaves[pd]
+			for (i=1; i<=n; i++) {
+				if (bs[i] == 1) X = X \ (2, pd, i, 0, 0, bv[i])
+				if (be[i] == 1) X = X \ (3, pd, i, 0, 0, 0)
+			}
+			fr = select(bv, bs :== 0)
+			for (vv=min(fr); vv<=max(fr); vv++) X = X \ (5, pd, vv, sum(fr :== vv) / rows(fr), 0, 0)
+		}
+	}
+	origframe = st_framecurrent()
+	stata("capture frame drop __saom_miss")
+	stata("frame create __saom_miss")
+	st_framecurrent("__saom_miss")
+	st_addobs(max((rows(X), 1)))
+	vn = ("m_kind", "m_pd", "m_a", "m_b", "m_c", "m_d")
+	(void) st_addvar("double", vn)
+	if (rows(X) > 0) st_store((1::rows(X)), vn, X)
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	stata("plugin call saomnativesim " + invtokens(vn) + ", " + char(34) + "MISSSET|" + strofreal(rows(X)) + char(34))
+	st_framecurrent(origframe)
+	stata("capture frame drop __saom_miss")
 }
 
 /* nwsaom bayes: the Bayesian sampler of the plugin (BAYESRUN). theta holds the network effects, then the behavior effects; rho0 and the rate arguments
