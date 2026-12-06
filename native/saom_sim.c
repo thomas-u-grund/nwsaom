@@ -7750,6 +7750,7 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 	const model_t *M0 = Ms[0];
 	int hasb = (M0->nbehterms > 0);
 	double *bv = NULL, *behc = NULL, *behc0 = NULL, rateB = Ps[0]->rateBeh;
+	long nAct = n;		/* protocol 410: with a two-mode member only the first nAct nodes (the actors) change their behavior; the events carry the mean and never act */
 	(void)stride;
 	if (hasb) {
 		int sl;
@@ -7775,6 +7776,7 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 		graph_init(&g[net], n, 1, PD->nties);
 		graph_init(&g0[net], n, 1, PD->nties);
 		model_nsr(M, &g[net].nS, &g[net].nR, &g[net].off);
+		if (M->nstruct > 0 && g[net].nS > 0 && g[net].nS < nAct) nAct = g[net].nS;
 		g0[net].nS = g[net].nS; g0[net].nR = g[net].nR; g0[net].off = g[net].off;
 		for (i = 0; i < PD->nties; i++) { toggle(&g[net], PD->ti[i], PD->tj[i]); toggle(&g0[net], PD->ti[i], PD->tj[i]); }
 		u[net] = (double *)malloc((size_t)(n + 1) * sizeof(double));
@@ -7805,6 +7807,7 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 			const double *thB = Ps[0]->thetaBeh;
 			int hasDown, hasUp;
 			long ba = 1 + (long)(rng_unif(&rng) * (double)n);
+			if (ba > nAct) { R[0].stepsBeh += 1.0; continue; }
 			cur = bv[ba];
 			hasDown = (cur > M0->behminval);
 			hasUp = (cur < M0->behmaxval);

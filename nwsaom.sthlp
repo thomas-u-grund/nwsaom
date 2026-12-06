@@ -641,6 +641,11 @@ state, as RSiena. {opt sym1} / {opt sym2} declare the first / second network non
 siena07.
 {bf:A two-mode network.} One of the two networks may be two-mode ({cmd:nwset, bipartite}, detected from the data): its actors (the mode given by {opt actormode()}, default 2 = the rows)
 choose among the events, and the other network is a one-mode network among the same actors. See {help nwsaom_remarks##twomode:the remarks on two-mode networks}.
+{bf:A two-mode network and a behavior.} With {opt behavior()} the behavior belongs to the actors (RSiena: a behavior on the node set of the actors; a behavior of the events has no
+network effects in RSiena and is not offered). The events never change a behavior value and do not enter its mean, range or similarity constants. Of the two-mode network the
+behavior effects {cmd:outdeg outisolate popalt totpopalt} (RSiena's {cmd:outdeg}, {cmd:outIsolate}, {cmd:popAlt}, {cmd:totPopAlt} with the two-mode network as the interaction
+variable) can be listed in {opt beheff1()} / {opt beheff2()}, and {cmd:behegox} in {opt eff1()} / {opt eff2()}; the other behavior effects of the one-mode network work as without a
+two-mode network. Not with {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} or the {cmd:estat} commands other than score and timetest.
 
 {p 4 4 2}
 {bf:A co-evolving behavior.} {cmd:behavior(}{it:b1 b2 ...}{cmd:)} adds one behavior variable (one variable per wave, as in {cmd:nwsaom}) that

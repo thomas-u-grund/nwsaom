@@ -1,0 +1,14 @@
+  effectNumber effectName      shortName include fix   test  initialValue parm
+1 16           Fd: reciprocity recip     TRUE    FALSE FALSE          0   0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq35rnQ/Sienabd3d4678f33d.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd Rate@Bd Rate@Bd density@Bd Rate@bA Rate@bA linear@bA quad@bA 
+RSIENA seed 1 targets 47 45 241 32 26 37 203 15 9 -0.333 58.185 
+ est 1.73 1.646 -0.058 -0.054 0.994 1.452 0.182 1.164 0.622 0.27 0.323 
+ se 0.273 0.257 0.172 0.338 0.212 0.246 0.167 0.404 0.253 0.209 0.215 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq35rnQ/Sienabd3d2ea94df0.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd Rate@Bd Rate@Bd density@Bd Rate@bA Rate@bA linear@bA quad@bA 
+RSIENA seed 2 targets 47 45 241 32 26 37 203 15 9 -0.333 58.185 
+ est 1.734 1.638 -0.056 -0.056 0.994 1.471 0.167 1.146 0.615 0.276 0.333 
+ se 0.272 0.252 0.169 0.339 0.202 0.254 0.168 0.375 0.223 0.204 0.214 

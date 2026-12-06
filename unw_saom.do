@@ -12583,7 +12583,7 @@ void SaomMNAddCrossCov(class SaomModel scalar M, string scalar eff, string scala
 		brng = max(allb) - min(allb)
 		if (brng <= 0) brng = 1
 		psim = p1
-		if (anyof(("simdist2w", "simegodist2w", "simegoindist2w"), eff)) psim = saom_similarity_mean(__nwsaom_mn_Bw, brng)
+		if (anyof(("simdist2w", "simegodist2w", "simegoindist2w"), eff)) psim = SaomMNSimMean(__nwsaom_mn_Bw, brng)
 		SaomRegNatBeh(M, "xc_" + eff, 3100 + w, *__nwsaom_mn_Bw[1], bmean, psim, 1 / brng)
 		return
 	}
@@ -12753,7 +12753,7 @@ void SaomMNAddEff(class SaomModel scalar M, string scalar eff, string scalar vn,
 		td.attr = *__nwsaom_mn_Bw[1]
 		if (eff == "behsim") {
 			td.decay = brng
-			td.center = saom_similarity_mean(__nwsaom_mn_Bw, brng)
+			td.center = SaomMNSimMean(__nwsaom_mn_Bw, brng)
 			M.addterm("behsim", 1, &stat_saom_behsim(), &change_saom_behsim(), td, ("behsim"))
 		}
 		else {
@@ -12930,7 +12930,7 @@ void SaomMNAddNetBeh(class SaomModel scalar M, string scalar spec) {
 	i = 0
 	for (k=1; k<=cols(nbn_names); k++) if (nbn_names[k] == eff) i = k
 	if (i > 0) {
-		pp = SaomNbSim(eff, (par < . ? par : 1), __nwsaom_mn_Mbeh, __nwsaom_mn_Bw, brng)
+		pp = SaomNbSim(eff, (par < . ? par : 1), __nwsaom_mn_Mbeh, SaomMNBwActors(__nwsaom_mn_Bw), brng)
 		SaomRegNatBeh(M, eff, nbn_codes[i], *__nwsaom_mn_Bw[1], bmean, pp[1], pp[2])
 		return
 	}
@@ -13471,7 +13471,7 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	struct SaomBehaviorNativeConfig scalar cfgB
 	struct SaomNetFit scalar nf
 	class SaomBehavior scalar Bend
-	real scalar P, n, p1, p2, pb, pd, ver, overallMean, k, hasmissb
+	real scalar P, n, p1, p2, pb, pd, ver, overallMean, k, hasmissb, nfree1, nfree2
 	real rowvector par0, israte, rate10, rate20, rateb0, codes, tb1, tb2
 	real colvector allb, zero
 	real matrix missPd
@@ -13500,6 +13500,10 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	cfgB = SaomBehaviorNativeSetup(Mbeh)
 	if ((any(cfg1.termcodes :== 3200) | any(cfg2.termcodes :== 3200)) & ver < 130) {
 		errprintf("{p 0 2 2}nwsaom multinet: tou needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	if (SaomMNnA(n) < n & ver < 410) {
+		errprintf("{p 0 2 2}nwsaom multinet: a two-mode network together with a behavior needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
 	}
 	if (cfgB.needv154 & ver < 154) {
@@ -13538,6 +13542,22 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 		}
 	}
 	overallMean = SaomBehCentre(allb)
+	nfree1 = n * (n - 1)
+	nfree2 = n * (n - 1)
+	if (SaomMNnA(n) < n) {
+		// protocol 410: a two-mode member (structural dyads for both members, as SaomEstimateMN); the events never change their behavior
+		real scalar nA, tmf1, tmf2
+		real matrix Sm
+		nA = SaomMNnA(n)
+		tmf1 = *findexternal("__nwsaom_mn_tm1")
+		tmf2 = *findexternal("__nwsaom_mn_tm2")
+		Sm = SaomMNStructMask(n, nA, tmf1)
+		cfg1.structpairs = SaomMaskToDyadList(Sm :== 1)
+		nfree1 = n * (n - 1) - sum(Sm)
+		Sm = SaomMNStructMask(n, nA, tmf2)
+		cfg2.structpairs = SaomMaskToDyadList(Sm :== 1)
+		nfree2 = n * (n - 1) - sum(Sm)
+	}
 	SaomSetEngine(1, "")
 	noev = J(1, P, NULL)
 	codes = cfgB.termcodes :+ 10000 * net2flag
@@ -13574,8 +13594,8 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	rate10 = J(1, P, 0)
 	rate20 = J(1, P, 0)
 	for (pd=1; pd<=P; pd++) {
-		rate10[pd] = n * (0.2 + 2 * C.tr1[pd]) / (n * (n - 1) + 1)
-		rate20[pd] = n * (0.2 + 2 * C.tr2[pd]) / (n * (n - 1) + 1)
+		rate10[pd] = n * (0.2 + 2 * C.tr1[pd]) / (nfree1 + 1)
+		rate20[pd] = n * (0.2 + 2 * C.tr2[pd]) / (nfree2 + 1)
 	}
 	par0 = (theta01, theta02, thetab0, rate10, rate20, rateb0)
 	israte = (J(1, C.p, 0), J(1, 3 * P, 1))
@@ -14028,8 +14048,15 @@ void SaomMNPrefix2(class SaomBehaviorModel scalar Mbeh, real scalar n1) {
 void SaomMNAddBeh(string scalar vn, real scalar n, | string scalar mvn) {
 	external pointer(real colvector) rowvector __nwsaom_mn_Bw, __nwsaom_mn_Miss
 	real colvector x, m
-	x = st_data(1::n, vn)
-	m = J(n, 1, 0)
+	real scalar nAct
+	nAct = SaomMNnA(n)
+	if (nAct < n) {
+		// a two-mode member: one value per actor; the events get the actors' overall mean later (SaomMNPadBeh)
+		x = SaomMNActorData(vn, nAct, n) \ J(n - nAct, 1, 0)
+		m = J(n, 1, 0)
+	}
+	else x = st_data(1::n, vn)
+	if (nAct >= n) m = J(n, 1, 0)
 	if (args() >= 3) {
 		m = st_data(1::n, mvn)
 		if (any((m :!= 0) :& (m :!= 1))) {
@@ -14045,6 +14072,45 @@ void SaomMNAddBeh(string scalar vn, real scalar n, | string scalar mvn) {
 	}
 	__nwsaom_mn_Bw = (__nwsaom_mn_Bw, &(x))
 	__nwsaom_mn_Miss = (__nwsaom_mn_Miss, &(m))
+}
+/* the number of actors of a multinet model: n, or the actors of its two-mode member */
+real scalar SaomMNnA(real scalar n) {
+	pointer(real scalar) scalar pA
+	// no "external" declaration here: it would create the external when the fit has no two-mode member
+	pA = findexternal("__nwsaom_mn_nA")
+	if (pA == NULL) return(n)
+	if (*pA >= 1 & *pA < n) return(*pA)
+	return(n)
+}
+/* two-mode member with a behavior: the events (rows nA+1..n) never act and carry the overall mean of the behavior of the actors, so that mean, range and every centred
+   statistic are those of the actors */
+void SaomMNPadBeh(real scalar n) {
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	real scalar nA, w, mu
+	real colvector allb, v
+	nA = SaomMNnA(n)
+	if (nA >= n) return
+	allb = J(0, 1, 0)
+	for (w=1; w<=cols(__nwsaom_mn_Bw); w++) allb = allb \ (*__nwsaom_mn_Bw[w])[1::nA]
+	mu = mean(allb)
+	for (w=1; w<=cols(__nwsaom_mn_Bw); w++) {
+		v = *__nwsaom_mn_Bw[w]
+		v[(nA+1)::n] = J(n - nA, 1, mu)
+		__nwsaom_mn_Bw[w] = &(v :+ 0)
+	}
+}
+/* the behavior waves of the actors only (rows 1..nA) */
+pointer(real colvector) rowvector SaomMNBwActors(pointer(real colvector) rowvector Bw) {
+	pointer(real colvector) rowvector out
+	real scalar w, nA
+	nA = SaomMNnA(rows(*Bw[1]))
+	if (nA >= rows(*Bw[1])) return(Bw)
+	out = J(1, 0, NULL)
+	for (w=1; w<=cols(Bw); w++) out = (out, &((*Bw[w])[1::nA] :+ 0))
+	return(out)
+}
+real scalar SaomMNSimMean(pointer(real colvector) rowvector Bw, real scalar rng) {
+	return(saom_similarity_mean(SaomMNBwActors(Bw), rng))
 }
 /* nwsaom multinet missbeh(): replace the missing values of each wave by the previous observation, else the next, else the observation-wise mode (RSiena's rule; SaomImputeBehaviorWave()) */
 void SaomMNImputeBeh(real scalar nwaves, real scalar n) {
