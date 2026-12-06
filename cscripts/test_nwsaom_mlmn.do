@@ -4,6 +4,11 @@
 * 2. the mean chain length of the Bayes chain equals the exact expected number of ministeps (dev/saom_bayes_exact_mn.R), without and with
 *    constraints between the networks and allowOnly
 * 3. refusals: multinet with a behavior, non-directed models other than forcing
+* Note on the cross-network effect: on the s50 friendship network plus the second network of dev/saom_mn_b*.csv, crprod is about 0.34 under
+*    the Method of Moments but about 1.8 under maximum likelihood and Bayes. RSiena 1.6.14 shows the same gap on the same data and model
+*    (dev/saom_mom_mn.R: MoM crprod 0.338; dev/saom_ml_mn.R, siena07 maxlike: outdegree -2.90, reciprocity 2.81, crprod 1.80; nwsaom ml:
+*    -2.96, 2.77, 1.86). The second network is synthetic and the model is misspecified for it, so the two estimators answer differently; it is
+*    not a bug of the chain (whose score and length are checked against exact enumeration above).
 cscript
 local nwcore : env NWCORE
 if `"`nwcore'"' == "" {
