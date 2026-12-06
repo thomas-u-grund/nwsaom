@@ -129,7 +129,7 @@ Besides effects, RSiena provides estimation and analysis tools. This is how they
 \item[Goodness of fit (\texttt{sienaGOF}).] Available as \texttt{estat gof} (Chapter~\ref{ch:estimation}), with the differences listed there, and not for fits with several co-evolving behaviors.
 \item[Composition change.] Available, including fractional join/leave times (\opt{joinat()}/\opt{leaveat()}) as in \opt{sienaCompositionChange()} (also with \opt{groups()}, where the times are on the scale of the waves of the actor\'s group). Composition change and missing ties are not available inside \texttt{nwsaom multinet}.
 \item[Continuous behavior.] Not implemented (out of scope).
-\item[Simulation only, time-heterogeneity tests, score-type tests, effect importance.] Available: \texttt{nwsaom simulate}, \texttt{estat timetest}, \texttt{estat score} and \texttt{estat importance} (Chapter~\ref{ch:tools}). After \texttt{nwsaom multinet} the tests are available, but not \texttt{estat gof}, \texttt{estat importance} and \texttt{estat simulate}.
+\item[Simulation only, time-heterogeneity tests, score-type tests, effect importance.] Available: \texttt{nwsaom simulate}, \texttt{estat timetest}, \texttt{estat score} and \texttt{estat importance} (Chapter~\ref{ch:tools}). After \texttt{nwsaom multinet} of two one-mode networks all of them are available, with or without a behavior.
 \item[Fixing and testing individual parameters.] Available: \opt{fix()} holds an effect at its \opt{theta0()} value (RSiena's \texttt{fix}), and \texttt{estat score} tests it, also after \texttt{nwsaom multinet}.
 \item[The generalised method of moments.] Not implemented (31 statistics).
 \item[The settings model.] Not implemented (12 effects).
