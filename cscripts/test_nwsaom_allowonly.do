@@ -100,3 +100,16 @@ forvalues w = 1/2 {
 nwsaom, wave1(tm1) wave2(tm2) outdegree indegpopularity cycle4 fix(outdegree) k0(30) k3(200) seed(3)
 assert abs(el(e(b), 1, 2) - 0.192) < 0.12 & abs(el(e(b), 1, 3) - 0.206) < 0.12
 di "PASS two-mode network that only gains ties: estimates equal RSiena's within Monte Carlo error"
+
+* 8. two behaviors, the second only increases (RSiena 1.6.14, dev/saom_allowonly_mb.R, five seeds): network rate 2.085, density 0.032, reciprocity 0.338; A rate 0.462, linear -0.108, quadratic 0.323;
+*    S (only increases) rate 1.122, avAlt -0.905. RSiena drops the unidentified linear shape of S, so S carries avalt only here. Monte Carlo tolerance 0.5 (0.4 for the rates).
+nwclear
+quietly forvalues w = 1/2 {
+	import delimited "dev/saom_aomb_w`w'.csv", clear
+	nwset v1-v30, name(m`w') directed
+}
+import delimited "dev/saom_aomb_beh.csv", clear
+nwsaom, waves(m1 m2) outdegree reciprocity behavior(a1 a2 : linear quadratic | s1 s2 : avalt) seed(3)
+assert abs(el(e(b), 1, 2) - 0.338) < 0.3 & abs(el(e(b), 1, 3) - (-0.108)) < 0.5 & abs(el(e(b), 1, 4) - 0.323) < 0.5
+assert abs(el(e(b), 1, 5) - (-0.905)) < 0.5
+di "PASS two behaviors, the second only increases: estimates equal RSiena's within Monte Carlo error"
