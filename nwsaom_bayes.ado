@@ -43,10 +43,6 @@ program nwsaom_bayes, eclass
 			di as err "{p 0 0 2}nwsaom bayes after nwsaom multinet is not yet available with a non-directed network.{p_end}"
 			exit 198
 		}
-		if e(has_behavior) == 1 {
-			di as err "{p 0 0 2}nwsaom bayes after nwsaom multinet is not yet available with a co-evolving behavior.{p_end}"
-			exit 198
-		}
 	}
 	capture mata: __nwsaom_last_M.nparam()
 	if !`mn' & _rc {
@@ -100,9 +96,11 @@ program nwsaom_bayes, eclass
 	local coev = (e(has_behavior) == 1)
 	local pnet = e(p_net)
 	local nvar = 1 + `coev'
+	local mb = 0
 	if `mn' {
+		local mb = (e(has_behavior) == 1)
 		local coev = 0
-		local nvar = 2
+		local nvar = 2 + `mb'
 	}
 	local NR = `nper' * `nvar'
 	tempname rse
@@ -119,12 +117,28 @@ program nwsaom_bayes, eclass
 				matrix `rse'[1, `pd'] = `rmn'[2, `pd']
 				matrix `rse'[1, `nper' + `pd'] = `rmn2'[2, `pd']
 			}
+			if `mb' {
+				tempname rmn3
+				matrix `rmn3' = e(rates_beh)
+				forvalues pd = 1/`nper' {
+					matrix `rt'[1, 2 * `nper' + `pd'] = `rmn3'[1, `pd']
+					matrix `rse'[1, 2 * `nper' + `pd'] = `rmn3'[2, `pd']
+				}
+			}
 		}
 		else forvalues pd = 1/`nper' {
 			matrix `rt'[1, `pd'] = `rmn'[1, `pd']
 			matrix `rt'[1, `nper' + `pd'] = `rmn'[2, `pd']
-			matrix `rse'[1, `pd'] = `rmn'[3, `pd']
-			matrix `rse'[1, `nper' + `pd'] = `rmn'[4, `pd']
+			if `mb' {
+				matrix `rt'[1, 2 * `nper' + `pd'] = `rmn'[3, `pd']
+				matrix `rse'[1, `pd'] = `rmn'[4, `pd']
+				matrix `rse'[1, `nper' + `pd'] = `rmn'[5, `pd']
+				matrix `rse'[1, 2 * `nper' + `pd'] = `rmn'[6, `pd']
+			}
+			else {
+				matrix `rse'[1, `pd'] = `rmn'[3, `pd']
+				matrix `rse'[1, `nper' + `pd'] = `rmn'[4, `pd']
+			}
 		}
 		local pnet = .
 	}
@@ -232,6 +246,11 @@ program nwsaom_bayes, eclass
 			local vn `vn' net2rate`pd'
 		}
 	}
+	if `mb' {
+		forvalues pd = 1/`nper' {
+			local vn `vn' brate`pd'
+		}
+	}
 	local vn `vn' nchain loglik
 	if `coev' local mbs "__nwsaom_last_Mbeh, __nwsaom_last_Behwaves, __nwsaom_beh_minval, __nwsaom_beh_maxval"
 	else if `mn' local mbs ""
@@ -252,7 +271,9 @@ program nwsaom_bayes, eclass
 	mata: __nwsaom_by_rps = strtoreal(tokens("`rps'"))
 	mata: __nwsaom_by_rsd = strtoreal(tokens("`rsdl'"))
 	di as txt "{p 0 0 2}Sampling: `nprewarm' pre-warming + `nwarm' warming + `nmain' main iterations of `nrunmh' batches ...{p_end}"
-	if `mn' mata: st_numscalar("__nwsaom_by_n", SaomMNBayesRun(`nper', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names))
+	local pbmb = 0
+	if `mb' mata: st_local("pbmb", strofreal(__nwsaom_mn_Mbeh.nparam()))
+	if `mn' mata: st_numscalar("__nwsaom_by_n", SaomMNBayesRun(`nper', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names, `pbmb'))
 	else mata: st_numscalar("__nwsaom_by_n", SaomBayesRun(__nwsaom_by_Gs, `nper', __nwsaom_last_M, `coev', `mbs', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names, `symval'))
 	capture mata: mata drop __nwsaom_by_Mb0 __nwsaom_by_Bw0 __nwsaom_by_Gs __nwsaom_by_names __nwsaom_by_th __nwsaom_by_V __nwsaom_by_rho __nwsaom_by_pm __nwsaom_by_ps __nwsaom_by_rpm __nwsaom_by_rps __nwsaom_by_rsd
 	local ndraw = scalar(__nwsaom_by_n)
@@ -294,10 +315,16 @@ program nwsaom_bayes, eclass
 	}
 	matrix colnames `rr' = `rcn'
 	matrix rownames `rr' = mean sd
+	tempname rrc
 	if `coev' | `mn' {
-		matrix `rrb' = `mean'[1, `K'+`nper'+1..`Kp'] \ `sd'[1, `K'+`nper'+1..`Kp']
+		matrix `rrb' = `mean'[1, `K'+`nper'+1..`K'+2*`nper'] \ `sd'[1, `K'+`nper'+1..`K'+2*`nper']
 		matrix colnames `rrb' = `rcn'
 		matrix rownames `rrb' = mean sd
+	}
+	if `mb' {
+		matrix `rrc' = `mean'[1, `K'+2*`nper'+1..`Kp'] \ `sd'[1, `K'+2*`nper'+1..`Kp']
+		matrix colnames `rrc' = `rcn'
+		matrix rownames `rrc' = mean sd
 	}
 	local nobs_keep = e(nodes)
 	if `mn' local nobs_keep = e(N)
@@ -318,7 +345,7 @@ program nwsaom_bayes, eclass
 	ereturn local priors "effects: flat, or normal(priormeaneta, priorsigeta); rates: normal(ratepriormean, ratepriorsd), gamma(priorrate) with gibbsrates"
 	ereturn scalar nodes = `nodes_keep'
 	ereturn scalar nwaves = `nwaves'
-	ereturn scalar has_behavior = `coev'
+	ereturn scalar has_behavior = `coev' | `mb'
 	ereturn scalar p_net = `pnet'
 	ereturn scalar twomode = 0
 	ereturn scalar mnet = `mnflag'
@@ -342,6 +369,7 @@ program nwsaom_bayes, eclass
 	ereturn matrix rates = `rr'
 	if `coev' ereturn matrix rates_beh = `rrb'
 	if `mn' ereturn matrix rates_net2 = `rrb'
+	if `mb' ereturn matrix rates_beh = `rrc'
 	ereturn matrix ess = `ess'
 	ereturn matrix interval = `Q'
 
@@ -364,13 +392,14 @@ program nwsaom_bayes, eclass
 		forvalues k = 1/`Kp' {
 			if `k' <= `K' local nmk : word `k' of `names'
 			else if `k' <= `K' + `nper' local nmk "rate_period`=`k'-`K''"
+			else if `mb' & `k' > `K' + 2 * `nper' local nmk "brate_period`=`k'-`K'-2*`nper''"
 			else local nmk "`=cond(`mn', "net2rate", "brate")'_period`=`k'-`K'-`nper''"
 			local nmk = abbrev("`nmk'", 12)
 			di as txt %12s "`nmk'" " {c |}" as res %11.4f `mean'[1, `k'] %11.4f `sd'[1, `k'] %12.4f `QQ'[1, `k'] %12.4f `QQ'[3, `k'] %11.4f `QQ'[2, `k'] %6.0f `EQ'[1, `k']
 		}
 		di as txt "{hline 13}{c BT}{hline 63}"
 		di as txt "Draws (one per main iteration) are in frame {bf:`frame'}:"
-		di as txt "{p 2 2 2}b1..b`K' (effects), " cond(`nper' > 1, "rate1..rate`nper'", "rate1") cond(`coev', cond(`nper' > 1, ", brate1..brate`nper'", ", brate1"), "") cond(`mn', cond(`nper' > 1, ", net2rate1..net2rate`nper'", ", net2rate1"), "") ", nchain, loglik.{p_end}"
+		di as txt "{p 2 2 2}b1..b`K' (effects), " cond(`nper' > 1, "rate1..rate`nper'", "rate1") cond(`coev', cond(`nper' > 1, ", brate1..brate`nper'", ", brate1"), "") cond(`mn', cond(`nper' > 1, ", net2rate1..net2rate`nper'", ", net2rate1"), "") cond(`mb', cond(`nper' > 1, ", brate1..brate`nper'", ", brate1"), "") ", nchain, loglik.{p_end}"
 		di as txt "{p 0 0 2}Priors: effects flat unless priorsigeta() (with priormeaneta()) is given; rates normal with ratepriormean() and ratepriorsd() (ratepriorsd(0): flat), or gamma with gibbsrates/priorrate().{p_end}"
 	}
 	mata: st_numscalar("__nwsaom_by_dummy", 0)

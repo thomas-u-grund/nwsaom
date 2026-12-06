@@ -37,10 +37,6 @@ program nwsaom_ml, eclass
 			di as err "{p 0 0 2}maximum likelihood estimation after nwsaom multinet is not yet available with a non-directed network.{p_end}"
 			exit 198
 		}
-		if e(has_behavior) == 1 {
-			di as err "{p 0 0 2}maximum likelihood estimation after nwsaom multinet is not yet available with a co-evolving behavior.{p_end}"
-			exit 198
-		}
 	}
 	capture mata: __nwsaom_last_M.nparam()
 	if !`mn' & _rc {
@@ -74,8 +70,9 @@ program nwsaom_ml, eclass
 	local nwaves = e(nwaves)
 	local nper = `nwaves' - 1
 	local coev = (e(has_behavior) == 1)
+	local mb = (`mn' & e(has_behavior) == 1)
 	if `mn' local coev = 0
-	local nvar = 1 + `coev' + `mn'
+	local nvar = 1 + `coev' + `mn' + `mb'
 	local NR = `nper' * `nvar'
 	tempname b rt out bb VV rr rrb
 	matrix `b' = e(b)
@@ -88,6 +85,7 @@ program nwsaom_ml, eclass
 		forvalues pd = 1/`nper' {
 			matrix `rt'[1, `pd'] = `rmn'[1, `pd']
 			matrix `rt'[1, `nper' + `pd'] = `rmn'[2, `pd']
+			if `mb' matrix `rt'[1, 2 * `nper' + `pd'] = `rmn'[3, `pd']
 		}
 	}
 	else {
@@ -104,6 +102,8 @@ program nwsaom_ml, eclass
 			matrix `rt'[1, `pd'] = `: word `pd' of `rate0''
 		}
 	}
+	local pbmb = 0
+	if `mb' mata: st_local("pbmb", strofreal(__nwsaom_mn_Mbeh.nparam()))
 	if `seed' < 0 local seed = floor(runiform() * 1e9) + 1
 	local gs ""
 	if !`mn' forvalues pd = 1/`nwaves' {
@@ -118,7 +118,7 @@ program nwsaom_ml, eclass
 	}
 	if !`mn' mata: __nwsaom_ml_Gs = (`gs')
 	di as txt "{p 0 0 2}Maximum likelihood (iterations: phase 1 `n1', phase 2 `nsub' x `nstart2', phase 3 `n3') ...{p_end}"
-	if `mn' mata: st_matrix("`out'", SaomMNMLRun(`nper', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom'))
+	if `mn' mata: st_matrix("`out'", SaomMNMLRun(`nper', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `pbmb'))
 	else mata: st_matrix("`out'", SaomMLRun(__nwsaom_ml_Gs, `nper', __nwsaom_last_M, `coev', `mbs', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `symval'))
 	capture mata: mata drop __nwsaom_ml_Gs __nwsaom_ml_Mb0 __nwsaom_ml_Bw0
 	local KP = `K' + `NR'
@@ -170,19 +170,33 @@ program nwsaom_ml, eclass
 	matrix rownames `r3' = rate se
 	if `mn' {
 		// the layout of nwsaom multinet: rate_net1 rate_net2 se_net1 se_net2 by period; the ml rows (rate, se, tconv) of network 2 are in e(rates_net2_ml)
-		tempname rn4 rb2
-		matrix `rn4' = J(4, `nper', 0)
-		matrix `rb2' = `rr'[1..3, `nper' + 1..`NR']
+		tempname rn4 rb2 rb3
+		matrix `rn4' = J(4 + 2 * `mb', `nper', 0)
+		matrix `rb2' = `rr'[1..3, `nper' + 1..2 * `nper']
+		if `mb' matrix `rb3' = `rr'[1..3, 2 * `nper' + 1..3 * `nper']
 		forvalues pd = 1/`nper' {
 			matrix `rn4'[1, `pd'] = `rr'[1, `pd']
 			matrix `rn4'[2, `pd'] = `rr'[1, `nper' + `pd']
-			matrix `rn4'[3, `pd'] = `rr'[2, `pd']
-			matrix `rn4'[4, `pd'] = `rr'[2, `nper' + `pd']
+			if `mb' {
+				matrix `rn4'[3, `pd'] = `rr'[1, 2 * `nper' + `pd']
+				matrix `rn4'[4, `pd'] = `rr'[2, `pd']
+				matrix `rn4'[5, `pd'] = `rr'[2, `nper' + `pd']
+				matrix `rn4'[6, `pd'] = `rr'[2, 2 * `nper' + `pd']
+			}
+			else {
+				matrix `rn4'[3, `pd'] = `rr'[2, `pd']
+				matrix `rn4'[4, `pd'] = `rr'[2, `nper' + `pd']
+			}
 		}
 		matrix colnames `rn4' = `rcn'
-		matrix rownames `rn4' = rate_net1 rate_net2 se_net1 se_net2
+		if `mb' matrix rownames `rn4' = rate_net1 rate_net2 rate_beh se_net1 se_net2 se_beh
+		else matrix rownames `rn4' = rate_net1 rate_net2 se_net1 se_net2
 		matrix colnames `rb2' = `rcn'
 		ereturn matrix rates_net2_ml = `rb2'
+		if `mb' {
+			matrix colnames `rb3' = `rcn'
+			ereturn matrix rates_beh_ml = `rb3'
+		}
 		ereturn matrix rates = `rn4'
 	}
 	else if `nper' > 1 ereturn matrix rates = `r3'
@@ -214,6 +228,10 @@ program nwsaom_ml, eclass
 		if `mn' {
 			di as txt "Rate parameters of network 2:"
 			_nwsaom_matlist e(rates_net2_ml), format(%9.4f) border(top bottom)
+		}
+		if `mb' {
+			di as txt "Behavior rate parameters:"
+			_nwsaom_matlist e(rates_beh_ml), format(%9.4f) border(top bottom)
 		}
 		if `coev' {
 			di as txt "Behavior rate parameters:"
