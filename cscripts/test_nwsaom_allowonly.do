@@ -131,3 +131,17 @@ di "PASS groups: one group that only gains ties, estimates equal RSiena's within
 quietly nwsaom, waves(ga1 ga2) groups(group) outdegree reciprocity seed(3) cores(1) noallowonly
 assert abs(el(e(b), 1, 1) - (-0.097)) > 0.1 | abs(el(e(b), 1, 2) - (-0.19)) > 0.1
 di "PASS groups noallowonly gives other numbers"
+
+* 10. composition change: 30 actors, actors 26-30 join at time 1.5, the network only gains ties (RSiena 1.6.14, dev/saom_allowonly_comp.R, five seeds, unconditional):
+*     rate 2.304, reciprocity 0.337 (RSiena leaves the density out). Monte Carlo tolerance 0.3.
+nwclear
+quietly forvalues w = 1/2 {
+	import delimited "dev/saom_aoc_w`w'.csv", clear
+	nwset v1-v30, name(c`w') directed
+}
+import delimited "dev/saom_aoc_node.csv", clear
+nwsaom, waves(c1 c2) outdegree reciprocity joinat(joinat) leaveat(leaveat) fix(outdegree) theta0(0 0) seed(3)
+assert abs(el(e(b), 1, 2) - 0.337) < 0.3
+quietly nwsaom, waves(c1 c2) outdegree reciprocity joinat(joinat) leaveat(leaveat) fix(outdegree) theta0(0 0) seed(3) noallowonly
+assert abs(el(e(b), 1, 2) - 0.337) > 0.01
+di "PASS composition change: a network that only gains ties, reciprocity equals RSiena's within Monte Carlo error"

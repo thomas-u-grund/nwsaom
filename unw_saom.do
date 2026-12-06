@@ -8102,11 +8102,14 @@ void SaomTimedFromVars(real scalar n, real scalar W, string scalar jv, string sc
 		}
 	}
 	if (rows(ev) > 0) ev = sort(ev, (1, 2))
-	pp = crexternal("__nwsaom_presentmat")
+	pp = findexternal("__nwsaom_presentmat")
+	if (pp == NULL) pp = crexternal("__nwsaom_presentmat")
 	*pp = act
-	pc = crexternal("__nwsaom_compstart")
+	pc = findexternal("__nwsaom_compstart")
+	if (pc == NULL) pc = crexternal("__nwsaom_compstart")
 	*pc = act[., 1..(W-1)]
-	pe = crexternal("__nwsaom_compev")
+	pe = findexternal("__nwsaom_compev")
+	if (pe == NULL) pe = crexternal("__nwsaom_compev")
 	*pe = ev
 }
 
@@ -8365,7 +8368,6 @@ void SaomUpDownApply(pointer(class SaomGraph scalar) rowvector Gw, real scalar P
 	SaomMaxDegSend(0)
 	rmexternal("__nwsaom_updown")
 	if (st_global("NWSAOM_NOALLOWONLY") != "") return
-	if (SaomGroupsMode() ? SaomGroupsHasPres() : haspresent) return
 	f = SaomUpDownFlags(Gw, P, hasmiss, mm)
 	fb = J(1, P, 0)
 	if (args() >= 7) if (cols(Bw) >= P + 1) fb = SaomUpDownBehFlags(Bw, P, (args() >= 8 ? missBeh : J(0, 0, 0)))
@@ -8403,7 +8405,6 @@ void SaomUpDownApplyMB(pointer(class SaomGraph scalar) rowvector Gw, real scalar
 	SaomMaxDegSend(0)
 	rmexternal("__nwsaom_updown")
 	if (st_global("NWSAOM_NOALLOWONLY") != "") return
-	if (SaomGroupsMode() ? SaomGroupsHasPres() : haspresent) return
 	if (SaomNativePluginVersion() < 164) return
 	f = SaomUpDownFlags(Gw, P, 0, J(1, 0, NULL))
 	fb = SaomUpDownBehFlags(Bw[1,.], P, J(0, 0, 0))
@@ -21393,7 +21394,8 @@ void SaomGroupsTimed(real scalar W, string scalar jv, string scalar lv) {
 	}
 	if (rows(ev) > 0) ev = sort(ev, (1, 2))
 	rmexternal("__nwsaom_presentmat")
-	pp = crexternal("__nwsaom_presentmat")
+	pp = findexternal("__nwsaom_presentmat")
+	if (pp == NULL) pp = crexternal("__nwsaom_presentmat")
 	*pp = pmo
 	rmexternal("__ns_gtev")
 	pe = crexternal("__ns_gtev")
@@ -21405,9 +21407,11 @@ void SaomGroupsTimedApply() {
 	pg = findexternal("__ns_gtev")
 	rmexternal("__nwsaom_compstart")
 	rmexternal("__nwsaom_compev")
-	pc = crexternal("__nwsaom_compstart")
+	pc = findexternal("__nwsaom_compstart")
+	if (pc == NULL) pc = crexternal("__nwsaom_compstart")
 	*pc = (*pp)[., 1..(cols(*pp) - 1)]
-	pe = crexternal("__nwsaom_compev")
+	pe = findexternal("__nwsaom_compev")
+	if (pe == NULL) pe = crexternal("__nwsaom_compev")
 	*pe = (pg == NULL ? J(0, 4, 0) : *pg)
 	rmexternal("__ns_gtev")
 }
