@@ -532,6 +532,13 @@ field(M, T, 'theta0', 'theta0', 'theta0() - start values', modes=EST)
 field(M, T, 'rate0', 'rate0', 'rate0() - start rates')
 field(M, T, 'fix', 'fix', 'fix() - fixed effects (names or _all)', modes=EST)
 flag(M, T, 'unconditional', 'unconditional', 'unconditional estimation', help='nwsaom')
+flag(M, T, 'noallowonly', 'noallowonly', 'noallowonly - both directions always', help='nwsaom')
+flag(M, T, 'settings', 'settings', 'settings - settings model', help='nwsaom', modes=EST)
+field(M, T, 'maxdegree', 'maxdegree', 'maxdegree() - RSiena MaxDegree (directed one-mode network)', help='nwsaom', modes=EST)
+field(M, T, 'offset', 'offset', 'offset() - RSiena Offset (symmetric symtype(confirmation))', help='nwsaom', modes=EST)
+field(M, T, 'behmodeltype', 'behmodeltype', 'behmodeltype() - 1 standard, 2 absorbing boundaries, per behavior', help='nwsaom', modes=EST)
+field(M, T, 'gmm', 'gmm', 'gmm() - generalized method of moments: statistics', help='nwsaom', modes=EST)
+field(M, T, 'uncentered', 'uncentered', 'uncentered() - covariates kept uncentred', ctl='varlist', help='nwsaom')
 hdr(M, T, 'Maximum likelihood instead of the method of moments (ml; options go to mloptions())')
 flag(M, T, 'ml', 'ml', 'ml - maximum likelihood estimation', modes=EST)
 ML_CHILDREN = []
@@ -750,6 +757,11 @@ field(X, T, 'k0', 'k0', 'k0() - Phase 1 replicates (default 30)', help='nwsaom',
 field(X, T, 'k3', 'k3', 'k3() - Phase 3 replicates (default 200)', help='nwsaom', ctx='mn')
 field(X, T, 'firstg', 'firstg', 'firstg() - initial gain (default 0.2)', help='nwsaom', ctx='mn')
 field(X, T, 'seed', 'seed', 'seed()', help='nwsaom', ctx='mn')
+flag(X, T, 'noallowonly', 'noallowonly', 'noallowonly - both directions always', help='nwsaom', ctx='mn')
+flag(X, T, 'noconstraints', 'noconstraints', 'noconstraints', help='nwsaom', ctx='mn')
+field(X, T, 'gmm', 'gmm', 'gmm() - e.g. net1:crprod net2:from', help='nwsaom', ctx='mn')
+flag(X, T, 'ml', 'ml', 'ml - maximum likelihood estimation', help='nwsaom', ctx='mn')
+field(X, T, 'mloptions', 'mloptions', 'mloptions() - options of the maximum likelihood estimator', help='nwsaom', ctx='mn')
 
 
 # ------------------------------------------------------------------------------------ simple dialogs from the syntax line
@@ -857,6 +869,7 @@ E('wr_stats', 'estat', 'wrapper', 'stats', 'stats() - auxiliary statistics', T, 
 for o, lab, ctl in (('nsim', 'nsim() - replicates (default 50)', 'edit'), ('seed', 'seed()', 'edit'), ('maxdeg', 'maxdeg() - degree cap (default 15)', 'edit'),
                     ('maxdist', 'maxdist() - geodesic cap (default 6)', 'edit'), ('name', 'name() - graph name stub', 'edit')):
     field(ES, T, 'gof_' + o, o, lab, ctl, modes=['gof'], help='nwsaom_estat', ctx='est')
+field(ES, T, 'gof_auxiliary', 'auxiliary', 'auxiliary() - own rclass program returning r(stat)', 'edit', modes=['gof'], help='nwsaom_estat', ctx='est')
 field(ES, T, 'gof_saving', 'saving', 'saving() - save the graphs (.gph; name is added)', 'edit', modes=['gof'], help='nwsaom_estat', ctx='est')
 field(ES, T, 'gof_export', 'export', 'export() - export the graphs: filename[, options]', 'edit', modes=['gof'], help='nwsaom_estat', ctx='est')
 field(ES, T, 'gof_grp', 'grp', 'grp() - one group of a groups() fit (0 = all)', modes=['gof', 'simulate', 'importance'], help='nwsaom_estat', ctx='est')
@@ -873,6 +886,7 @@ hdr(ES, T, 'estat simulate: the model of the last nwsaom fit; theta() and rates(
 for o, lab in (('nsim', 'nsim() - replicates'), ('seed', 'seed()'), ('theta', 'theta() - matrix of coefficients'),
                ('rates', 'rates() - rate of each period'), ('ratesbeh', 'ratesbeh() - behavior rates'), ('generate', 'generate() - stub of new networks')):
     field(ES, T, 'sim_' + o, o, lab, modes=['simulate'], help='nwsaom_estat', ctx='est', default={'nsim': '1', 'generate': 'sim'}.get(o))
+flag(ES, T, 'sim_replace', 'replace', 'replace - overwrite networks', modes=['simulate'], help='nwsaom_estat', ctx='est')
 note(ES, T, 'Clear generate() to only print the summary (no networks are created); increase nsim() for more simulated networks', 1)
 T = 'Score, tt'
 hdr(ES, T, 'estat score')
@@ -905,7 +919,7 @@ FIX_VALUE = {
     'dyadcov': 'DM', 'dyadcovrecip': 'DM', 'tvdyadcov': 'DM', 'tvdyadcovrecip': 'DM',
     'interact': 'outdegree#reciprocity', 'ratecovcoef': '0', 'behtheta0': '0 0', 'covthreshold': '1', 'xparam': '2',
     'missnet': 'MN1 MN2 MN3', 'structural': 'ST', 'present': 'p1 p2 p3', 'joinat': 'jn', 'leaveat': 'lv', 'missbeh': 'mb1 mb2 mb3',
-    'behavior': 'b1 b2 b3', 'behwparam': '1', 'theta0': '0 0', 'rate0': '5 5', 'fix': 'outdegree', 'k0': '10', 'k3': '40',
+    'behavior': 'b1 b2 b3', 'maxdegree': '9', 'offset': '0.5', 'behmodeltype': '1', 'gmm': 'indeg', 'uncentered': 'a', 'auxiliary': 'ntiesaux', 'behwparam': '1', 'theta0': '0 0', 'rate0': '5 5', 'fix': 'outdegree', 'k0': '10', 'k3': '40',
     'firstg': '0.1', 'seed': '5', 'cores': '1',
     'theta': '0 0', 'behtheta': '0', 'rates': '5 5', 'ratesbeh': '5 5', 'nsim': '5', 'generate': 'gsim',
     'ratecov': 'c2', 'behratecov': 'c2', 'behratecoef': '0', 'behfrom': 'c2',

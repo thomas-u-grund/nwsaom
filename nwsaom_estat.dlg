@@ -36,14 +36,16 @@ BEGIN
   EDIT ed_estat_gof_maxdist 450 211 470 ., nomem option(maxdist)
   TEXT tx_estat_gof_name 10 232 215 ., label("name() - graph name stub")
   EDIT ed_estat_gof_name 230 232 225 ., nomem option(name)
-  TEXT tx_estat_gof_saving 10 253 430 ., label("saving() - save the graphs (.gph; name is added)")
-  EDIT ed_estat_gof_saving 450 253 470 ., nomem option(saving)
-  TEXT tx_estat_gof_export 10 274 430 ., label("export() - export the graphs: filename[, options]")
-  EDIT ed_estat_gof_export 450 274 470 ., nomem option(export)
-  TEXT tx_estat_gof_grp 10 295 430 ., label("grp() - one group of a groups() fit (0 = all)")
-  EDIT ed_estat_gof_grp 450 295 470 ., nomem option(grp)
-  CHECKBOX cx_estat_gof_twotailed 10 316 301 ., label("twotailed - two-tailed test")
-  CHECKBOX cx_estat_joinoff 316 316 301 ., label("join(off) - separate test per wave-period")
+  TEXT tx_estat_gof_auxiliary 10 253 430 ., label("auxiliary() - own rclass program returning r(stat)")
+  EDIT ed_estat_gof_auxiliary 450 253 470 ., nomem option(auxiliary)
+  TEXT tx_estat_gof_saving 10 274 430 ., label("saving() - save the graphs (.gph; name is added)")
+  EDIT ed_estat_gof_saving 450 274 470 ., nomem option(saving)
+  TEXT tx_estat_gof_export 10 295 430 ., label("export() - export the graphs: filename[, options]")
+  EDIT ed_estat_gof_export 450 295 470 ., nomem option(export)
+  TEXT tx_estat_gof_grp 10 316 430 ., label("grp() - one group of a groups() fit (0 = all)")
+  EDIT ed_estat_gof_grp 450 316 470 ., nomem option(grp)
+  CHECKBOX cx_estat_gof_twotailed 10 337 301 ., label("twotailed - two-tailed test")
+  CHECKBOX cx_estat_joinoff 316 337 301 ., label("join(off) - separate test per wave-period")
 END
 
 DIALOG mems_sim, tabtitle("Mems, sim")
@@ -73,7 +75,8 @@ BEGIN
   EDIT ed_estat_sim_ratesbeh 230 205 225 ., nomem option(ratesbeh)
   TEXT tx_estat_sim_generate 470 205 215 ., label("generate() - stub of new networks")
   EDIT ed_estat_sim_generate 690 205 225 ., nomem default("sim") option(generate)
-  TEXT tx_n25_2 10 226 910 ., label("Clear generate() to only print the summary (no networks are created); increase nsim() for more simulated networks")
+  CHECKBOX cx_estat_sim_replace 10 226 301 ., label("replace - overwrite networks")
+  TEXT tx_n26_2 10 247 910 ., label("Clear generate() to only print the summary (no networks are created); increase nsim() for more simulated networks")
 END
 
 DIALOG score_tt, tabtitle("Score, tt")
@@ -163,6 +166,11 @@ BEGIN
 				}
 			}
 			if statistic.rb_estat_gof {
+				if statistic.ed_estat_gof_auxiliary.isneq("") {
+					optionarg /asis statistic.ed_estat_gof_auxiliary
+				}
+			}
+			if statistic.rb_estat_gof {
 				if statistic.ed_estat_gof_saving.isneq("") {
 					optionarg /asis statistic.ed_estat_gof_saving
 				}
@@ -232,15 +240,15 @@ BEGIN
 					optionarg /asis mems_sim.ed_estat_sim_theta
 				}
 			}
+END
+
+PROGRAM opt_part2
+BEGIN
 			if statistic.rb_estat_simulate {
 				if mems_sim.ed_estat_sim_rates.isneq("") {
 					optionarg /asis mems_sim.ed_estat_sim_rates
 				}
 			}
-END
-
-PROGRAM opt_part2
-BEGIN
 			if statistic.rb_estat_simulate {
 				if mems_sim.ed_estat_sim_ratesbeh.isneq("") {
 					optionarg /asis mems_sim.ed_estat_sim_ratesbeh
@@ -249,6 +257,11 @@ BEGIN
 			if statistic.rb_estat_simulate {
 				if mems_sim.ed_estat_sim_generate.isneq("") {
 					optionarg /asis mems_sim.ed_estat_sim_generate
+				}
+			}
+			if statistic.rb_estat_simulate {
+				if mems_sim.cx_estat_sim_replace {
+					put " replace"
 				}
 			}
 			if statistic.rb_estat_score {

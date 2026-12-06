@@ -170,64 +170,64 @@ BEGIN
   TEXT tx_egoplusaltsqx 10 31 185 ., label("egoplusaltsqx()")
   VARLIST vl_egoplusaltsqx 200 31 150 ., nomem tooltip("RSiena: egoPlusAltSqX. native plugin only") option(egoplusaltsqx)
   TEXT tx_diffsqx 363 31 185 ., label("diffsqx()")
-  VARLIST vl_diffsqx 553 31 150 ., nomem tooltip("RSiena: diffSqX. native plugin only") option(diffsqx)
+  VARLIST vl_diffsqx 553 31 150 ., nomem tooltip("RSiena: diffSqX") option(diffsqx)
   TEXT tx_egodiffx 716 31 185 ., label("egodiffx()")
-  VARLIST vl_egodiffx 906 31 150 ., nomem tooltip("RSiena: egoDiffX. native plugin only") option(egodiffx)
+  VARLIST vl_egodiffx 906 31 150 ., nomem tooltip("RSiena: egoDiffX") option(egodiffx)
   TEXT tx_althigheregox 10 52 185 ., label("althigheregox()")
-  VARLIST vl_althigheregox 200 52 150 ., nomem tooltip("RSiena: altHigherEgoX. native plugin only") option(althigheregox)
+  VARLIST vl_althigheregox 200 52 150 ., nomem tooltip("RSiena: altHigherEgoX") option(althigheregox)
   TEXT tx_unequalx 363 52 185 ., label("unequalx()")
-  VARLIST vl_unequalx 553 52 150 ., nomem tooltip("RSiena: unequalX. native plugin only") option(unequalx)
+  VARLIST vl_unequalx 553 52 150 ., nomem tooltip("RSiena: unequalX") option(unequalx)
   TEXT tx_egolthresholdx 716 52 185 ., label("egolthresholdx()")
-  VARLIST vl_egolthresholdx 906 52 150 ., nomem tooltip("RSiena: egoLThresholdX. native plugin only") option(egolthresholdx)
+  VARLIST vl_egolthresholdx 906 52 150 ., nomem tooltip("RSiena: egoLThresholdX") option(egolthresholdx)
   TEXT tx_egorthresholdx 10 73 185 ., label("egorthresholdx()")
-  VARLIST vl_egorthresholdx 200 73 150 ., nomem tooltip("RSiena: egoRThresholdX. native plugin only") option(egorthresholdx)
+  VARLIST vl_egorthresholdx 200 73 150 ., nomem tooltip("RSiena: egoRThresholdX") option(egorthresholdx)
   TEXT tx_altlthresholdx 363 73 185 ., label("altlthresholdx()")
-  VARLIST vl_altlthresholdx 553 73 150 ., nomem tooltip("RSiena: altLThresholdX. native plugin only") option(altlthresholdx)
+  VARLIST vl_altlthresholdx 553 73 150 ., nomem tooltip("RSiena: altLThresholdX") option(altlthresholdx)
   TEXT tx_altrthresholdx 716 73 185 ., label("altrthresholdx()")
-  VARLIST vl_altrthresholdx 906 73 150 ., nomem tooltip("RSiena: altRThresholdX. native plugin only") option(altrthresholdx)
+  VARLIST vl_altrthresholdx 906 73 150 ., nomem tooltip("RSiena: altRThresholdX") option(altrthresholdx)
   TEXT tx_degabsdiffx 10 94 185 ., label("degabsdiffx()")
-  VARLIST vl_degabsdiffx 200 94 150 ., nomem tooltip("RSiena: degAbsDiffX. native plugin only") option(degabsdiffx)
+  VARLIST vl_degabsdiffx 200 94 150 ., nomem tooltip("RSiena: degAbsDiffX") option(degabsdiffx)
   TEXT tx_degposdiffx 363 94 185 ., label("degposdiffx()")
-  VARLIST vl_degposdiffx 553 94 150 ., nomem tooltip("RSiena: degPosDiffX. native plugin only") option(degposdiffx)
+  VARLIST vl_degposdiffx 553 94 150 ., nomem tooltip("RSiena: degPosDiffX") option(degposdiffx)
   TEXT tx_degnegdiffx 716 94 185 ., label("degnegdiffx()")
-  VARLIST vl_degnegdiffx 906 94 150 ., nomem tooltip("RSiena: degNegDiffX. native plugin only") option(degnegdiffx)
+  VARLIST vl_degnegdiffx 906 94 150 ., nomem tooltip("RSiena: degNegDiffX") option(degnegdiffx)
   TEXT tx_covthreshold 10 115 430 ., label("covthreshold() - threshold of the 4 threshold effects (default 0)")
-  EDIT ed_covthreshold 450 115 610 ., nomem tooltip("native plugin only") option(covthreshold)
+  EDIT ed_covthreshold 450 115 610 ., nomem option(covthreshold)
   TEXT tx_xparam 10 136 430 ., label("xparam() - parameter of netx() effects (default 1)")
   EDIT ed_xparam 450 136 610 ., nomem tooltip("native plugin only") option(xparam)
   TEXT tx_h29_3 10 163 1040 ., label("-- Covariate x triad / popularity / activity effects (directed one-mode networks) --")
   TEXT tx_samextranstrip 10 184 185 ., label("samextranstrip()")
   VARLIST vl_samextranstrip 200 184 150 ., nomem tooltip("RSiena: sameXTransTrip. native plugin only") option(samextranstrip)
   TEXT tx_diffxtranstrip 363 184 185 ., label("diffxtranstrip()")
-  VARLIST vl_diffxtranstrip 553 184 150 ., nomem tooltip("RSiena: diffXTransTrip. native plugin only") option(diffxtranstrip)
+  VARLIST vl_diffxtranstrip 553 184 150 ., nomem tooltip("RSiena: diffXTransTrip") option(diffxtranstrip)
   TEXT tx_simxtranstrip 716 184 185 ., label("simxtranstrip()")
-  VARLIST vl_simxtranstrip 906 184 150 ., nomem tooltip("RSiena: simXTransTrip. native plugin only") option(simxtranstrip)
+  VARLIST vl_simxtranstrip 906 184 150 ., nomem tooltip("RSiena: simXTransTrip") option(simxtranstrip)
   TEXT tx_homxtranstrip 10 205 185 ., label("homxtranstrip()")
-  VARLIST vl_homxtranstrip 200 205 150 ., nomem tooltip("RSiena: homXTransTrip. native plugin only") option(homxtranstrip)
+  VARLIST vl_homxtranstrip 200 205 150 ., nomem tooltip("RSiena: homXTransTrip") option(homxtranstrip)
   TEXT tx_samexoutact 363 205 185 ., label("samexoutact()")
-  VARLIST vl_samexoutact 553 205 150 ., nomem tooltip("RSiena: sameXOutAct. native plugin only") option(samexoutact)
+  VARLIST vl_samexoutact 553 205 150 ., nomem tooltip("RSiena: sameXOutAct") option(samexoutact)
   TEXT tx_diffxoutact 716 205 185 ., label("diffxoutact()")
-  VARLIST vl_diffxoutact 906 205 150 ., nomem tooltip("RSiena: diffXOutAct. native plugin only") option(diffxoutact)
+  VARLIST vl_diffxoutact 906 205 150 ., nomem tooltip("RSiena: diffXOutAct") option(diffxoutact)
   TEXT tx_samexreciact 10 226 185 ., label("samexreciact()")
-  VARLIST vl_samexreciact 200 226 150 ., nomem tooltip("RSiena: sameXReciAct. native plugin only") option(samexreciact)
+  VARLIST vl_samexreciact 200 226 150 ., nomem tooltip("RSiena: sameXReciAct") option(samexreciact)
   TEXT tx_diffxreciact 363 226 185 ., label("diffxreciact()")
-  VARLIST vl_diffxreciact 553 226 150 ., nomem tooltip("RSiena: diffXReciAct. native plugin only") option(diffxreciact)
+  VARLIST vl_diffxreciact 553 226 150 ., nomem tooltip("RSiena: diffXReciAct") option(diffxreciact)
   TEXT tx_homxoutact 716 226 185 ., label("homxoutact()")
-  VARLIST vl_homxoutact 906 226 150 ., nomem tooltip("RSiena: homXOutAct. native plugin only") option(homxoutact)
+  VARLIST vl_homxoutact 906 226 150 ., nomem tooltip("RSiena: homXOutAct") option(homxoutact)
   TEXT tx_altxoutact 10 247 185 ., label("altxoutact()")
-  VARLIST vl_altxoutact 200 247 150 ., nomem tooltip("RSiena: altXOutAct. native plugin only") option(altxoutact)
+  VARLIST vl_altxoutact 200 247 150 ., nomem tooltip("RSiena: altXOutAct") option(altxoutact)
   TEXT tx_inpopx 363 247 185 ., label("inpopx()")
-  VARLIST vl_inpopx 553 247 150 ., nomem tooltip("RSiena: inPopX. native plugin only") option(inpopx)
+  VARLIST vl_inpopx 553 247 150 ., nomem tooltip("RSiena: inPopX") option(inpopx)
   TEXT tx_outpopx 716 247 185 ., label("outpopx()")
-  VARLIST vl_outpopx 906 247 150 ., nomem tooltip("RSiena: outPopX. native plugin only") option(outpopx)
+  VARLIST vl_outpopx 906 247 150 ., nomem tooltip("RSiena: outPopX") option(outpopx)
   TEXT tx_inactx 10 268 185 ., label("inactx()")
-  VARLIST vl_inactx 200 268 150 ., nomem tooltip("RSiena: inActX. native plugin only") option(inactx)
+  VARLIST vl_inactx 200 268 150 ., nomem tooltip("RSiena: inActX") option(inactx)
   TEXT tx_outactx 363 268 185 ., label("outactx()")
-  VARLIST vl_outactx 553 268 150 ., nomem tooltip("RSiena: outActX. native plugin only") option(outactx)
+  VARLIST vl_outactx 553 268 150 ., nomem tooltip("RSiena: outActX") option(outactx)
   TEXT tx_samexinpop 716 268 185 ., label("samexinpop()")
-  VARLIST vl_samexinpop 906 268 150 ., nomem tooltip("RSiena: sameXInPop. native plugin only") option(samexinpop)
+  VARLIST vl_samexinpop 906 268 150 ., nomem tooltip("RSiena: sameXInPop") option(samexinpop)
   TEXT tx_diffxinpop 10 289 185 ., label("diffxinpop()")
-  VARLIST vl_diffxinpop 200 289 150 ., nomem tooltip("RSiena: diffXInPop. native plugin only") option(diffxinpop)
+  VARLIST vl_diffxinpop 200 289 150 ., nomem tooltip("RSiena: diffXInPop") option(diffxinpop)
   TEXT tx_h62_3 10 316 1040 ., label("-- Dyadic covariates: names of Stata n x n matrices (tv...: the stem of matrices stem1 stem2 ...) --")
   TEXT tx_dyadcov 10 337 185 ., label("dyadcov() (X)")
   EDIT ed_dyadcov 200 337 150 ., nomem tooltip("RSiena: X") option(dyadcov)
@@ -525,51 +525,63 @@ BEGIN
   TEXT tx_fix 10 73 430 ., label("fix() - fixed effects (names or _all)")
   EDIT ed_fix 450 73 610 ., nomem option(fix)
   CHECKBOX cx_unconditional 10 94 260 ., label("unconditional estimation")
-  TEXT tx_h11_8 10 121 1040 ., label("-- Maximum likelihood instead of the method of moments (ml; options go to mloptions()) --")
-  CHECKBOX cx_ml 10 142 260 ., label("ml - maximum likelihood estimation")
-  TEXT tx_ml_n1 10 163 430 ., label("n1() - phase 1 steps (default 50)")
-  EDIT ed_ml_n1 450 163 610 ., nomem option(n1)
-  TEXT tx_ml_nsub 10 184 430 ., label("nsub() - phase 2 subphases (default 4)")
-  EDIT ed_ml_nsub 450 184 610 ., nomem option(nsub)
-  TEXT tx_ml_nstart2 10 205 430 ., label("nstart2() - phase 2 first steps (default 100)")
-  EDIT ed_ml_nstart2 450 205 610 ., nomem option(nstart2)
-  TEXT tx_ml_n3 10 226 430 ., label("n3() - phase 3 steps (default 1000)")
-  EDIT ed_ml_n3 450 226 610 ., nomem option(n3)
-  TEXT tx_ml_mult 10 247 430 ., label("mult() - multiplier (default 5)")
-  EDIT ed_ml_mult 450 247 610 ., nomem option(mult)
-  TEXT tx_ml_nmh 10 268 430 ., label("nmh() - MH steps per ministep (default 0)")
-  EDIT ed_ml_nmh 450 268 610 ., nomem option(nmh)
-  TEXT tx_ml_gain 10 289 185 ., label("gain() - gain (default 0.2)")
-  EDIT ed_ml_gain 200 289 150 ., nomem option(gain)
-  TEXT tx_ml_mhgeom 10 310 430 ., label("mhgeom() - geometric MH (default 0)")
-  EDIT ed_ml_mhgeom 450 310 610 ., nomem option(mhgeom)
-  TEXT tx_ml_seed 10 331 185 ., label("seed() - ML seed")
-  EDIT ed_ml_seed 200 331 150 ., nomem option(seed)
-  TEXT tx_ml_theta0 363 331 185 ., label("theta0() - ML start values")
-  EDIT ed_ml_theta0 553 331 150 ., nomem option(theta0)
-  TEXT tx_ml_rate0 716 331 185 ., label("rate0() - ML start rates")
-  EDIT ed_ml_rate0 906 331 150 ., nomem option(rate0)
-  CHECKBOX cx_ml_notable 10 352 260 ., label("notable - suppress the ML table")
-  TEXT tx_h36_8 10 379 1040 ., label("-- Output --")
-  CHECKBOX cx_detail 10 400 260 ., label("detail - RSiena names, means")
-  TEXT tx_n38_8 10 421 1050 ., label("To simulate without estimating, press 'Simulate...' on the Related tab (nwsaom simulate / estat simulate).")
-  TEXT tx_h39_8 10 448 1040 ., label("-- Several groups estimated jointly (RSiena sienaGroupCreate): a group variable, one network series per group --")
-  TEXT tx_groups 10 469 430 ., label("groups() - variable that identifies the group of each node")
-  VARLIST vl_groups 450 469 610 ., nomem option(groups)
-  TEXT tx_gwaves 10 490 430 ., label("gwaves() - number of waves of each group")
-  EDIT ed_gwaves 450 490 610 ., nomem option(gwaves)
+  CHECKBOX cx_noallowonly 275 94 260 ., label("noallowonly - both directions always")
+  CHECKBOX cx_settings 540 94 260 ., label("settings - settings model")
+  TEXT tx_maxdegree 10 115 430 ., label("maxdegree() - RSiena MaxDegree (directed one-mode network)")
+  EDIT ed_maxdegree 450 115 610 ., nomem option(maxdegree)
+  TEXT tx_offset 10 136 430 ., label("offset() - RSiena Offset (symmetric symtype(confirmation))")
+  EDIT ed_offset 450 136 610 ., nomem option(offset)
+  TEXT tx_behmodeltype 10 157 430 ., label("behmodeltype() - 1 standard, 2 absorbing boundaries, per behavior")
+  EDIT ed_behmodeltype 450 157 610 ., nomem option(behmodeltype)
+  TEXT tx_gmm 10 178 430 ., label("gmm() - generalized method of moments: statistics")
+  EDIT ed_gmm 450 178 610 ., nomem option(gmm)
+  TEXT tx_uncentered 10 199 430 ., label("uncentered() - covariates kept uncentred")
+  VARLIST vl_uncentered 450 199 610 ., nomem option(uncentered)
+  TEXT tx_h23_8 10 226 1040 ., label("-- Maximum likelihood instead of the method of moments (ml; options go to mloptions()) --")
+  CHECKBOX cx_ml 10 247 260 ., label("ml - maximum likelihood estimation")
+  TEXT tx_ml_n1 10 268 430 ., label("n1() - phase 1 steps (default 50)")
+  EDIT ed_ml_n1 450 268 610 ., nomem option(n1)
+  TEXT tx_ml_nsub 10 289 430 ., label("nsub() - phase 2 subphases (default 4)")
+  EDIT ed_ml_nsub 450 289 610 ., nomem option(nsub)
+  TEXT tx_ml_nstart2 10 310 430 ., label("nstart2() - phase 2 first steps (default 100)")
+  EDIT ed_ml_nstart2 450 310 610 ., nomem option(nstart2)
+  TEXT tx_ml_n3 10 331 430 ., label("n3() - phase 3 steps (default 1000)")
+  EDIT ed_ml_n3 450 331 610 ., nomem option(n3)
+  TEXT tx_ml_mult 10 352 430 ., label("mult() - multiplier (default 5)")
+  EDIT ed_ml_mult 450 352 610 ., nomem option(mult)
+  TEXT tx_ml_nmh 10 373 430 ., label("nmh() - MH steps per ministep (default 0)")
+  EDIT ed_ml_nmh 450 373 610 ., nomem option(nmh)
+  TEXT tx_ml_gain 10 394 185 ., label("gain() - gain (default 0.2)")
+  EDIT ed_ml_gain 200 394 150 ., nomem option(gain)
+  TEXT tx_ml_mhgeom 10 415 430 ., label("mhgeom() - geometric MH (default 0)")
+  EDIT ed_ml_mhgeom 450 415 610 ., nomem option(mhgeom)
+  TEXT tx_ml_seed 10 436 185 ., label("seed() - ML seed")
+  EDIT ed_ml_seed 200 436 150 ., nomem option(seed)
+  TEXT tx_ml_theta0 363 436 185 ., label("theta0() - ML start values")
+  EDIT ed_ml_theta0 553 436 150 ., nomem option(theta0)
+  TEXT tx_ml_rate0 716 436 185 ., label("rate0() - ML start rates")
+  EDIT ed_ml_rate0 906 436 150 ., nomem option(rate0)
+  CHECKBOX cx_ml_notable 10 457 260 ., label("notable - suppress the ML table")
 END
 
-DIALOG related, tabtitle("Related")
+DIALOG estimate_2, tabtitle("Estimate 2")
 BEGIN
-  GROUPBOX gb_related 10 10 1040 86, label("Related dialogs")
-  BUTTON bt_bayes 22 32 247 22, label("Bayesian estimation...") onpush(program open_nwsaom_bayes)
-  BUTTON bt_multinet 277 32 247 22, label("Several networks (multinet)...") onpush(program open_nwsaom_multinet)
-  BUTTON bt_multiplex 532 32 247 22, label("Multiplex...") onpush(program open_nwsaom_multiplex)
-  BUTTON bt_estat 787 32 247 22, label("Postestimation...") onpush(program open_nwsaom_estat)
-  BUTTON bt_describe 22 60 247 22, label("Describe data...") onpush(program open_nwsaom_describe)
-  BUTTON bt_meta 277 60 247 22, label("Meta-analysis...") onpush(program open_nwsaom_meta)
-  BUTTON bt_simulate 532 60 247 22, label("Simulate...") onpush(program open_nwsaom_simulate)
+  TEXT tx_h0_9 10 10 1040 ., label("-- Output --")
+  CHECKBOX cx_detail 10 31 260 ., label("detail - RSiena names, means")
+  TEXT tx_n2_9 10 52 1050 ., label("To simulate without estimating, press 'Simulate...' on the Related tab (nwsaom simulate / estat simulate).")
+  TEXT tx_h3_9 10 79 1040 ., label("-- Several groups estimated jointly (RSiena sienaGroupCreate): a group variable, one network series per group --")
+  TEXT tx_groups 10 100 430 ., label("groups() - variable that identifies the group of each node")
+  VARLIST vl_groups 450 100 610 ., nomem option(groups)
+  TEXT tx_gwaves 10 121 430 ., label("gwaves() - number of waves of each group")
+  EDIT ed_gwaves 450 121 610 ., nomem option(gwaves)
+  GROUPBOX gb_related 10 156 1040 86, label("Related dialogs")
+  BUTTON bt_bayes 22 178 247 22, label("Bayesian estimation...") onpush(program open_nwsaom_bayes)
+  BUTTON bt_multinet 277 178 247 22, label("Several networks (multinet)...") onpush(program open_nwsaom_multinet)
+  BUTTON bt_multiplex 532 178 247 22, label("Multiplex...") onpush(program open_nwsaom_multiplex)
+  BUTTON bt_estat 787 178 247 22, label("Postestimation...") onpush(program open_nwsaom_estat)
+  BUTTON bt_describe 22 206 247 22, label("Describe data...") onpush(program open_nwsaom_describe)
+  BUTTON bt_meta 277 206 247 22, label("Meta-analysis...") onpush(program open_nwsaom_meta)
+  BUTTON bt_simulate 532 206 247 22, label("Simulate...") onpush(program open_nwsaom_simulate)
 END
 
 LIST netlist
@@ -1594,15 +1606,27 @@ BEGIN
 	estimate.tx_fix.enable
 	estimate.ed_fix.enable
 	estimate.cx_unconditional.enable
+	estimate.cx_noallowonly.enable
+	estimate.cx_settings.enable
+	estimate.tx_maxdegree.enable
+	estimate.ed_maxdegree.enable
+	estimate.tx_offset.enable
+END
+
+SCRIPT ty_auto_7
+BEGIN
+	estimate.ed_offset.enable
+	estimate.tx_behmodeltype.enable
+	estimate.ed_behmodeltype.enable
+	estimate.tx_gmm.enable
+	estimate.ed_gmm.enable
+	estimate.tx_uncentered.enable
+	estimate.vl_uncentered.enable
 	estimate.cx_ml.enable
 	estimate.tx_ml_n1.enable
 	estimate.ed_ml_n1.enable
 	estimate.tx_ml_nsub.enable
 	estimate.ed_ml_nsub.enable
-END
-
-SCRIPT ty_auto_7
-BEGIN
 	estimate.tx_ml_nstart2.enable
 	estimate.ed_ml_nstart2.enable
 	estimate.tx_ml_n3.enable
@@ -1622,11 +1646,11 @@ BEGIN
 	estimate.tx_ml_rate0.enable
 	estimate.ed_ml_rate0.enable
 	estimate.cx_ml_notable.enable
-	estimate.cx_detail.enable
-	estimate.tx_groups.enable
-	estimate.vl_groups.enable
-	estimate.tx_gwaves.enable
-	estimate.ed_gwaves.enable
+	estimate_2.cx_detail.enable
+	estimate_2.tx_groups.enable
+	estimate_2.vl_groups.enable
+	estimate_2.tx_gwaves.enable
+	estimate_2.ed_gwaves.enable
 END
 
 SCRIPT ty_auto
@@ -1942,15 +1966,27 @@ BEGIN
 	estimate.tx_fix.enable
 	estimate.ed_fix.enable
 	estimate.cx_unconditional.enable
+	estimate.cx_noallowonly.enable
+	estimate.cx_settings.enable
+	estimate.tx_maxdegree.enable
+	estimate.ed_maxdegree.enable
+	estimate.tx_offset.enable
+END
+
+SCRIPT ty_d_7
+BEGIN
+	estimate.ed_offset.enable
+	estimate.tx_behmodeltype.enable
+	estimate.ed_behmodeltype.enable
+	estimate.tx_gmm.enable
+	estimate.ed_gmm.enable
+	estimate.tx_uncentered.enable
+	estimate.vl_uncentered.enable
 	estimate.cx_ml.enable
 	estimate.tx_ml_n1.enable
 	estimate.ed_ml_n1.enable
 	estimate.tx_ml_nsub.enable
 	estimate.ed_ml_nsub.enable
-END
-
-SCRIPT ty_d_7
-BEGIN
 	estimate.tx_ml_nstart2.enable
 	estimate.ed_ml_nstart2.enable
 	estimate.tx_ml_n3.enable
@@ -1970,11 +2006,11 @@ BEGIN
 	estimate.tx_ml_rate0.enable
 	estimate.ed_ml_rate0.enable
 	estimate.cx_ml_notable.enable
-	estimate.cx_detail.enable
-	estimate.tx_groups.enable
-	estimate.vl_groups.enable
-	estimate.tx_gwaves.enable
-	estimate.ed_gwaves.enable
+	estimate_2.cx_detail.enable
+	estimate_2.tx_groups.enable
+	estimate_2.vl_groups.enable
+	estimate_2.tx_gwaves.enable
+	estimate_2.ed_gwaves.enable
 END
 
 SCRIPT ty_d
@@ -2290,15 +2326,27 @@ BEGIN
 	estimate.tx_fix.enable
 	estimate.ed_fix.enable
 	estimate.cx_unconditional.enable
+	estimate.cx_noallowonly.enable
+	estimate.cx_settings.enable
+	estimate.tx_maxdegree.enable
+	estimate.ed_maxdegree.enable
+	estimate.tx_offset.enable
+END
+
+SCRIPT ty_u_7
+BEGIN
+	estimate.ed_offset.enable
+	estimate.tx_behmodeltype.enable
+	estimate.ed_behmodeltype.enable
+	estimate.tx_gmm.enable
+	estimate.ed_gmm.enable
+	estimate.tx_uncentered.enable
+	estimate.vl_uncentered.enable
 	estimate.cx_ml.enable
 	estimate.tx_ml_n1.enable
 	estimate.ed_ml_n1.enable
 	estimate.tx_ml_nsub.enable
 	estimate.ed_ml_nsub.enable
-END
-
-SCRIPT ty_u_7
-BEGIN
 	estimate.tx_ml_nstart2.enable
 	estimate.ed_ml_nstart2.enable
 	estimate.tx_ml_n3.enable
@@ -2318,11 +2366,11 @@ BEGIN
 	estimate.tx_ml_rate0.enable
 	estimate.ed_ml_rate0.enable
 	estimate.cx_ml_notable.enable
-	estimate.cx_detail.enable
-	estimate.tx_groups.enable
-	estimate.vl_groups.enable
-	estimate.tx_gwaves.enable
-	estimate.ed_gwaves.enable
+	estimate_2.cx_detail.enable
+	estimate_2.tx_groups.enable
+	estimate_2.vl_groups.enable
+	estimate_2.tx_gwaves.enable
+	estimate_2.ed_gwaves.enable
 END
 
 SCRIPT ty_u
@@ -2638,15 +2686,27 @@ BEGIN
 	estimate.tx_fix.enable
 	estimate.ed_fix.enable
 	estimate.cx_unconditional.enable
+	estimate.cx_noallowonly.enable
+	estimate.cx_settings.enable
+	estimate.tx_maxdegree.enable
+	estimate.ed_maxdegree.enable
+	estimate.tx_offset.enable
+END
+
+SCRIPT ty_b_7
+BEGIN
+	estimate.ed_offset.enable
+	estimate.tx_behmodeltype.enable
+	estimate.ed_behmodeltype.enable
+	estimate.tx_gmm.enable
+	estimate.ed_gmm.enable
+	estimate.tx_uncentered.enable
+	estimate.vl_uncentered.enable
 	estimate.cx_ml.enable
 	estimate.tx_ml_n1.enable
 	estimate.ed_ml_n1.enable
 	estimate.tx_ml_nsub.enable
 	estimate.ed_ml_nsub.enable
-END
-
-SCRIPT ty_b_7
-BEGIN
 	estimate.tx_ml_nstart2.enable
 	estimate.ed_ml_nstart2.enable
 	estimate.tx_ml_n3.enable
@@ -2666,11 +2726,11 @@ BEGIN
 	estimate.tx_ml_rate0.enable
 	estimate.ed_ml_rate0.enable
 	estimate.cx_ml_notable.enable
-	estimate.cx_detail.enable
-	estimate.tx_groups.enable
-	estimate.vl_groups.enable
-	estimate.tx_gwaves.enable
-	estimate.ed_gwaves.enable
+	estimate_2.cx_detail.enable
+	estimate_2.tx_groups.enable
+	estimate_2.vl_groups.enable
+	estimate_2.tx_gwaves.enable
+	estimate_2.ed_gwaves.enable
 END
 
 SCRIPT ty_b
@@ -3930,17 +3990,38 @@ BEGIN
 			if estimate.cx_unconditional {
 				put " unconditional"
 			}
+			if estimate.cx_noallowonly {
+				put " noallowonly"
+			}
+			if estimate.cx_settings {
+				put " settings"
+			}
+			if estimate.ed_maxdegree.isneq("") {
+				optionarg /asis estimate.ed_maxdegree
+			}
+			if estimate.ed_offset.isneq("") {
+				optionarg /asis estimate.ed_offset
+			}
+			if estimate.ed_behmodeltype.isneq("") {
+				optionarg /asis estimate.ed_behmodeltype
+			}
+			if estimate.ed_gmm.isneq("") {
+				optionarg /asis estimate.ed_gmm
+			}
+			if estimate.vl_uncentered.isneq("") {
+				optionarg /asis estimate.vl_uncentered
+			}
 			if estimate.cx_ml {
 				put " ml"
 			}
-			if estimate.cx_detail {
+			if estimate_2.cx_detail {
 				put " detail"
 			}
-			if estimate.vl_groups.isneq("") {
-				optionarg /asis estimate.vl_groups
+			if estimate_2.vl_groups.isneq("") {
+				optionarg /asis estimate_2.vl_groups
 			}
-			if estimate.ed_gwaves.isneq("") {
-				optionarg /asis estimate.ed_gwaves
+			if estimate_2.ed_gwaves.isneq("") {
+				optionarg /asis estimate_2.ed_gwaves
 			}
 END
 
