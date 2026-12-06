@@ -197,7 +197,7 @@ program nwsaom, eclass
 	mata: SaomRatesReset()
 
 	// ml: refuse the options it does not cover before the method-of-moments fit it starts from
-	if "`ml'" != "" _nwsaom_precheck ml, opts(`=cond("`present'`joinat'`leaveat'" != "", "present()/joinat()/leaveat() ", "")'`=cond("`missnet'`missbeh'" != "", "missnet()/missbeh() ", "")'`=cond("`structural'" != "", "structural() ", "")'`=cond("`endow'`creation'`outdegreeendow'`outdegreecreation'`reciprocityendow'`reciprocitycreation'`transtiesendow'`transtiescreation'`linearendow'`linearcreation'`quadraticendow'`quadraticcreation'`avaltendow'`avaltcreation'`avsimendow'`avsimcreation'" != "", "endow/creation", "")') other(`=("`symmetric'`symtype'`ratecov'" != "") | (`actormode' != 0) | (strpos(`"`behavior'"', "|") > 0)')
+	if "`ml'" != "" _nwsaom_precheck ml, opts(`=cond("`present'`joinat'`leaveat'" != "", "present()/joinat()/leaveat() ", "")'`=cond("`missnet'`missbeh'" != "", "missnet()/missbeh() ", "")'`=cond("`structural'" != "", "structural() ", "")'`=cond("`endow'`creation'`outdegreeendow'`outdegreecreation'`reciprocityendow'`reciprocitycreation'`transtiesendow'`transtiescreation'`linearendow'`linearcreation'`quadraticendow'`quadraticcreation'`avaltendow'`avaltcreation'`avsimendow'`avsimcreation'" != "", "endow/creation", "")') other(`=("`ratecov'" != "") | ("`symtype'" != "" & "`symtype'" != "forcing") | (`actormode' != 0) | (strpos(`"`behavior'"', "|") > 0)')
 	if `"`gmm'"' != "" _nwsaom_gmm check, cmd(`"`__ns_cmdline'"')
 
 	// --- endow(effects) creation(effects): RSiena's effect "types" (includeEffects(type = "endow" /

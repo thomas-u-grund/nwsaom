@@ -19,8 +19,9 @@
 {pstd}
 {cmd:nwsaom bayes} is run after {cmd:nwsaom} and samples the posterior distribution of the model that was just fitted (same network waves, same effects, covariates included). It can also be called as
 {cmd:nwsaom_bayes}.
-The fitted model must be one directed one-mode network, with or without one co-evolving behavior, without endowment/creation effects, rate covariates, structural zeros, missing-data or
-composition-change options, and not fitted with {opt groups()}; the native plugin must be installed.
+The fitted model must be one directed one-mode network, with or without one co-evolving behavior, or one non-directed network of the forcing model (the default of {opt symmetric}; RSiena's modelType 2), or two directed one-mode
+networks fitted with {helpb nwsaom_multinet:nwsaom multinet} (without behavior; the effects of each network, the cross-network effects, the constraints {cmd:higher}, {cmd:disjoint}, {cmd:atLeastOne} and {cmd:allowOnly} are part of the chain; the draws of the rates of the second
+network are in the variables {cmd:net2rate}{it:#}). The model has no endowment/creation effects, rate covariates, structural zeros, missing-data or composition-change options, and is not fitted with {opt groups()}; the native plugin must be installed. Two-mode networks and the other non-directed model types are refused with an error message.
 The estimates of the {cmd:nwsaom} fit are the starting values and its covariance matrix gives the proposal distribution for the effects.
 
 {synoptset 28 tabbed}{...}

@@ -56,41 +56,46 @@ static int bml_inverse(const double *A, long n, double *Ainv) {
 static void bml_score(bctx_t *B, const double *th, double *S, double *H) {
 	long pd, r, h, k, l, n = B->n, K = B->K, Kb = B->Kb, KT = B->KT, NR = B->nper * B->nvar, KP = KT + NR;
 	double *E = (double *)calloc((size_t)KT, sizeof(double)), *EE = (double *)calloc((size_t)(KT * KT), sizeof(double)), *w = (double *)calloc((size_t)(n + 3), sizeof(double));
+	double cnt[MAXNETS + 1];
 	const double *thB = th + K;
 	for (k = 0; k < KP; k++) S[k] = 0.0;
 	for (k = 0; k < KP * KP; k++) H[k] = 0.0;
 	for (pd = 0; pd < B->nper; pd++) {
 		bchain_t *c = &B->ch[pd];
-		double cnt[2] = {0.0, 0.0};
+		for (h = 0; h <= MAXNETS; h++) cnt[h] = 0.0;
 		for (r = 0; r < c->R; r++) {
 			const double *src = B->cache + c->off[r];
-			cnt[c->ek[r] ? 1 : 0] += 1.0;
-			if (c->ek[r] == 0) {
+			cnt[c->ek[r]] += 1.0;
+			if (c->ek[r] < B->nnet) {
+				int wv = c->ek[r];
+				long Kw = B->Kn[wv], ks = B->kst[wv], o = B->koff[wv];
+				const double *thw = th + o;
 				double mx = -1e300, Z = 0.0;
 				for (h = 0; h < n; h++) {
 					double u = 0.0;
-					for (k = 0; k < K; k++) u += th[k] * src[h * K + k];
+					if (B->useavail && src[h * ks + Kw] == 0.0) { w[h] = -1e300; continue; }
+					for (k = 0; k < Kw; k++) u += thw[k] * src[h * ks + k];
 					w[h] = u;
 					if (u > mx) mx = u;
 				}
-				for (h = 0; h < n; h++) { w[h] = exp(w[h] - mx); Z += w[h]; }
-				for (k = 0; k < K; k++) E[k] = 0.0;
-				for (k = 0; k < K * K; k++) EE[k] = 0.0;
+				for (h = 0; h < n; h++) { w[h] = (w[h] > -1e299) ? exp(w[h] - mx) : 0.0; Z += w[h]; }
+				for (k = 0; k < Kw; k++) E[k] = 0.0;
+				for (k = 0; k < Kw * Kw; k++) EE[k] = 0.0;
 				for (h = 0; h < n; h++) {
 					double p = w[h] / Z;
-					const double *ch = src + h * K;
-					for (k = 0; k < K; k++) {
+					const double *ch = src + h * ks;
+					for (k = 0; k < Kw; k++) {
 						double pk = p * ch[k];
 						if (pk == 0.0) continue;
 						E[k] += pk;
-						for (l = 0; l <= k; l++) EE[k * K + l] += pk * ch[l];
+						for (l = 0; l <= k; l++) EE[k * Kw + l] += pk * ch[l];
 					}
 				}
 				{
-					const double *cj = src + (size_t)(c->ej[r] - 1) * (size_t)K;
-					for (k = 0; k < K; k++) S[k] += cj[k] - E[k];
+					const double *cj = src + (size_t)(c->ej[r] - 1) * (size_t)ks;
+					for (k = 0; k < Kw; k++) S[o + k] += cj[k] - E[k];
 				}
-				for (k = 0; k < K; k++) for (l = 0; l <= k; l++) H[k * KP + l] += EE[k * K + l] - E[k] * E[l];
+				for (k = 0; k < Kw; k++) for (l = 0; l <= k; l++) H[(o + k) * KP + o + l] += EE[k * Kw + l] - E[k] * E[l];
 			}
 			else {
 				double uD = 0.0, uU = 0.0, mx = 0.0, Z, pD = 0.0, pU = 0.0, p0;
@@ -163,6 +168,7 @@ static int bml_info(const bml_acc_t *A, long KP, double *I, double *Hbar, double
 static ST_retcode ml_run(char *arg) {
 	bctx_t B;
 	const model_t *M;
+	int nnet;
 	long n, K, Kb, KT, nper, NR, KP, pd, k, l, it, nend, nbend, n1, nsub, n2start, n3, nmhfix, sub, nb, nvar;
 	unsigned long long seed;
 	double mult, gain, geo, t0, *th, *rho0, *S, *H, *I, *Hbar, *Cov, *step, *thavg, *tconv, *cov;
@@ -171,10 +177,12 @@ static ST_retcode ml_run(char *arg) {
 	bmoves_t mv;
 	int okinfo, okfinal;
 	char *tok;
+	nnet = b_nnet_req; b_nnet_req = 1;
 	if (!batch_cur->ready) { SF_error("saom_ml: no resident model (BATCHSETUP first)\n"); return 198; }
-	M = &batch_cur->M;
-	if (!bmodel_ok(M, "saom_ml")) return 198;
-	n = M->n; K = M->nterms; Kb = M->nbehterms > 0 ? M->nbehterms : 0; KT = K + Kb; nper = batch_cur->P; nvar = Kb > 0 ? 2 : 1; NR = nper * nvar; KP = KT + NR;
+	if (!bmodel_ok(nnet, "saom_ml")) return 198;
+	M = &bbs_n(nnet, 0)->M;
+	n = M->n; K = 0; for (k = 0; k < nnet; k++) K += bbs_n(nnet, (int)k)->M.nterms;
+	Kb = M->nbehterms > 0 ? M->nbehterms : 0; KT = K + Kb; nper = bbs_n(nnet, 0)->P; nvar = nnet + (Kb > 0 ? 1 : 0); NR = nper * nvar; KP = KT + NR;
 	tok = strtok(arg, " \t");
 	if (!tok) return 198;
 	nend = (long)atof(tok);
@@ -187,7 +195,9 @@ static ST_retcode ml_run(char *arg) {
 	for (pd = 0; pd < NR; pd++) { rho0[pd] = next_double(); th[KT + pd] = rho0[pd]; }
 	if (wire_parse_error) { SF_error("saom_ml: argument string too short\n"); return 198; }
 	if ((long)SF_nvars() < 6 + 3 + KP || (long)SF_nobs() < (KP > nend ? (KP > nbend ? KP : nbend) : (nend > nbend ? nend : nbend))) { SF_error("saom_ml: frame too small\n"); return 198; }
-	if (!bctx_open(&B, M, nend, nbend, seed, th, rho0, mult, nmhfix, nmpd)) { SF_error("saom_ml: out of memory\n"); return 198; }
+	{ int orc = bctx_open(&B, nnet, nend, nbend, seed, th, rho0, mult, nmhfix, nmpd);
+	  if (orc < 0) { SF_error("saom_ml: no admissible order of the observed changes under the constraints between the networks\n"); return 198; }
+	  if (!orc) { SF_error("saom_ml: out of memory\n"); return 198; } }
 	B.geo = geo;
 	S = (double *)calloc((size_t)KP, sizeof(double)); H = (double *)calloc((size_t)(KP * KP), sizeof(double));
 	I = (double *)calloc((size_t)(KP * KP), sizeof(double)); Hbar = (double *)calloc((size_t)(KP * KP), sizeof(double)); Cov = (double *)calloc((size_t)(KP * KP), sizeof(double));

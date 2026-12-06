@@ -18,25 +18,55 @@ program nwsaom_ml, eclass
 	// display options of the coefficient table (ci, level(), noci, nopvalues, cformat(), ...)
 	local tabopts `"`options'"'
 	_nwsaom_tabopts __chk check, `tabopts'
-	if `"`e(cmd)'"' != "nwsaom" {
+	if !inlist(`"`e(cmd)'"', "nwsaom", "nwsaom_multinet") {
 		di as err "nwsaom ml works on the model of the last nwsaom fit."
 		exit 301
 	}
+	local mn = (`"`e(cmd)'"' == "nwsaom_multinet")
+	if `mn' {
+		capture mata: __nwsaom_mn_M1.nparam()
+		if _rc {
+			di as err "no fitted nwsaom multinet model available."
+			exit 498
+		}
+		if e(twomode1) == 1 | e(twomode2) == 1 {
+			di as err "{p 0 0 2}maximum likelihood estimation after nwsaom multinet is not yet available with a two-mode network.{p_end}"
+			exit 198
+		}
+		if "$NWSAOM_MNSYM" != "" {
+			di as err "{p 0 0 2}maximum likelihood estimation after nwsaom multinet is not yet available with a non-directed network.{p_end}"
+			exit 198
+		}
+		if e(has_behavior) == 1 {
+			di as err "{p 0 0 2}maximum likelihood estimation after nwsaom multinet is not yet available with a co-evolving behavior.{p_end}"
+			exit 198
+		}
+	}
 	capture mata: __nwsaom_last_M.nparam()
-	if _rc {
+	if !`mn' & _rc {
 		di as err "no fitted nwsaom model available."
 		exit 498
 	}
-	mata: st_numscalar("__nwsaom_sflast", SaomStructLastOn())
+	if `mn' scalar __nwsaom_sflast = 0
+	else mata: st_numscalar("__nwsaom_sflast", SaomStructLastOn())
 	if scalar(__nwsaom_sflast) == 1 {
 		di as err "{p 0 0 2}maximum likelihood estimation is not yet available with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
 		exit 198
 	}
-	if e(twomode) == 1 | `"`e(symtype)'"' != "" | `"`e(ratecov)'"' != "" {
-		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network with at most one co-evolving behavior, without two-mode data, non-directed models or rate covariates.{p_end}"
+	local symval = 0
+	if !`mn' & `"`e(symtype)'"' != "" {
+		if `"`e(symtype)'"' != "forcing" {
+			di as err "{p 0 0 2}maximum likelihood estimation of a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only, as the other model types need other chains.{p_end}"
+			exit 198
+		}
+		local symval = 4
+	}
+	if !`mn' & (e(twomode) == 1 | `"`e(ratecov)'"' != "") {
+		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network (or one non-directed network of the forcing model) with at most one co-evolving behavior, without two-mode data or rate covariates.{p_end}"
 		exit 198
 	}
-	mata: st_numscalar("__nwsaom_ml_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0)
+	if !`mn' mata: st_numscalar("__nwsaom_ml_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0)
+	if `mn' scalar __nwsaom_ml_bad = 0
 	if scalar(__nwsaom_ml_bad) == 1 | `"`e(missnet)'`e(missbeh)'`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
 		di as err "{p 0 0 2}maximum likelihood estimation does not cover endowment/creation effects, present()/joinat()/leaveat(), structural() or missing-data options.{p_end}"
 		exit 198
@@ -44,13 +74,26 @@ program nwsaom_ml, eclass
 	local nwaves = e(nwaves)
 	local nper = `nwaves' - 1
 	local coev = (e(has_behavior) == 1)
-	local NR = `nper' * (1 + `coev')
+	if `mn' local coev = 0
+	local nvar = 1 + `coev' + `mn'
+	local NR = `nper' * `nvar'
 	tempname b rt out bb VV rr rrb
 	matrix `b' = e(b)
 	local names : colnames `b'
 	local K = colsof(`b')
-	_nwsaom_getrates `nper' `coev'
-	matrix `rt' = r(rt)
+	if `mn' {
+		tempname rmn
+		matrix `rmn' = e(rates)
+		matrix `rt' = J(1, `NR', 0)
+		forvalues pd = 1/`nper' {
+			matrix `rt'[1, `pd'] = `rmn'[1, `pd']
+			matrix `rt'[1, `nper' + `pd'] = `rmn'[2, `pd']
+		}
+	}
+	else {
+		_nwsaom_getrates `nper' `coev'
+		matrix `rt' = r(rt)
+	}
 	if "`theta0'" != "" {
 		forvalues k = 1/`K' {
 			matrix `b'[1, `k'] = `: word `k' of `theta0''
@@ -63,7 +106,7 @@ program nwsaom_ml, eclass
 	}
 	if `seed' < 0 local seed = floor(runiform() * 1e9) + 1
 	local gs ""
-	forvalues pd = 1/`nwaves' {
+	if !`mn' forvalues pd = 1/`nwaves' {
 		local gs `gs'`=cond(`pd' > 1, ", ", "")'&__nwsaom_last_G`pd'
 	}
 	if `coev' local mbs "__nwsaom_last_Mbeh, __nwsaom_last_Behwaves, __nwsaom_beh_minval, __nwsaom_beh_maxval"
@@ -73,9 +116,10 @@ program nwsaom_ml, eclass
 		mata: __nwsaom_ml_Bw0 = J(1, 0, NULL)
 		local mbs "__nwsaom_ml_Mb0, __nwsaom_ml_Bw0, 0, 0"
 	}
-	mata: __nwsaom_ml_Gs = (`gs')
+	if !`mn' mata: __nwsaom_ml_Gs = (`gs')
 	di as txt "{p 0 0 2}Maximum likelihood (iterations: phase 1 `n1', phase 2 `nsub' x `nstart2', phase 3 `n3') ...{p_end}"
-	mata: st_matrix("`out'", SaomMLRun(__nwsaom_ml_Gs, `nper', __nwsaom_last_M, `coev', `mbs', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom'))
+	if `mn' mata: st_matrix("`out'", SaomMNMLRun(`nper', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom'))
+	else mata: st_matrix("`out'", SaomMLRun(__nwsaom_ml_Gs, `nper', __nwsaom_last_M, `coev', `mbs', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `symval'))
 	capture mata: mata drop __nwsaom_ml_Gs __nwsaom_ml_Mb0 __nwsaom_ml_Bw0
 	local KP = `K' + `NR'
 	local ok = scalar(__saom_ml_okinfo)
@@ -124,7 +168,24 @@ program nwsaom_ml, eclass
 	matrix `r2' = e(rates_ml)
 	matrix `r3' = `r2'[1..2, 1..`nper']
 	matrix rownames `r3' = rate se
-	if `nper' > 1 ereturn matrix rates = `r3'
+	if `mn' {
+		// the layout of nwsaom multinet: rate_net1 rate_net2 se_net1 se_net2 by period; the ml rows (rate, se, tconv) of network 2 are in e(rates_net2_ml)
+		tempname rn4 rb2
+		matrix `rn4' = J(4, `nper', 0)
+		matrix `rb2' = `rr'[1..3, `nper' + 1..`NR']
+		forvalues pd = 1/`nper' {
+			matrix `rn4'[1, `pd'] = `rr'[1, `pd']
+			matrix `rn4'[2, `pd'] = `rr'[1, `nper' + `pd']
+			matrix `rn4'[3, `pd'] = `rr'[2, `pd']
+			matrix `rn4'[4, `pd'] = `rr'[2, `nper' + `pd']
+		}
+		matrix colnames `rn4' = `rcn'
+		matrix rownames `rn4' = rate_net1 rate_net2 se_net1 se_net2
+		matrix colnames `rb2' = `rcn'
+		ereturn matrix rates_net2_ml = `rb2'
+		ereturn matrix rates = `rn4'
+	}
+	else if `nper' > 1 ereturn matrix rates = `r3'
 	else {
 		ereturn scalar rate = el(`r3', 1, 1)
 		ereturn scalar rate_se = el(`r3', 2, 1)
@@ -148,8 +209,12 @@ program nwsaom_ml, eclass
 		di as txt "Maximum likelihood estimates (Robbins-Monro on the score of the augmented data)"
 		_nwsaom_tabopts __t, `tabopts'
 		ereturn display, `__t'
-		di as txt "Rate parameters (one per inter-wave period):"
+		di as txt "Rate parameters (one per inter-wave period" cond(`mn', ", network 1" , "") "):"
 		_nwsaom_matlist e(rates_ml), format(%9.4f) border(top bottom)
+		if `mn' {
+			di as txt "Rate parameters of network 2:"
+			_nwsaom_matlist e(rates_net2_ml), format(%9.4f) border(top bottom)
+		}
 		if `coev' {
 			di as txt "Behavior rate parameters:"
 			_nwsaom_matlist e(rates_beh_ml), format(%9.4f) border(top bottom)

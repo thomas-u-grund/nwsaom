@@ -152,7 +152,7 @@ program define nwsaom_multinet, eclass
 		local __mn_cmdline = trim(substr(`"`__mn_cmdline'"', 2, .))
 	}
 	local __mn_cmdline `"nwsaom multinet, `__mn_cmdline'"'
-	syntax , NET1(string) NET2(string) [ NOCONSTRaints NOALLOWonly EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
+	syntax , NET1(string) NET2(string) [ ML MLOPTIONS(string) NOCONSTRaints NOALLOWonly EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
 		K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) ACTORmode(integer 2) * ]
 	global NWSAOM_NOCONSTRAINT "`noconstraints'"
 	global NWSAOM_NOALLOWONLY "`noallowonly'"
@@ -476,6 +476,7 @@ program define nwsaom_multinet, eclass
 	ereturn post `b' `V', depname(SAOM) obs(`nodes')
 	ereturn matrix target = `tg'
 	ereturn scalar nwaves = `nw1'
+	ereturn scalar has_behavior = `hasbeh'
 	ereturn scalar twomode1 = `__tm1'
 	ereturn scalar twomode2 = `__tm2'
 	if `__tmany' {
@@ -509,4 +510,5 @@ program define nwsaom_multinet, eclass
 	_nwsaom_matlist e(rates), format(%8.3f) border(top bottom)
 	di as text "Overall maximum convergence ratio: " as result %5.3f e(tconv_max) as text " (criterion: below 0.25; " cond(e(tconv_max) < 0.25, "met", "{bf:not met}") ")"
 	if e(tconv_max) >= 0.25 di as text "To refit starting from these estimates, type {bf:nwsaom refit}."
+	if "`ml'" != "" nwsaom_ml, `mloptions' `__mn_tabopts'
 end

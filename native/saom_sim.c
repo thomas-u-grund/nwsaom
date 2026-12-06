@@ -9049,6 +9049,22 @@ STDLL stata_call(int argc, char *argv[]) {
 		free(buf);
 		return rc;
 	}
+	if ((strncmp(argv[0], "MNBAYESRUN", 10) == 0 || strncmp(argv[0], "MNMLRUN", 7) == 0) && strchr(argv[0], '|')) {
+		/* protocol 200: the Bayesian sampler / maximum likelihood over several dependent networks: MNBAYESRUN<nnet>| and MNMLRUN<nnet>| (the slots of BATCHSETUP<k>|) */
+		int isb = (strncmp(argv[0], "MNBAYESRUN", 10) == 0);
+		const char *q = argv[0] + (isb ? 10 : 7);
+		char *bar = strchr(argv[0], '|');
+		char *buf = (char *)malloc(strlen(argv[0]) + 1);
+		ST_retcode rc;
+		int nn = atoi(q);
+		if (nn < 2 || nn > MAXNETS) { free(buf); SF_error("saom_sim: MNBAYESRUN/MNMLRUN need 2 to 4 networks\n"); return 198; }
+		strcpy(buf, bar + 1);
+		b_nnet_req = nn;
+		rc = isb ? bayes_run(buf) : ml_run(buf);
+		b_nnet_req = 1;
+		free(buf);
+		return rc;
+	}
 	if (strncmp(argv[0], "BAYESRUN|", 9) == 0) {
 		char *buf = (char *)malloc(strlen(argv[0]) + 1);
 		ST_retcode rc;
