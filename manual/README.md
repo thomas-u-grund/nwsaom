@@ -6,7 +6,7 @@
 
 The manual's title and citation carry no version number; the title page states the series it describes (`\manualseries`, valid for 1.11.x). The exact version and date of the release that produced the listings are two more macros in `nwsaom_manual.tex` (written by `tools/set_version.py`):
 
-    \newcommand{\manualseries}{1.9}
+    \newcommand{\manualseries}{1.11}
     \newcommand{\pkgversion}{1.2.0}
     \newcommand{\pkgdate}{26 October 2026}
 
