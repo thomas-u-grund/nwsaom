@@ -165,7 +165,9 @@ Composition change implies unconditional estimation. Data preparation (coding of
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{9.8cm}@{}}
 \toprule Option & Meaning \\ \midrule \endhead
-\opt{ml}, \opt{mloptions(\emph{string})} & Maximum likelihood instead of the method of moments, for one directed one-mode network with or without one behavior (a fit with an option it does not cover stops before the estimation starts); controls \opt{n1()}, \opt{nsub()}, \opt{nstart2()}, \opt{n3()}, \opt{mult()}, \opt{gain()}, \opt{seed()} (Section~\ref{sec:ml}). \\
+\opt{ml}, \opt{mloptions(\emph{string})} & Maximum likelihood instead of the method of moments, for one directed network with or without one behavior, one non-directed network of the forcing model and one two-mode network (no behavior); missing tie and behavior values are allowed for a directed or two-mode network; after \opt{groups()} a directed network without behavior is estimated over all groups (a fit with an option it does not cover stops before the estimation starts); controls \opt{n1()}, \opt{nsub()}, \opt{nstart2()}, \opt{n3()}, \opt{mult()}, \opt{gain()}, \opt{seed()} (Section~\ref{sec:ml}). \\
+\opt{gmm(\emph{statlist})} & Generalized method of moments (RSiena's \texttt{gmm = TRUE}): extra statistics enter the moment conditions (Section~\ref{sec:gmm}). Works with \opt{missnet()}, \opt{present()}, \opt{joinat()}, \opt{leaveat()}, \opt{groups()} and, for a non-directed network, with the covariate statistics \texttt{egox:}\emph{varname} and \texttt{simx:}\emph{varname}. \\
+\opt{noallowonly} & Simulate both directions in every period, also in a period in which the observed network only gains (only loses) ties or a behavior only increases (decreases); by default such a period follows RSiena's \texttt{allowOnly} rule (Section~\ref{sec:allowonly}). \\
 \opt{unconditional} & Unconditional method of moments for a network-only model; the rates become method-of-moments parameters. The default for a network-only model is conditional estimation. Co-evolution, \texttt{nwsaom multinet} and \texttt{nwsaom multiplex} models are always unconditional. \\
 \opt{rate0(numlist)} & Starting value(s) of the rate(s) of an unconditional network-only fit: one value or one per period. Default: RSiena's closed-form value from the data. Not used under conditional estimation. \\
 \opt{theta0(numlist)} & Starting values of the coefficients, one per effect in the order of \texttt{e(b)} (the error message lists the order if the argument is missing or has the wrong length). Default all zero, except that \opt{outdegree} of a network-only model starts at RSiena's data-derived value. \texttt{nwsaom refit} restarts the last fit from its estimates (Chapter~\ref{ch:estimation}). \\
@@ -184,6 +186,7 @@ nwsaom multinet, net1(namelist) net2(namelist) [eff1(effects) eff2(effects)
         cross1(effects) cross2(effects) sym1 sym2 actormode(#) tvcov(groups)
         behavior(namelist) beheff1(effects) beheff2(effects) beheff12(effects)
         beheff21(effects) behint(interactions) missbeh(namelist)
+        gmm(statlist) ml mloptions(string) noconstraints noallowonly
         theta0(numlist) fix(namelist) k0(#) k3(#) firstg(#) seed(#)]
 \end{lstlisting}
 Two networks on the same actors evolve together (RSiena's two dependent network variables); estimation is unconditional, with a rate per network and period. Native only.
@@ -193,6 +196,7 @@ Two networks on the same actors evolve together (RSiena's two dependent network 
   \item \opt{cross1()} lists the cross-network effects of network 1 that depend on network 2, \opt{cross2()} those of network 2 on network 1 (the basic ones are \opt{crprod crprodrecip crprodmutual from frommutual fromany to toback torecip clxwx clxwx1 clxwx2 mixedinxw}; there are many further families, with a covariate, a changing covariate (\opt{tvcov()}) or a dyadic covariate matrix; a parameter follows a colon, for example \texttt{from:2}). The cross-network statistics read the other network at the start of the period, the simulation its current state, as RSiena does.
   \item \opt{sym1} and \opt{sym2} declare the first, respectively second network non-directed.
   \item \opt{behavior()} adds one behavior; \opt{beheff1()} and \opt{beheff2()} give its effects driven by the first and by the second network, \opt{beheff12()} and \opt{beheff21()} the effects of both networks, \opt{behint()} interactions of behavior effects and \opt{missbeh()} flags missing behavior values (Section~\ref{sec:mn-behavior}).
+  \item \opt{gmm()} estimates by the generalized method of moments with the statistics of the second network \opt{crprod}, \opt{from} and \opt{to} (written \texttt{net1:}\emph{name} or \texttt{net2:}\emph{name}); \opt{ml} estimates by maximum likelihood (controls in \opt{mloptions()}). \opt{noconstraints} switches off the detection of constraints between the two networks (Section~\ref{sec:constraints}); \opt{noallowonly} simulates both directions in every period (Section~\ref{sec:allowonly}).
   \item \opt{theta0()} and \opt{fix()} give the starting values and hold effects fixed; \texttt{estat score} and \texttt{estat timetest} are available afterwards.
 \end{itemize}
 

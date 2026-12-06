@@ -37,7 +37,7 @@ A network is declared from an adjacency matrix with \texttt{nwset, mat()} or fro
   2.     nwtomata glasgow`w', mat(M`w')
   3.     mata: st_matrix("A`w'", M`w')
   4. }
-. keep smoke1 alcohol1 alcohol2 alcohol3
+. keep _nwnode smoke1 alcohol1 alcohol2 alcohol3
 . save glasgow_cov, replace
 . nwclear
 . use glasgow_cov, clear
