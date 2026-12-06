@@ -1,4 +1,4 @@
-*! version 1.10.2  06dec2026 _nwsaom_bayesh: hierarchical Bayesian analysis of several groups after nwsaom, groups() (the model of multiSiena's multi_siena)
+*! version 1.10.2  01dec2026 _nwsaom_bayesh: hierarchical Bayesian analysis of several groups after nwsaom, groups() (the model of multiSiena's multi_siena)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
