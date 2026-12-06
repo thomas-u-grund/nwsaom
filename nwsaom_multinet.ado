@@ -263,9 +263,40 @@ program define nwsaom_multinet, eclass
 			di "{err}actormode() must be 1 or 2 (the mode whose nodes are the actors)."
 			error 198
 		}
-		if "`behavior'" != "" {
-			di "{err}a two-mode network is not available together with behavior() in nwsaom multinet."
+		if "`behavior'" != "" & "`missbeh'`behint'`beheff12'`beheff21'" != "" {
+			di "{p 0 0 2}{err}with a two-mode network, behavior() does not take missbeh(), behint(), beheff12() or beheff21().{p_end}"
 			error 198
+		}
+		if "`behavior'" != "" {
+			foreach __t in `cross1' `cross2' {
+				if strpos("`__t'", ":behavior") {
+					di "{p 0 0 2}{err}`__t': the behavior is not available as the covariate of a cross-network effect together with a two-mode network.{p_end}"
+					error 198
+				}
+			}
+			forvalues __s = 1/2 {
+				if `__tm`__s'' {
+					foreach __t of local eff`__s' {
+						if inlist("`__t'", "behsim", "behaltx", "behegoplusalt") | substr("`__t'", 1, 7) == "netbeh:" {
+							di "{p 0 0 2}{err}eff`__s'(): `__t' is not available for a two-mode network (the behavior effect on the two-mode network is behegox).{p_end}"
+							error 198
+						}
+					}
+				}
+			}
+		}
+		if "`behavior'" != "" {
+			// the behavior effects driven by a two-mode member: only those that read the actor's own ties or the degrees of the events
+			forvalues __s = 1/2 {
+				if `__tm`__s'' {
+					foreach __t of local beheff`__s' {
+						if !inlist("`__t'", "outdeg", "outisolate", "popalt", "totpopalt", "linear", "quadratic") {
+							di "{p 0 0 2}{err}beheff`__s'(): `__t' is not available for a two-mode network (available: outdeg, outisolate, popalt, totpopalt).{p_end}"
+							error 198
+						}
+					}
+				}
+			}
 		}
 		forvalues __s = 1/2 {
 			forvalues __w = 1/`nw`__s'' {
@@ -348,6 +379,7 @@ program define nwsaom_multinet, eclass
 			if "`__mv'" != "" mata: SaomMNAddBeh("`__v'", `nodes', "`__mv'")
 			else mata: SaomMNAddBeh("`__v'", `nodes')
 		}
+		if `__tmany' mata: SaomMNPadBeh(`nodes')
 		if "`missbeh'" != "" mata: SaomMNImputeBeh(`nb', `nodes')
 		mata: __nwsaom_mn_behmin = SaomMNBehMin(__nwsaom_mn_Bw)
 		mata: __nwsaom_mn_behmax = SaomMNBehMax(__nwsaom_mn_Bw)
@@ -371,7 +403,7 @@ program define nwsaom_multinet, eclass
 		mata: __nwsaom_mn_M`__s'.init()
 		foreach __t of local eff`__s' {
 			gettoken __e __v : __t, parse(":")
-			if `__tm`__s'' & !inlist("`__e'", "outdegree", "indegpop", "outact", "cycle4") {
+			if `__tm`__s'' & !inlist("`__e'", "outdegree", "indegpop", "outact", "cycle4") & !("`__e'" == "behegox" & "`behavior'" != "") {
 				di "{p 0 0 2}{err}`__e' is not available for a two-mode network in nwsaom multinet (available: outdegree indegpop outact cycle4).{p_end}"
 				error 198
 			}
@@ -438,7 +470,13 @@ program define nwsaom_multinet, eclass
 	}
 	local hasbeh = ("`behavior'" != "")
 	if `hasbeh' {
-		if "`beheff1'`beheff2'`beheff12'`beheff21'" == "" local beheff1 "linear quadratic avalt"
+		if "`beheff1'`beheff2'`beheff12'`beheff21'" == "" {
+			if `__tm1' {
+				local beheff1 "linear quadratic"
+				local beheff2 "avalt"
+			}
+			else local beheff1 "linear quadratic avalt"
+		}
 		// covariate, shape and further network effects named as family:variable (see _nwsaom_mnbeh.ado)
 		_nwsaom_mnbeh, nodes(`nodes') eff1(`beheff1') eff2(`beheff2')
 		local beheff1 "`r(eff1)'"
@@ -459,7 +497,7 @@ program define nwsaom_multinet, eclass
 		mata: SaomMNAddBehInt(__nwsaom_mn_Mbeh, "`behint'")
 		mata: st_local("__n34", strofreal(__nwsaom_mn_Mbeh.nterms - `__n1' - `__n2'))
 		mata: __nwsaom_mn_net2flag = (J(1, `__n1', 0), J(1, `__n2', 1), J(1, `__n34', 0))
-		mata: __nwsaom_mn_Mbeh.setsimmean(saom_similarity_mean(__nwsaom_mn_Bw, __nwsaom_mn_behmax - __nwsaom_mn_behmin))
+		mata: __nwsaom_mn_Mbeh.setsimmean(SaomMNSimMean(__nwsaom_mn_Bw, __nwsaom_mn_behmax - __nwsaom_mn_behmin))
 	}
 	// theta0() / fix(): starting values and fixed effects, in the order of the coefficients (net1_*, net2_*, beh_*)
 	if "`theta0'`fix'" != "" {

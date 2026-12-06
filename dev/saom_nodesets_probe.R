@@ -1,0 +1,22 @@
+suppressMessages(library(RSiena))
+
+nA<-30;nE<-12
+Bm <- lapply(1:3, function(w) as.matrix(read.csv(sprintf("dev/saom_mn2m_B%d.csv", w), header = FALSE)))
+Fm <- lapply(1:3, function(w) as.matrix(read.csv(sprintf("dev/saom_mn2m_F%d.csv", w), header = FALSE)))
+Fd <- sienaDependent(array(unlist(Fm), dim = c(nA, nA, 3)), nodeSet = "A")
+Bd <- sienaDependent(array(unlist(Bm), dim = c(nA, nE, 3)), type = "bipartite", nodeSet = c("A", "E"))
+set.seed(1)
+bA <- sienaDependent(cbind(sample(1:3,nA,T),sample(1:3,nA,T),sample(1:3,nA,T)), type="behavior", nodeSet="A")
+bE <- sienaDependent(cbind(sample(1:3,nE,T),sample(1:3,nE,T),sample(1:3,nE,T)), type="behavior", nodeSet="E")
+ns <- list(A = sienaNodeSet(nA, "A"), E = sienaNodeSet(nE, "E"))
+d <- sienaDataCreate(Fd=Fd,Bd=Bd,bA=bA,bE=bE, nodeSets=ns)
+e <- getEffects(d)
+x <- as.data.frame(unclass(e)[c("name","shortName","type","interaction1","interaction2","effectName")])
+x <- x[x$name %in% c("bA","bE"),]
+print(table(x$name))
+print(x[x$name=="bE",c("shortName","type","interaction1","effectName")], right=FALSE)
+print(x[x$name=="bA" & x$interaction1 %in% c("Bd","Fd"),c("shortName","type","interaction1","effectName")], right=FALSE)
+y <- as.data.frame(unclass(e)[c("name","shortName","type","interaction1","effectName")])
+cat("Bd with interaction1 not Fd/Bd:\n"); print(unique(y[y$name=="Bd" & y$interaction1!="" ,c("shortName","interaction1")])[1:60,])
+cat("Fd rows involving bA/bE:\n"); print(y[y$name=="Fd" & y$interaction1 %in% c("bA","bE"),c("shortName","interaction1")])
+cat("Bd rows involving bA/bE:\n"); print(y[y$name=="Bd" & y$interaction1 %in% c("bA","bE"),c("shortName","interaction1")])

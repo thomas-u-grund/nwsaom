@@ -1,0 +1,32 @@
+  effectNumber effectName      shortName include fix   test  initialValue parm
+1 16           Fd: reciprocity recip     TRUE    FALSE FALSE          0   0   
+  effectNumber effectName            shortName include fix   test  initialValue
+1 930          bA average alter (Fd) avAlt     TRUE    FALSE FALSE          0  
+  parm
+1 0   
+  effectNumber effectName        shortName include fix   test  initialValue
+1 987          bA outdegree (Bd) outdeg    TRUE    FALSE FALSE          0  
+  parm
+1 0   
+  effectNumber effectName shortName include fix   test  initialValue parm
+1 641          Bd: bA ego egoX      TRUE    FALSE FALSE          0   0   
+  effectNumber effectName shortName include fix   test  initialValue parm
+1 278          Fd: bA ego egoX      TRUE    FALSE FALSE          0   0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpcGrHuo/Sienabcc42beed903.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd egoX@Fd Rate@Bd Rate@Bd density@Bd egoX@Bd Rate@bA Rate@bA linear@bA quad@bA avAlt@bA outdeg@bA 
+RSIENA seed 1 targets 47 45 241 32 -4.222 26 37 203 0.556 15 9 -0.333 58.185 -7.698 -9 
+ est 1.714 1.642 -0.027 -0.066 -0.188 0.997 1.457 0.18 -0.027 1.02 0.561 1.186 0.358 -1.256 -0.304 
+ se 0.272 0.262 0.187 0.326 0.339 0.209 0.244 0.171 0.248 0.446 0.212 1.055 0.302 1.578 0.306 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpcGrHuo/Sienabcc44de96a7d.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd egoX@Fd Rate@Bd Rate@Bd density@Bd egoX@Bd Rate@bA Rate@bA linear@bA quad@bA avAlt@bA outdeg@bA 
+RSIENA seed 2 targets 47 45 241 32 -4.222 26 37 203 0.556 15 9 -0.333 58.185 -7.698 -9 
+ est 1.734 1.645 -0.039 -0.064 -0.193 0.996 1.466 0.168 -0.028 1.003 0.569 1.228 0.364 -1.282 -0.311 
+ se 0.271 0.254 0.203 0.338 0.341 0.209 0.243 0.172 0.24 0.42 0.213 1.041 0.307 1.466 0.294 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpcGrHuo/Sienabcc4174e5c81.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd egoX@Fd Rate@Bd Rate@Bd density@Bd egoX@Bd Rate@bA Rate@bA linear@bA quad@bA avAlt@bA outdeg@bA 
+RSIENA seed 3 targets 47 45 241 32 -4.222 26 37 203 0.556 15 9 -0.333 58.185 -7.698 -9 
+ est 1.717 1.637 -0.015 -0.071 -0.212 0.99 1.449 0.191 -0.017 1.002 0.569 1.229 0.361 -1.308 -0.314 
+ se 0.266 0.248 0.204 0.325 0.35 0.208 0.253 0.172 0.243 0.333 0.22 0.96 0.29 1.456 0.284 

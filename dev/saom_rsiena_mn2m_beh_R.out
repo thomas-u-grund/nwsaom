@@ -1,0 +1,38 @@
+  effectNumber effectName      shortName include fix   test  initialValue parm
+1 16           Fd: reciprocity recip     TRUE    FALSE FALSE          0   0   
+  effectNumber effectName            shortName include fix   test  initialValue
+1 930          bA average alter (Fd) avAlt     TRUE    FALSE FALSE          0  
+  parm
+1 0   
+  effectNumber effectName        shortName include fix   test  initialValue
+1 987          bA outdegree (Bd) outdeg    TRUE    FALSE FALSE          0  
+  parm
+1 0   
+  effectNumber effectName shortName include fix   test  initialValue parm
+1 641          Bd: bA ego egoX      TRUE    FALSE FALSE          0   0   
+  effectNumber effectName                       shortName include fix   test 
+1 567          Bd: indegree - popularity (sqrt) inPopSqrt TRUE    FALSE FALSE
+2 573          Bd: outdegree - activity         outAct    TRUE    FALSE FALSE
+  initialValue parm
+1          0   0   
+2          0   0   
+  effectNumber effectName shortName include fix   test  initialValue parm
+1 278          Fd: bA ego egoX      TRUE    FALSE FALSE          0   0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpXPOxaU/Sienabe707260d4f5.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd egoX@Fd Rate@Bd Rate@Bd density@Bd inPopSqrt@Bd outAct@Bd egoX@Bd Rate@bA Rate@bA linear@bA quad@bA avAlt@bA outdeg@bA 
+RSIENA seed 1 targets 47 45 241 32 -4.222 26 37 203 611.292 817 0.556 15 9 -0.333 58.185 -7.698 -9 
+ est 1.711 1.639 -0.018 -0.065 -0.194 0.992 1.465 0.203 0.159 -0.065 0.002 1.009 0.567 1.254 0.359 -1.3 -0.324 
+ se 0.273 0.253 0.199 0.333 0.376 0.203 0.244 1.218 0.326 0.101 0.253 0.396 0.237 1.056 0.3 1.522 0.308 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpXPOxaU/Sienabe70333d5b7d.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd egoX@Fd Rate@Bd Rate@Bd density@Bd inPopSqrt@Bd outAct@Bd egoX@Bd Rate@bA Rate@bA linear@bA quad@bA avAlt@bA outdeg@bA 
+RSIENA seed 2 targets 47 45 241 32 -4.222 26 37 203 611.292 817 0.556 15 9 -0.333 58.185 -7.698 -9 
+ est 1.728 1.651 -0.04 -0.065 -0.189 0.996 1.462 0.2 0.159 -0.065 0.001 0.999 0.57 1.261 0.366 -1.336 -0.323 
+ se 0.258 0.25 0.192 0.327 0.337 0.202 0.26 1.274 0.331 0.108 0.276 0.399 0.217 1.057 0.304 1.788 0.31 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpXPOxaU/Sienabe7014185d3.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd egoX@Fd Rate@Bd Rate@Bd density@Bd inPopSqrt@Bd outAct@Bd egoX@Bd Rate@bA Rate@bA linear@bA quad@bA avAlt@bA outdeg@bA 
+RSIENA seed 3 targets 47 45 241 32 -4.222 26 37 203 611.292 817 0.556 15 9 -0.333 58.185 -7.698 -9 
+ est 1.714 1.648 -0.026 -0.07 -0.192 0.988 1.465 0.234 0.153 -0.066 -0.001 1.017 0.566 1.243 0.36 -1.301 -0.32 
+ se 0.266 0.254 0.189 0.334 0.351 0.203 0.247 1.205 0.319 0.105 0.276 0.362 0.242 0.959 0.295 1.366 0.284 
