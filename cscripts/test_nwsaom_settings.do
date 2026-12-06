@@ -128,6 +128,6 @@ capture nwsaom, wave1(w1) wave2(w2) outdegree reciprocity settings symmetric
 assert _rc == 198
 di "PASS settings does not combine with symmetric"
 quietly nwsaom, wave1(w1) wave2(w2) outdegree reciprocity settings seed(1)
-capture estat gof
+capture estat importance
 assert _rc == 198
-di "PASS estat after a settings fit is refused"
+di "PASS estat importance after a settings fit is refused (estat gof and estat simulate: test_nwsaom_estatx)"

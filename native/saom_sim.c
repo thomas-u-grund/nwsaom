@@ -5512,6 +5512,7 @@ static void cont_step(const model_t *M, graph_t *g, double *z, double *behc, lon
    __saom_native_stepcap; the Mata caller stops with an error. Only set while a batch runs. */
 static volatile int saom_stepcap_on = 0, saom_stepcap_hit = 0;
 static int md1_val = 0;	/* MAXDEG1|: RSiena's MaxDegree for the next single-call simulation */
+static int set1_on = 0; static double set1_ru = 0.0, set1_rp = 0.0;	/* SETTINGS1|ru rp: the next single-call simulation is a settings-model run (RSiena's createSettings) with these universal and primary setting rates */
 static int ud1_flag = 0, ud1_beh = 0;	/* UPDOWN1|: the allowOnly flag of the next single-call simulation */
 static __thread long *ud_buf = NULL;	/* allowOnly: the permitted alternatives of the acting ego */
 static __thread long ud_cap = 0;
@@ -7987,6 +7988,7 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 		free(u[net]); free(ev[net]); free(tt[net]); free(c3[net]); free(chg[net]);
 	}
 	free(ijx); free(availbuf);
+	if (mn_keepfinal && hasb) { R[0].behfinal = (double *)malloc((size_t)(n + 1) * sizeof(double)); memcpy(R[0].behfinal, bv, (size_t)(n + 1) * sizeof(double)); }
 	free(bv); free(behc); free(behc0);
 	return 0;
 }
@@ -8130,6 +8132,7 @@ static ST_retcode mn_run(char *arg) {
 	if (mn_finres) {
 		long u2;
 		for (u2 = 0; u2 < mn_finK * mn_finP * mn_finnnet; u2++) if (mn_finres[u2].gfinal) { graph_free(mn_finres[u2].gfinal); free(mn_finres[u2].gfinal); }
+		for (u2 = 0; u2 < mn_finK * mn_finP * mn_finnnet; u2++) free(mn_finres[u2].behfinal);
 		free(mn_finres); mn_finres = NULL;
 	}
 	if (mn_keepfinal) { mn_finres = res; mn_finK = K; mn_finP = P; mn_finnnet = nnet; mn_keepfinal = 0; }
@@ -8148,6 +8151,19 @@ static ST_retcode mn_fin(char *arg) {
 	if (!g) { SF_error("saom_sim: MNFIN: no kept end network\n"); return 198; }
 	n = batch_states[0].M.n;
 	for (i = 1; i <= n; i++) for (j = 1; j <= n; j++) SF_vstore((int)j, (int)i, (i != j && has_edge(g, i, j)) ? 1.0 : 0.0);
+	return 0;
+}
+
+/* MNFINB|k pd (0-based): the end behavior of that run (a multinet model with a behavior) in rows 1..n of variable 1 */
+static ST_retcode mn_finb(char *arg) {
+	long k, pd, i, n;
+	const double *bf;
+	k = (long)atof(strtok(arg, " 	")); pd = next_long();
+	if (!mn_finres || k < 0 || k >= mn_finK || pd < 0 || pd >= mn_finP) { SF_error("saom_sim: MNFINB: no kept end behavior\n"); return 198; }
+	bf = mn_finres[(k * mn_finP + pd) * mn_finnnet].behfinal;
+	if (!bf) { SF_error("saom_sim: MNFINB: no kept end behavior\n"); return 198; }
+	n = batch_states[0].M.n;
+	for (i = 1; i <= n; i++) SF_vstore(1, (int)i, bf[i]);
 	return 0;
 }
 
@@ -8412,6 +8428,7 @@ static ST_retcode legacy_call(char *arg0) {
 	}
 	{ long *so0 = M.struct_off, *sj0 = M.struct_j, *fo0 = M.fr_off, *fj0 = M.fr_j;
 	M.updown = ud1_flag; ud1_flag = 0; M.behud = ud1_beh; ud1_beh = 0; M.maxdeg = md1_val;
+	if (set1_on) { M.settings = 1; M.need_adj = 1; P.rate = set1_ru; P.rateBeh = set1_rp; set1_on = 0; }
 	sf1_attach(&M);
 	simulate_period(&M, &PD, &P, rngseed, 1, &R);
 	/* the merged lists belong to sf1 (released below); the model's own lists are freed with the call's other memory */
@@ -8632,6 +8649,7 @@ static ST_retcode contrib_cmd(char *arg) {
 	unsigned char *ijx;
 	simparams_t P;
 	long actor, k;
+	const model_t *MB; const period_t *PDB;
 	char *tok = strtok(arg, " \t");
 	if (!tok || !batch_cur->ready) return 198;
 	pd = (long)atof(tok);
@@ -8642,19 +8660,22 @@ static ST_retcode contrib_cmd(char *arg) {
 	PD = &batch_cur->per[pd - 1];
 	n = M->n;
 	stride = n + 1;
+	MB = (M->nbehterms > 0 && PD->beh0) ? M : NULL; PDB = PD;
 	if ((long)SF_nvars() < n || (long)SF_nobs() < n) return 198;
 	memset(&P, 0, sizeof(P));
 	for (k = 0; k < M->nattr; k++) attrs[k] = PD->xattr[k] ? PD->xattr[k] : M->attrs[k];
 	attrs[M->nattr] = NULL;
 	attrs[M->nattr + 1] = NULL;
-	if (M->nbehterms > 0 && PD->beh0) {		// network terms that read the behavior: the behavior at the start of the period
+	/* protocol 230: the second network of a multinet model reads the behavior of the model's first slot */
+	if (!(M->nbehterms > 0 && PD->beh0) && batch_cur != &batch_states[0] && batch_states[0].ready && batch_states[0].M.nbehterms > 0 && pd <= batch_states[0].P) { MB = &batch_states[0].M; PDB = &batch_states[0].per[pd - 1]; }
+	if (MB && PDB->beh0) {		// network terms that read the behavior: the behavior at the start of the period
 		long q;
 		cbv = (double *)malloc((size_t)(n + 1) * sizeof(double));
-		memcpy(cbv, PD->beh0, (size_t)(n + 1) * sizeof(double));
+		memcpy(cbv, PDB->beh0, (size_t)(n + 1) * sizeof(double));
 		if (M->has_behsim) attrs[M->nattr] = cbv;
-		if (M->has_behcov) {
+		if (M->has_behcov || MB != M) {
 			cbc = (double *)calloc((size_t)(n + 1), sizeof(double));
-			for (q = 1; q <= n; q++) cbc[q] = cbv[q] - M->behOverallMean;
+			for (q = 1; q <= n; q++) cbc[q] = cbv[q] - MB->behOverallMean;
 			if (M->tmcol > 0) { tmmir_t tx; tmmir_init(&tx, attrs[M->tmcol - 1], n); tmmir_fill(&tx, cbc, n); tmmir_free(&tx); }
 			attrs[M->nattr + 1] = cbc;
 		}
@@ -8666,9 +8687,9 @@ static ST_retcode contrib_cmd(char *arg) {
 		for (b2 = 1; b2 < M->nbeh; b2++) dynb_fill(M, attrs, b2, PD->xbeh0[b2], n, 0);
 	}
 	{ int jc; for (jc = 0; jc < 8; jc++) { saom_tl_cov[jc] = PD->bcov[jc]; saom_tl_bdy[jc] = PD->bdy[jc]; } }
-	saom_tl_beh0 = PD->beh0;
-	saom_tl_behscale = (M->behrange > 0.0) ? 1.0 / M->behrange : 1.0;
-	saom_tl_behvar = M->behVariance;
+	saom_tl_beh0 = PDB->beh0;
+	saom_tl_behscale = (MB && MB->behrange > 0.0) ? 1.0 / MB->behrange : (M->behrange > 0.0) ? 1.0 / M->behrange : 1.0;
+	saom_tl_behvar = MB ? MB->behVariance : M->behVariance;
 	graph_init(&g, n, M->need_adj, PD->nties);
 	for (i = 0; i < PD->nties; i++) toggle(&g, PD->ti[i], PD->tj[i]);
 	if (M->has_start) {
@@ -8743,6 +8764,51 @@ static ST_retcode contribb_cmd(char *arg) {
 	}
 	free(bv);
 	graph_free(&g);
+	return 0;
+}
+
+/* protocol 230: CONTRIBM|pd k - behavior term k (1-based) of a multinet model with a behavior (the behavior terms are carried by slot 0), for every actor
+   (row) on the START networks and the START behavior of period pd: variable 1 = the statistic change when the actor's behavior goes down by one, variable 2
+   = up by one; missing outside the range. Terms driven by the second network, by both networks and interactions as in the simulation (mn_beh_change_all()). */
+static ST_retcode contribm_cmd(char *arg) {
+	long pd, kk, n, i, actor;
+	const model_t *M0;
+	const period_t *P0, *P1;
+	graph_t g[2];
+	double *bv, *chg;
+	char *tok = strtok(arg, " \t");
+	if (!tok || !batch_states[0].ready || !batch_states[1].ready) return 198;
+	pd = (long)atof(tok);
+	tok = strtok(NULL, " \t"); if (!tok) return 198;
+	kk = (long)atof(tok);
+	M0 = &batch_states[0].M;
+	if (pd < 1 || pd > batch_states[0].P || M0->nbehterms < 1 || kk < 1 || kk > M0->nbehterms) return 198;
+	P0 = &batch_states[0].per[pd - 1];
+	P1 = &batch_states[1].per[pd - 1];
+	n = M0->n;
+	if ((long)SF_nvars() < 2 || (long)SF_nobs() < n) return 198;
+	{ int jc; for (jc = 0; jc < 8; jc++) { saom_tl_cov[jc] = P0->bcov[jc]; saom_tl_bdy[jc] = P0->bdy[jc]; } }
+	saom_tl_beh0 = P0->beh0;
+	saom_tl_behscale = (M0->behrange > 0.0) ? 1.0 / M0->behrange : 1.0;
+	saom_tl_behvar = M0->behVariance;
+	saom_behsim_range = (M0->behrange > 0.0) ? M0->behrange : 1.0;
+	saom_tl_xg = NULL;
+	graph_init(&g[0], n, 1, P0->nties);
+	graph_init(&g[1], n, 1, P1->nties);
+	for (i = 0; i < P0->nties; i++) toggle(&g[0], P0->ti[i], P0->tj[i]);
+	for (i = 0; i < P1->nties; i++) toggle(&g[1], P1->ti[i], P1->tj[i]);
+	bv = (double *)malloc((size_t)(n + 1) * sizeof(double));
+	memcpy(bv, P0->beh0, (size_t)(n + 1) * sizeof(double));
+	chg = (double *)calloc((size_t)(M0->nbehterms + 1), sizeof(double));
+	for (actor = 1; actor <= n; actor++) {
+		double cur = bv[actor], dn = SV_missval, up = SV_missval;
+		if (cur > M0->behminval) { mn_beh_change_all(g, bv, M0, actor, -1.0, chg); dn = chg[kk - 1]; }
+		if (cur < M0->behmaxval) { mn_beh_change_all(g, bv, M0, actor, 1.0, chg); up = chg[kk - 1]; }
+		SF_vstore(1, (int)actor, dn);
+		SF_vstore(2, (int)actor, up);
+	}
+	free(chg); free(bv);
+	graph_free(&g[0]); graph_free(&g[1]);
 	return 0;
 }
 
@@ -8876,6 +8942,7 @@ STDLL stata_call(int argc, char *argv[]) {
 		batch_cur->M.maxdeg = atoi(argv[0] + 7);
 		return 0;
 	}
+	if (strncmp(argv[0], "SETTINGS1|", 10) == 0) { const char *sp = strchr(argv[0] + 10, ' '); set1_ru = atof(argv[0] + 10); set1_rp = sp ? atof(sp + 1) : 0.0; set1_on = 1; return 0; }
 	if (strncmp(argv[0], "UPDOWN1|", 8) == 0) { ud1_flag = atoi(argv[0] + 8); ud1_beh = atoi(strchr(argv[0] + 8, ' ') ? strchr(argv[0] + 8, ' ') + 1 : "0"); return 0; }
 	if (strncmp(argv[0], "UPDOWN|", 7) == 0) {
 		char *buf = (char *)malloc(strlen(argv[0]) + 1);
@@ -8916,6 +8983,14 @@ STDLL stata_call(int argc, char *argv[]) {
 		ST_retcode rc;
 		strcpy(buf, argv[0] + 6);
 		rc = mn_fin(buf);
+		free(buf);
+		return rc;
+	}
+	if (strncmp(argv[0], "MNFINB|", 7) == 0) {
+		char *buf = (char *)malloc(strlen(argv[0]) + 1);
+		ST_retcode rc;
+		strcpy(buf, argv[0] + 7);
+		rc = mn_finb(buf);
 		free(buf);
 		return rc;
 	}
@@ -8987,6 +9062,14 @@ STDLL stata_call(int argc, char *argv[]) {
 		ST_retcode rc;
 		strcpy(buf, argv[0] + 9);
 		rc = contrib_cmd(buf);
+		free(buf);
+		return rc;
+	}
+	if (strncmp(argv[0], "CONTRIBM|", 9) == 0) {
+		char *buf = (char *)malloc(strlen(argv[0]) + 1);
+		ST_retcode rc;
+		strcpy(buf, argv[0] + 9);
+		rc = contribm_cmd(buf);
 		free(buf);
 		return rc;
 	}

@@ -33,7 +33,7 @@ The following postestimation command is available after {helpb nwsaom}:
 {pstd}
 All of them stop with an error after a fit with time-varying covariates ({opt tvcov()}), or with a behavior together with
 {opt ratecov()}, {opt behratecov()} or {opt behrate()}. After a fit with several behaviors in {opt behavior()} all but {cmd:estat mems}
-are available (not together with {opt groups()}); they need the native plugin. After {cmd:nwsaom multinet} {cmd:estat score}, {cmd:estat timetest} and (two one-mode networks without a behavior) {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat importance} are available, the last with {opt stats()} {bf:outdegree}, {bf:indegree} and {bf:geodesic} of both networks; after a fit with
+are available (not together with {opt groups()}); they need the native plugin. After {cmd:nwsaom multinet} {cmd:estat score}, {cmd:estat timetest} and (two one-mode networks, with or without a behavior) {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat importance} are available, {cmd:estat gof} with {opt stats()} {bf:outdegree}, {bf:indegree} and {bf:geodesic} of both networks and, with a behavior, {bf:behavior}; after a fit of the settings model ({opt settings}) {cmd:estat gof} and {cmd:estat simulate} are available; after {cmd:nwsaom continuous} {cmd:estat gof} (network statistics) and {cmd:estat simulate}; after a fit with
 {opt groups()} all but {cmd:estat mems}; after {cmd:nwsaom multiplex} none (fit the model with {cmd:nwsaom multinet}).
 They also stop when the estimates in memory are not those of the last {cmd:nwsaom} fit (after {cmd:estimates restore} of an earlier fit, or after a later
 {cmd:nwsaom} call that stopped with an error once it had begun to set up its model): the model they simulate is kept in memory for the last fit only; rerun the fit
@@ -120,8 +120,8 @@ matching it exactly (not merely "similar in spirit"). All 16 categories are alwa
 waves) every dyad is mutual or null, so only the categories without asymmetric dyads can be non-zero.
 
 {pstd}
-{bf:Limits.} after a two-mode (bipartite) fit {cmd:estat gof} gives the {bf:outdegree} (events per actor) and {bf:indegree} (actors per event) distributions only, and, after {cmd:nwsaom multinet}, only for two one-mode networks without a behavior (otherwise only {cmd:estat score} and {cmd:estat timetest}
-are). It works after directed and non-directed one-mode fits with the native-only effects.
+{bf:Limits.} after a two-mode (bipartite) fit {cmd:estat gof} gives the {bf:outdegree} (events per actor) and {bf:indegree} (actors per event) distributions only, and, after {cmd:nwsaom multinet}, only for two one-mode networks (with or without a behavior; with a two-mode member only {cmd:estat score} and {cmd:estat timetest}
+are available). After {cmd:nwsaom multinet} with a behavior {opt stats()} also takes {bf:behavior}, the distribution of the behavior at the end of the periods (RSiena's {cmd:BehaviorDistribution}); it is in the default list, and {cmd:r(p_behavior)} and {cmd:r(mhd_behavior)} are returned beside {cmd:r(p_net1_}{it:stat}{cmd:)} and {cmd:r(p_net2_}{it:stat}{cmd:)}. After the settings model the simulations use the universal and primary setting rates of every period ({cmd:e(rates)}) and all statistics of {opt stats()} are available. After {cmd:nwsaom continuous} the statistics are {bf:outdegree}, {bf:indegree} and {bf:geodesic} of the network (RSiena has no goodness-of-fit statistic for a continuous behavior); the results are {cmd:r(p_}{it:stat}{cmd:)} and {cmd:r(mhd_}{it:stat}{cmd:)}. Not available: {bf:geodesic} and {bf:triad} after a two-mode fit. It works after directed and non-directed one-mode fits with the native-only effects.
 
 {pstd}
 {bf:Co-evolution fits} (a {opt behavior()} model) add a fourth default auxiliary statistic,
@@ -219,7 +219,10 @@ randomness.
 {cmd:estat simulate} [{cmd:,} {opt nsim(int)} {opt seed(int)} {opt theta(matname)} {opt rates(numlist)} {opt ratesbeh(numlist)} {opt gen:erate(stub)} {opt na:me(stub)} {opt replace}]
 
 {pstd}
-After {cmd:nwsaom multinet} (two one-mode networks, no behavior) the same options {opt nsim()}, {opt seed()}, {opt generate()} (or {opt name()}) and {opt replace} are available (not {opt theta()} and {opt rates()}): both networks are simulated together from the observed start wave of every period at the fitted coefficients and rates, the table gives the mean number of ties and of mutual dyads of every network and period beside the observed ones, {cmd:r(sim)} and {cmd:r(obs)} have one row per network and period (ties, mutual, transtrip), and {opt generate(stub)} saves the networks as {it:stub}{cmd:_}{it:net}{cmd:_}{it:run}{cmd:_p}{it:period}.
+After {cmd:nwsaom multinet} (two one-mode networks, with or without a behavior) the same options {opt nsim()}, {opt seed()}, {opt generate()} (or {opt name()}) and {opt replace} are available (not {opt theta()} and {opt rates()}): both networks (and the behavior) are simulated together from the observed start wave of every period at the fitted coefficients and rates, the table gives the mean number of ties and of mutual dyads of every network and period beside the observed ones, {cmd:r(sim)} and {cmd:r(obs)} have one row per network and period (ties, mutual, transtrip), and {opt generate(stub)} saves the networks as {it:stub}{cmd:_}{it:net}{cmd:_}{it:run}{cmd:_p}{it:period}. With a behavior a second table gives its mean at the end of every period beside the observed mean ({cmd:r(beh)}, columns sim and obs) and {opt generate()} also saves the simulated behavior as variables {it:stub}{cmd:_beh_}{it:run}{cmd:_p}{it:period}.
+
+{pstd}
+After the settings model {cmd:estat simulate} works as for any other fit, with the setting rates of the fit ({opt rates()} is not available). After {cmd:nwsaom continuous} the table shows, for every period, the mean number of ties and mutual dyads, and the mean and standard deviation of the continuous behavior, simulated and observed; {cmd:r(sim)} and {cmd:r(obs)} have one row per period (ties, mutual, transitive, mean_z, sd_z), and {opt generate(stub)} saves the networks as {it:stub}{cmd:_}{it:run}{cmd:_p}{it:period} and the behavior as variables {it:stub}{cmd:_z_}{it:run}{cmd:_p}{it:period}.
 
 {pstd}
 Simulates the fitted model {opt nsim()} times (default 100). Every inter-wave period starts at the observed
@@ -352,7 +355,7 @@ RSiena. Returns {cmd:r(ri)}, {cmd:r(importance)}, {cmd:r(sigma)},
 
 
 {pstd}
-After {cmd:nwsaom multinet} (two one-mode networks, no behavior) {cmd:estat importance} gives the table for the effects of both networks, each computed with the other network at its observed start of the period; it returns {cmd:r(ri_net1)}, {cmd:r(ri_net2)}, {cmd:r(importance_net1)}, {cmd:r(importance_net2)}, {cmd:r(sigma_net1)} and {cmd:r(sigma_net2)} (effects by periods).
+After {cmd:nwsaom multinet} (two one-mode networks, with or without a behavior) {cmd:estat importance} gives the table for the effects of both networks, each computed with the other network at its observed start of the period; it returns {cmd:r(ri_net1)}, {cmd:r(ri_net2)}, {cmd:r(importance_net1)}, {cmd:r(importance_net2)}, {cmd:r(sigma_net1)} and {cmd:r(sigma_net2)} (effects by periods). With a behavior the effects of the behavior (including those driven by the second network or by both networks and interactions of behavior effects) are the last block of the table, computed on the start networks and the start behavior of the period, and {cmd:r(ri_beh)}, {cmd:r(importance_beh)} and {cmd:r(sigma_beh)} are returned; not available with endowment/creation effects or missing behavior values.
 
 {title:Network types}
 
