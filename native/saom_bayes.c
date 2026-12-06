@@ -454,7 +454,7 @@ static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 		int k = bpickvar(B, pd);
 		bstate_t *st = bgoto(B, pd, g);
 		double lp = bstep_lp(B, st, k, i, k < B->nnet ? i : 0);
-		double la = lp + log((double)B->ne) + log(srho) - log((double)(D + 1));
+		double la = lp + log(B->twomode ? (double)B->ne : (double)n) + log(srho) - log((double)(D + 1));
 		mv->tried[0] += 1.0;
 		if (log(b_unif(B)) < la) {
 			bchain_ensure(c, R + 1);
@@ -471,7 +471,7 @@ static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 		long t = b_randint(B, D), q = -1;
 		double la;
 		for (r = 0; r < R; r++) if (b_isdiag(B, c->ek[r], c->ei[r], c->ej[r])) { if (t-- == 0) { q = r; break; } }
-		la = -c->lp[q] - log((double)B->ne) - log(srho) + log((double)D);
+		la = -c->lp[q] - log(B->twomode ? (double)B->ne : (double)n) - log(srho) + log((double)D);
 		mv->tried[1] += 1.0;
 		if (log(b_unif(B)) < la) {
 			memmove(c->ei + q, c->ei + q + 1, (size_t)(R - q - 1) * sizeof(int));
@@ -672,7 +672,7 @@ static void bmove_delperm(bctx_t *B, long pd, bmoves_t *mv) {
 	Rc = R - 2;
 	if (CL < 1) CL = 1;
 	/* the inverse insertion has Delta = lp(X2) - dl */
-	la = -(c->lp[msb] - dl) - log(rho) - log(srho) - log((double)B->ne) - log((double)Rc) - blwoffset(B, CL, m) + log((double)(Rc + 1)) + log((double)(Rc + 2)) + log((double)K);
+	la = -(c->lp[msb] - dl) - log(rho) - log(srho) - log(B->twomode ? (double)B->ne : (double)n) - log((double)Rc) - blwoffset(B, CL, m) + log((double)(Rc + 1)) + log((double)(Rc + 2)) + log((double)K);
 	mv->tried[4] += 1.0;
 	if (log(b_unif(B)) < la) {
 		for (s = 0; s < m; s++) { c->ei[msa + s] = B->tei[s]; c->ej[msa + s] = B->tej[s]; c->ek[msa + s] = B->tek[s]; c->lp[msa + s] = B->tlp[s]; }
