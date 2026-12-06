@@ -161,7 +161,7 @@ program define _nwsaom_precheck_ml
 		exit 198
 	}
 	if `other' {
-		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network with at most one co-evolving behavior, without two-mode data, non-directed models or rate covariates.{p_end}"
+		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network with at most one co-evolving behavior, without two-mode data, non-directed models other than the forcing model, or rate covariates.{p_end}"
 		exit 198
 	}
 end

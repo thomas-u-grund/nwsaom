@@ -209,7 +209,7 @@ static double beval_beh(bctx_t *B, bstate_t *st, long actor, double *uD, double 
 	const model_t *M = B->M;
 	double cur = st->bv[actor], maxu = 0.0, s;
 	long k;
-	B->hasD = (cur > M->behminval); B->hasU = (cur < M->behmaxval);
+	B->hasD = (cur > M->behminval) && B->Mp[0]->behud != 1; B->hasU = (cur < M->behmaxval) && B->Mp[0]->behud != 2;		/* allowOnly of the behavior in this period */
 	*uD = 0.0; *uU = 0.0;
 	if (B->nnet > 1) {
 		if (B->hasD) { mn_beh_change_all(st->g, st->bv, M, actor, -1.0, B->chgD); for (k = 0; k < B->Kb; k++) *uD += B->Pn[0].thetaBeh[k] * B->chgD[k]; }
@@ -238,7 +238,7 @@ static int bstep_valid(bctx_t *B, bstate_t *st, int k, long i, long j) {
 		return av == NULL || av[j] != 0.0;
 	}
 	if (j == 0) return 1;
-	return j < 0 ? (st->bv[i] > B->M->behminval) : (st->bv[i] < B->M->behmaxval);
+	return j < 0 ? (st->bv[i] > B->M->behminval && B->Mp[0]->behud != 1) : (st->bv[i] < B->M->behmaxval && B->Mp[0]->behud != 2);
 }
 /* log probability of the choice of a ministep (the step must be valid) */
 static double bstep_lp(bctx_t *B, bstate_t *st, int k, long i, long j) {
@@ -254,7 +254,7 @@ static double bstep_lp(bctx_t *B, bstate_t *st, int k, long i, long j) {
 
 /* ---- the persistent state of a period -------------------------------------------------- */
 static void bapply(bctx_t *B, bstate_t *st, int k, long i, long j) {		/* toggling / adding is its own inverse for the network; sign via j for the behavior */
-	if (k < B->nnet) { if (i != j) toggle(&st->g[k], i, j); }
+	if (k < B->nnet) { if (i != j) { toggle(&st->g[k], i, j); if (B->Pn[k].symtype == 4) toggle(&st->g[k], j, i); } }		/* a non-directed network (the forcing model of RSiena, modelType 2): the chosen tie changes in both directions */
 	else if (j != 0) { st->bv[i] += (double)j; st->behc[i] = st->bv[i] - B->M->behOverallMean; }
 }
 static void bunapply(bctx_t *B, bstate_t *st, int k, long i, long j) { if (k < B->nnet) bapply(B, st, k, i, j); else bapply(B, st, k, i, -j); }
@@ -826,8 +826,8 @@ static int bctx_open(bctx_t *B, int nnet, long nend, long nbend, unsigned long l
 			for (r = 0; r < PD->nties; r++) toggle(&gs, PD->ti[r], PD->tj[r]);
 			for (r = 0; r < nend_pd[net][pd]; r++) toggle(&ge, ei_end[net][pd][r], ej_end[net][pd][r]);
 			bchain_ensure(c, c->R + PD->nties + nend_pd[net][pd] + 16);
-			for (r = 0; r < PD->nties; r++) if (!has_edge(&ge, PD->ti[r], PD->tj[r])) { c->ei[c->R] = (int)PD->ti[r]; c->ej[c->R] = (int)PD->tj[r]; c->ek[c->R] = (signed char)net; c->R++; }
-			for (r = 0; r < nend_pd[net][pd]; r++) if (!has_edge(&gs, ei_end[net][pd][r], ej_end[net][pd][r])) { c->ei[c->R] = (int)ei_end[net][pd][r]; c->ej[c->R] = (int)ej_end[net][pd][r]; c->ek[c->R] = (signed char)net; c->R++; }
+			for (r = 0; r < PD->nties; r++) if ((B->Pn[net].symtype != 4 || PD->ti[r] < PD->tj[r]) && !has_edge(&ge, PD->ti[r], PD->tj[r])) { c->ei[c->R] = (int)PD->ti[r]; c->ej[c->R] = (int)PD->tj[r]; c->ek[c->R] = (signed char)net; c->R++; }
+			for (r = 0; r < nend_pd[net][pd]; r++) if ((B->Pn[net].symtype != 4 || ei_end[net][pd][r] < ej_end[net][pd][r]) && !has_edge(&gs, ei_end[net][pd][r], ej_end[net][pd][r])) { c->ei[c->R] = (int)ei_end[net][pd][r]; c->ej[c->R] = (int)ej_end[net][pd][r]; c->ek[c->R] = (signed char)net; c->R++; }
 			graph_free(&gs); graph_free(&ge);
 		}
 		if (Kb > 0) {
@@ -915,8 +915,8 @@ static int bmodel_ok(int nnet, const char *who) {
 		batch_state_t *bs = (nnet > 1) ? &batch_states[net] : batch_cur;
 		const model_t *M = &bs->M;
 		if (!bs->ready) { sprintf(msg, "%s: no resident model (BATCHSETUP first)\n", who); SF_error(msg); return 0; }
-		if (M->nbeh > 1 || M->has_start || M->nstruct > 0 || bs->nrc > 0 || bs->symtype != 0 || M->hasfntype || M->sflag) {
-			sprintf(msg, "%s: the model is outside the scope (directed one-mode networks with at most one behavior; no structural, rate-covariate or endowment/creation terms)\n", who);
+		if (M->nbeh > 1 || M->has_start || M->nstruct > 0 || bs->nrc > 0 || (bs->symtype != 0 && !(bs->symtype == 4 && nnet == 1)) || M->hasfntype || M->sflag) {
+			sprintf(msg, "%s: the model is outside the scope (directed one-mode networks, or one non-directed network of the forcing model type, with at most one behavior; no structural, rate-covariate or endowment/creation terms)\n", who);
 			SF_error(msg); return 0;
 		}
 		if (bs->P > 64 || M->nterms > 60 || M->nbehterms > 60) { SF_error("too many periods or effects\n"); return 0; }

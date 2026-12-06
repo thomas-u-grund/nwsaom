@@ -68,8 +68,16 @@ program nwsaom_bayes, eclass
 		di as err "{p 0 0 2}nwsaom bayes is not yet available with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
 		exit 198
 	}
-	if !`mn' & (e(twomode) == 1 | `"`e(symtype)'"' != "" | `"`e(ratecov)'"' != "") {
-		di as err "{p 0 0 2}nwsaom bayes covers one directed one-mode network with at most one co-evolving behavior, without two-mode data, non-directed models or rate covariates.{p_end}"
+	local symval = 0
+	if !`mn' & `"`e(symtype)'"' != "" {
+		if `"`e(symtype)'"' != "forcing" {
+			di as err "{p 0 0 2}nwsaom bayes for a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only, as the other model types need other chains.{p_end}"
+			exit 198
+		}
+		local symval = 4
+	}
+	if !`mn' & (e(twomode) == 1 | `"`e(ratecov)'"' != "") {
+		di as err "{p 0 0 2}nwsaom bayes covers one directed one-mode network (or one non-directed network of the forcing model) with at most one co-evolving behavior, without two-mode data or rate covariates.{p_end}"
 		exit 198
 	}
 	if !`mn' mata: st_numscalar("__nwsaom_by_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0)
@@ -245,7 +253,7 @@ program nwsaom_bayes, eclass
 	mata: __nwsaom_by_rsd = strtoreal(tokens("`rsdl'"))
 	di as txt "{p 0 0 2}Sampling: `nprewarm' pre-warming + `nwarm' warming + `nmain' main iterations of `nrunmh' batches ...{p_end}"
 	if `mn' mata: st_numscalar("__nwsaom_by_n", SaomMNBayesRun(`nper', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names))
-	else mata: st_numscalar("__nwsaom_by_n", SaomBayesRun(__nwsaom_by_Gs, `nper', __nwsaom_last_M, `coev', `mbs', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names))
+	else mata: st_numscalar("__nwsaom_by_n", SaomBayesRun(__nwsaom_by_Gs, `nper', __nwsaom_last_M, `coev', `mbs', __nwsaom_by_th, __nwsaom_by_V, __nwsaom_by_rho, __nwsaom_by_pm, __nwsaom_by_ps, __nwsaom_by_rpm, __nwsaom_by_rps, `pshape', `prate', __nwsaom_by_rsd, `nprewarm', `nwarm', `nmain', `nrunmh', `nimprovemh', `nmh', `nsampconst', `nsamprates', `seed', `mult', `targetmh', `ratemode', `mhgeom', "`frame'", __nwsaom_by_names, `symval'))
 	capture mata: mata drop __nwsaom_by_Mb0 __nwsaom_by_Bw0 __nwsaom_by_Gs __nwsaom_by_names __nwsaom_by_th __nwsaom_by_V __nwsaom_by_rho __nwsaom_by_pm __nwsaom_by_ps __nwsaom_by_rpm __nwsaom_by_rps __nwsaom_by_rsd
 	local ndraw = scalar(__nwsaom_by_n)
 	local acc_th = scalar(__saom_bayes_acc_theta)
@@ -297,6 +305,7 @@ program nwsaom_bayes, eclass
 	if `mn' local nodes_keep = `nobs_keep'
 	local mnflag = `mn'
 	local waves_keep `"`e(waves)'"'
+	local symkeep `"`e(symtype)'"'
 	local tm_keep = e(twomode)
 	local cent_keep = e(centered)
 	ereturn post `bb' `Vb', obs(`nodes_keep')
@@ -304,6 +313,7 @@ program nwsaom_bayes, eclass
 	ereturn local version "1.10.2"
 	ereturn local title "Stochastic actor-oriented model (Bayesian: data augmentation, Metropolis-Hastings)"
 	ereturn local waves `"`waves_keep'"'
+	if "`symkeep'" != "" ereturn local symtype "`symkeep'"
 	ereturn local post_frame "`frame'"
 	ereturn local priors "effects: flat, or normal(priormeaneta, priorsigeta); rates: normal(ratepriormean, ratepriorsd), gamma(priorrate) with gibbsrates"
 	ereturn scalar nodes = `nodes_keep'

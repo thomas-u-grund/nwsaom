@@ -20511,7 +20511,7 @@ void SaomBayesSummary(string scalar frname, real scalar K, real scalar Kp, real 
    Returns the number of end-tie rows nE and of end-behavior rows nBE and the number of rows the frame needs (at least nrowsmin). */
 void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scalar P, class SaomModel scalar M, real scalar coev,
 	class SaomBehaviorModel scalar Mbeh, pointer(real colvector) rowvector Behwaves, real scalar behmin, real scalar behmax,
-	string scalar frname, string rowvector extranames, real scalar nrowsmin, real scalar nE, real scalar nBE)
+	string scalar frname, string rowvector extranames, real scalar nrowsmin, real scalar nE, real scalar nBE, | real scalar symtype)
 {
 	struct SaomNativeConfig scalar cfg
 	struct SaomBehaviorNativeConfig scalar cfgB
@@ -20542,8 +20542,12 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 		for (w=2; w<=cols(Behwaves); w++) allb = allb \ *Behwaves[w]
 		overallMean = SaomBehCentre(allb)
 		noev = J(1, P, NULL)
-		SaomBatchSetup(Gstart, P, cfg, cfgB.termcodes, Behwaves, behmin, behmax, Mbeh.simMean, overallMean, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), cfgB.fntype, 0, J(0, 0, 0), noev)
+		SaomBatchSetup(Gstart, P, cfg, cfgB.termcodes, Behwaves, behmin, behmax, Mbeh.simMean, overallMean, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), cfgB.fntype, (args() >= 14 ? symtype : 0), J(0, 0, 0), noev)
 		for (pd=1; pd<=P; pd++) BE = BE \ (J(n, 1, pd), (1::n), *Behwaves[pd+1])
+	}
+	else if (args() >= 14 ? symtype != 0 : 0) {
+		noev = J(1, P, NULL)
+		SaomBatchSetup(Gstart, P, cfg, J(1,0,0), J(1,0,NULL), 0, 0, 0, 0, 0, J(0,3,0), J(n,P,0), 0, J(n,P,1), J(1,0,0), symtype, J(0,0,0), noev)
 	}
 	else SaomBatchSetup(Gstart, P, cfg, J(1,0,0), J(1,0,NULL), 0, 0, 0, 0, 0, J(0,3,0), J(n,P,0), 0, J(n,P,1))
 	E = J(0, 3, 0)
@@ -20574,7 +20578,7 @@ real scalar SaomBayesRun(pointer(class SaomGraph scalar) rowvector Gall, real sc
 	real rowvector ratepm, real rowvector ratepsd, real scalar pshape, real scalar prate, real rowvector rsd,
 	real scalar nprewarm, real scalar nwarm, real scalar nmain, real scalar nrunmh, real scalar nimprove, real scalar nmh,
 	real scalar nsampconst, real scalar nsamprates, real scalar seed, real scalar mult, real scalar targetmh, real scalar ratemode, real scalar geo,
-	string scalar frname, string rowvector names)
+	string scalar frname, string rowvector names, | real scalar symtype)
 {
 	real matrix draws
 	real scalar KT, NR, K, Kb, nout, nsave, nE, nBE, i, junk
@@ -20592,7 +20596,7 @@ real scalar SaomBayesRun(pointer(class SaomGraph scalar) rowvector Gall, real sc
 	nsave = nmain
 	nout = KT + NR + 2
 	vn = "o" :+ strofreal(1..nout)
-	SaomChainPrepare(Gall, P, M, coev, Mbeh, Behwaves, behmin, behmax, "__saom_bayes", vn, nsave, nE, nBE)
+	SaomChainPrepare(Gall, P, M, coev, Mbeh, Behwaves, behmin, behmax, "__saom_bayes", vn, nsave, nE, nBE, (args() >= 34 ? symtype : 0))
 	argstr = "BAYESRUN|" + strofreal(nE) + " " + strofreal(nBE) + " " + strofreal(nprewarm) + " " + strofreal(nwarm) + " " + strofreal(nmain) + " " + strofreal(nrunmh) + " " + strofreal(nimprove) + " " + strofreal(nmh) + " " + strofreal(nsampconst) + " " + strofreal(nsamprates)
 	argstr = argstr + " " + strofreal(seed, "%20.0f") + " " + strofreal(mult, "%20.10g") + " " + strofreal(targetmh, "%20.10g") + " " + strofreal(ratemode) + " " + strofreal(geo, "%20.10g")
 	argstr = argstr + " " + strofreal(K) + " " + strofreal(Kb) + " " + strofreal(P)
@@ -20630,7 +20634,7 @@ real scalar SaomBayesRun(pointer(class SaomGraph scalar) rowvector Gall, real sc
 real matrix SaomMLRun(pointer(class SaomGraph scalar) rowvector Gall, real scalar P, class SaomModel scalar M, real scalar coev,
 	class SaomBehaviorModel scalar Mbeh, pointer(real colvector) rowvector Behwaves, real scalar behmin, real scalar behmax,
 	real rowvector theta, real rowvector rho0, real scalar n1, real scalar nsub, real scalar n2start, real scalar n3,
-	real scalar nmh, real scalar seed, real scalar mult, real scalar gain, real scalar geo)
+	real scalar nmh, real scalar seed, real scalar mult, real scalar gain, real scalar geo, | real scalar symtype)
 {
 	real matrix out
 	real scalar KT, NR, KP, K, Kb, nE, nBE
@@ -20647,7 +20651,7 @@ real matrix SaomMLRun(pointer(class SaomGraph scalar) rowvector Gall, real scala
 		exit(198)
 	}
 	vn = ("est", "tconv", "c" :+ strofreal(1..KP), "score")
-	SaomChainPrepare(Gall, P, M, coev, Mbeh, Behwaves, behmin, behmax, "__saom_ml", vn, KP, nE, nBE)
+	SaomChainPrepare(Gall, P, M, coev, Mbeh, Behwaves, behmin, behmax, "__saom_ml", vn, KP, nE, nBE, (args() >= 20 ? symtype : 0))
 	argstr = "MLRUN|" + strofreal(nE) + " " + strofreal(nBE) + " " + strofreal(n1) + " " + strofreal(nsub) + " " + strofreal(n2start) + " " + strofreal(n3) + " " + strofreal(nmh)
 	argstr = argstr + " " + strofreal(seed, "%20.0f") + " " + strofreal(mult, "%20.10g") + " " + strofreal(gain, "%20.10g") + " " + strofreal(geo, "%20.10g") + " " + strofreal(K) + " " + strofreal(Kb) + " " + strofreal(P)
 	argstr = argstr + " " + invtokens(strofreal(theta, "%25.17g")) + " " + invtokens(strofreal(rho0, "%25.17g"))

@@ -53,8 +53,16 @@ program nwsaom_ml, eclass
 		di as err "{p 0 0 2}maximum likelihood estimation is not yet available with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
 		exit 198
 	}
-	if !`mn' & (e(twomode) == 1 | `"`e(symtype)'"' != "" | `"`e(ratecov)'"' != "") {
-		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network with at most one co-evolving behavior, without two-mode data, non-directed models or rate covariates.{p_end}"
+	local symval = 0
+	if !`mn' & `"`e(symtype)'"' != "" {
+		if `"`e(symtype)'"' != "forcing" {
+			di as err "{p 0 0 2}maximum likelihood estimation of a non-directed network is available for the forcing model (the default; RSiena's modelType 2) only, as the other model types need other chains.{p_end}"
+			exit 198
+		}
+		local symval = 4
+	}
+	if !`mn' & (e(twomode) == 1 | `"`e(ratecov)'"' != "") {
+		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network (or one non-directed network of the forcing model) with at most one co-evolving behavior, without two-mode data or rate covariates.{p_end}"
 		exit 198
 	}
 	if !`mn' mata: st_numscalar("__nwsaom_ml_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0)
@@ -111,7 +119,7 @@ program nwsaom_ml, eclass
 	if !`mn' mata: __nwsaom_ml_Gs = (`gs')
 	di as txt "{p 0 0 2}Maximum likelihood (iterations: phase 1 `n1', phase 2 `nsub' x `nstart2', phase 3 `n3') ...{p_end}"
 	if `mn' mata: st_matrix("`out'", SaomMNMLRun(`nper', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom'))
-	else mata: st_matrix("`out'", SaomMLRun(__nwsaom_ml_Gs, `nper', __nwsaom_last_M, `coev', `mbs', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom'))
+	else mata: st_matrix("`out'", SaomMLRun(__nwsaom_ml_Gs, `nper', __nwsaom_last_M, `coev', `mbs', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `symval'))
 	capture mata: mata drop __nwsaom_ml_Gs __nwsaom_ml_Mb0 __nwsaom_ml_Bw0
 	local KP = `K' + `NR'
 	local ok = scalar(__saom_ml_okinfo)
