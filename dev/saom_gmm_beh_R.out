@@ -1,0 +1,42 @@
+GMoM statistics: network egoX_gmm | behavior avAlt_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b897791018.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b891d0f9b7d.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b896ba93a72.txt .
+This is a temporary file for this R session.
+effects: constant friendship rate (period 1) constant friendship rate (period 2) outdegree (density) reciprocity transitive triplets drinking ego rate drinking (period 1) rate drinking (period 2) drinking linear shape drinking quadratic shape drinking average alter drinking average alter 
+targets (summed over periods): 115 106 238 160 225 49.0267 27 33 11.6667 121.0711 53.9086 44.9137 
+theta, mean over 3 seeds:
+ [1]  6.508  5.241 -2.643  2.435  0.607  1.270  1.630  0.454 -0.611  1.481
+se, mean:
+ [1] 1.110 0.825 0.119 0.205 0.076 0.347 0.419 0.273 0.362 0.958
+max tconv: 0.417 0.347 0.354 
+GMoM statistics: network simX_gmm | behavior avSim_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b89333c4996.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b893b033121.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b894e8e8bcb.txt .
+This is a temporary file for this R session.
+effects: constant friendship rate (period 1) constant friendship rate (period 2) outdegree (density) reciprocity transitive triplets drinking similarity rate drinking (period 1) rate drinking (period 2) drinking linear shape drinking quadratic shape drinking average similarity drinking average alter 
+targets (summed over periods): 115 106 238 160 225 20.7457 27 33 11.6667 121.0711 9.1813 53.9086 
+theta, mean over 3 seeds:
+ [1]  6.342  5.344 -2.648  2.440  0.611  1.272  1.687  0.426 -0.543  1.300
+se, mean:
+ [1] 1.150 0.970 0.116 0.193 0.078 0.326 0.463 0.243 0.282 0.734
+max tconv: 0.502 0.403 0.446 
+GMoM statistics: network  | behavior totAlt_gmm maxAlt_gmm minAlt_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b89707be4b7.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b8955e4e412.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp1AKNh3/Siena1b89263985cc.txt .
+This is a temporary file for this R session.
+effects: constant friendship rate (period 1) constant friendship rate (period 2) outdegree (density) reciprocity transitive triplets rate drinking (period 1) rate drinking (period 2) drinking linear shape drinking quadratic shape drinking average alter drinking total alter drinking max. alter drinking min. alter 
+targets (summed over periods): 115 106 238 160 225 27 33 11.6667 121.0711 53.9086 125.6236 55.395 35.4084 
+theta, mean over 3 seeds:
+ [1]  6.406  5.258 -2.641  2.452  0.606  1.264  1.660  0.459 -0.623  1.515
+se, mean:
+ [1] 1.032 0.867 0.112 0.193 0.076 0.331 0.449 0.293 0.393 1.044
+max tconv: 0.346 0.483 0.316 

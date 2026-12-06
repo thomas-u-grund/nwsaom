@@ -432,13 +432,17 @@ chosen coefficients ({cmd:nwsaom simulate}) and to profile models. Works with {o
 {synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only loses ties), or a behavior only increases (only decreases), is simulated in that direction only: ties are never dropped (never created) and the behavior never decreases (never increases) in that period. A note names the periods; the density and the linear shape effect cannot be estimated then and RSiena leaves them out, so hold them fixed with {opt fix()}. The rule applies to directed, non-directed, two-mode and {cmd:multinet} networks, to every co-evolving behavior and to each group of {opt groups()}, estimated by Method of Moments (also in the {cmd:estat} simulations); with composition change, {opt ml} and {opt bayes} both directions are simulated; {opt noallowonly} gives the simulation of both directions{p_end}
 {synopt:{opt gmm(statlist)}}Estimate by the generalized method of moments (RSiena's {cmd:gmm = TRUE} with {cmd:includeGMoMStatistics()}). The listed statistics are
 added to the moment conditions without a parameter of their own, so that there are more moment conditions than parameters; the estimates solve a weighted
-combination of them, with the weight matrix and the derivative matrix estimated as in RSiena. The statistics are {cmd:newrecip} (reciprocated ties
+combination of them, with the weight matrix and the derivative matrix estimated as in RSiena. Statistics of the network: {cmd:newrecip} (reciprocated ties
 that are new in the period), {cmd:realrecip} (reciprocated ties with one tie present at the start), {cmd:persistrecip} (reciprocated ties present at the start),
-{cmd:realtrans} (transitive triplets i->h->j whose two ties existed at the start and whose closing tie i->j is new) and {cmd:agreetrans} (the same with agreement
-i->h, j->h). Choose them so that they are not linear combinations of the statistics of the model (for example not all three reciprocity statistics together with
-{cmd:reciprocity}); the fit stops when the covariance matrix of the statistics is singular. Unconditional estimation: the rates are estimated as parameters. Needs
-{opt waves()} and a directed one-mode network without missing data or composition change; not with {opt behavior()}, {opt groups()}, {opt ml}, {opt fix()}. The
-convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the statistics{p_end}
+{cmd:realtrans} (transitive triplets i->h->j whose two ties existed at the start and whose closing tie i->j is new), {cmd:agreetrans} (the same with agreement
+i->h, j->h), {cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} (RSiena's {cmd:egoX_gmm} and {cmd:simX_gmm} of a constant covariate: the sum over the actors of the
+covariate times the outdegree, the sum over the ties of the similarity; centred as the covariate effects, see {opt nocenter} and {opt uncentered()}). With
+{opt behavior()}: {cmd:egox:behavior} and {cmd:simx:behavior} (the same with the end values of the dependent behavior) and the statistics of the first behavior
+{cmd:avalt}, {cmd:avsim}, {cmd:totalt}, {cmd:maxalt} and {cmd:minalt} (RSiena's {cmd:avAlt_gmm}, {cmd:avSim_gmm}, {cmd:totAlt_gmm}, {cmd:maxAlt_gmm}, {cmd:minAlt_gmm}:
+the effect's statistic on the end network and the end behavior). Choose the statistics so that they are not linear combinations of the statistics of the model (for
+example not all three reciprocity statistics together with {cmd:reciprocity}); the fit stops when the covariance matrix of the statistics is singular. Unconditional
+estimation: the rates are estimated as parameters. Needs {opt waves()} and a directed one-mode network without missing data or composition change; not with
+{opt groups()}, {opt ml}, {opt fix()}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the statistics{p_end}
 {synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only loses ties), or the first behavior only increases (only decreases), is simulated in that direction only: ties are never dropped (never created) and the behavior never decreases (never increases) in that period. A note names the periods; the density and the linear shape effect cannot be estimated then and RSiena leaves them out, so hold them fixed with {opt fix()}. The rule applies to directed one-mode networks estimated by Method of Moments (also in the {cmd:estat} simulations); {opt noallowonly} gives the simulation of both directions{p_end}
 {synopt:{opth ratecov(varlist)}}Let node covariates raise or lower each actor's own opportunity to make a network change, instead of every actor sharing one constant rate for the
 period - actor i's own rate becomes {it:rate}*exp(sum of {it:b_k}*{it:x_k}[i]) over the variables, one coefficient each (RSiena's RateX effects). The coefficient is estimated
@@ -867,6 +871,8 @@ wave ({cmd:smoke1}-{cmd:smoke3}, {cmd:alcohol1}-{cmd:alcohol3}, {cmd:sport1}-{cm
 
 {pstd}{bf:Generalized method of moments} (extra statistics newrecip and realtrans in the moment conditions, as RSiena's {cmd:gmm = TRUE}){p_end}
 		{cmd:. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity transtrip gmm(newrecip realtrans) seed(1)}
+		{cmd:. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity transtrip gmm(egox:alcohol1 simx:alcohol1) seed(1)}
+		{cmd:. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity transtrip behavior(alcohol1 alcohol2 alcohol3) linear quadratic avalt gmm(egox:behavior avalt) seed(1)}
 
 {pstd}{bf:Triadic closure and degree effects}{p_end}
 		{cmd:. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity transtrip cycle3 seed(1)}

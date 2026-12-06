@@ -367,7 +367,7 @@ program nwsaom, eclass
 	// options). One behavior with ':' is the same as the global options.
 	local __ns_mb = 0
 	local __ns_nbehv = 1
-	if `"`behavior'"' != "" & (strpos(`"`behavior'"', "|") | strpos(`"`behavior'"', ":")) {
+	if `"`behavior'"' != "" & (strpos(`"`behavior'"', "|") | strpos(`"`behavior'"', ":") | `"`gmm'"' != "") {
 		_nwsaom_mbparse, behavior(`"`behavior'"') nwaves(`__ns_nwaves') gl(`linear' `quadratic' `avalt' `avsim' `linearendow' `linearcreation' `quadraticendow' `quadraticcreation' `avaltendow' `avaltcreation' `avsimendow' `avsimcreation') `behsim'
 		local __ns_nbehv = r(nb)
 		forvalues __b = 1/`__ns_nbehv' {
@@ -385,7 +385,7 @@ program nwsaom, eclass
 		local beheff `beheff' `r(beheff1)'
 		local netbeh `netbeh' `r(netbeh1)'
 		local behavior "`__ns_mbv1'"
-		if `__ns_nbehv' >= 2 local __ns_mb = 1
+		if `__ns_nbehv' >= 2 | `"`gmm'"' != "" local __ns_mb = 1
 	}
 	local __ns_coev = 0
 	if "`behavior'" != "" {
@@ -3118,7 +3118,8 @@ program nwsaom, eclass
 		mata: __ns_mbsym = `=cond("`symmetric'" != "", "0`__ns_symtypeval'", "0")'
 		if `__ns_multi' mata: __ns_mbGw = __nwsaom_last_Gwaves
 		else mata: __ns_mbGw = (&__nwsaom_last_G1, &__nwsaom_last_G2)
-		mata: __ns_fit_mb = SaomEstimateRMCoevMB(__ns_mbGw, __nwsaom_last_M, __ns_mbBw, __ns_mbmin, ///
+		if `"`gmm'"' != "" _nwsaom_gmm runmb, k0(`k0') k3(`k3') firstg(`firstg')
+		else mata: __ns_fit_mb = SaomEstimateRMCoevMB(__ns_mbGw, __nwsaom_last_M, __ns_mbBw, __ns_mbmin, ///
 			__ns_mbmax, __ns_mbsim, __ns_mbover, __ns_mbMb, __nwsaom_theta0, __nwsaom_theta0beh, `k0', `k3', `firstg')
 	}
 	else if `__ns_coev' & `__ns_multi' {
