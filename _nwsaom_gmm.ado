@@ -31,6 +31,19 @@ program define _nwsaom_gmm
 			if strpos("`g'", ":") {
 				gettoken kd vn : g, parse(":")
 				local vn = subinstr("`vn'", ":", "", 1)
+				if inlist(lower("`kd'"), "avalt", "avsim", "totalt", "maxalt", "minalt") {
+					// the statistic of behavior number #: avalt:2
+					capture confirm integer number `vn'
+					if _rc | "`vn'" == "" {
+						di "{p 0 0 2}{err}gmm(): `g': write the number of the behavior after the colon, for example avalt:2.{p_end}"
+						error 198
+					}
+					if `vn' < 1 | !regexm(`"`c'"', "[ ,]behavior[ ]*\(") {
+						di "{p 0 0 2}{err}gmm(): `g' needs {bf:behavior()} and a behavior number of 1 or more.{p_end}"
+						error 198
+					}
+					continue
+				}
 				if "`vn'" == "behavior" & inlist(lower("`kd'"), "egox", "simx") {
 					local hasb = regexm(`"`c'"', "[ ,]behavior[ ]*\(")
 					if !`hasb' {

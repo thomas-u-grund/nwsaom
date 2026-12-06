@@ -1,0 +1,51 @@
+GMoM statistics: egoX_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f81456a4d2b.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f8145f065a7.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f8129a1dad0.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f814124a30a.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f814c4c06ef.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 61 44 98 66 66 23.4 
+theta (rate1 rate2 outdegree recip transTrip), mean over 5 seeds:
+[1]  6.338  3.580 -2.757  2.685  0.596
+se, mean:
+[1] 1.577 0.885 0.231 0.348 0.128
+max tconv: 0.2 0.347 0.266 0.365 0.177 
+GMoM statistics: simX_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f81135b5c0b.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f8152f7e01a.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f81f99f584.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f8144c5b51c.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f81ff5648a.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 61 44 98 66 66 2.1351 
+theta (rate1 rate2 outdegree recip transTrip), mean over 5 seeds:
+[1]  6.299  3.541 -2.741  2.664  0.600
+se, mean:
+[1] 1.557 0.808 0.208 0.319 0.129
+max tconv: 0.251 0.187 0.212 0.157 0.276 
+GMoM statistics: egoX_gmm simX_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f81379ba835.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f814c404c18.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f811143e2c4.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f817fdcbab6.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpzp5ztR/Siena6f817466444e.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 61 44 98 66 66 26.95 0.9101 
+theta (rate1 rate2 outdegree recip transTrip), mean over 5 seeds:
+[1]  6.285  3.604 -2.757  2.700  0.588
+se, mean:
+[1] 1.532 0.870 0.225 0.344 0.127
+max tconv: 0.392 0.211 0.379 0.263 0.284 

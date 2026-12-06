@@ -1,0 +1,68 @@
+GMoM statistics: crprod_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef23c673dc.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef39e082dd.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef42af98da.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef165c326a.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef7ef1d89d.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 61 44 98 66 66 59 55 59 185 48 
+theta (rate1 rate2 rate3 rate4 [net,adv periods] then net: outdegree recip transTrip, adv: outdegree recip), mean over 5 seeds:
+[1]  6.721  3.040 -2.752  2.673  0.610  2.423  2.770 -1.001  0.674
+se, mean:
+[1] 1.735 0.696 0.227 0.349 0.126 0.398 0.407 0.106 0.254
+max tconv: 2.532 1.793 1.692 2.697 3.21 
+GMoM statistics: from_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef37c46c87.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef40b12fab.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef30b0a4bb.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef1d0f09f6.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef46570461.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 61 44 98 66 66 54 55 59 185 48 
+theta (rate1 rate2 rate3 rate4 [net,adv periods] then net: outdegree recip transTrip, adv: outdegree recip), mean over 5 seeds:
+[1]  6.773  3.381 -2.726  2.630  0.590  2.476  2.589 -1.038  0.746
+se, mean:
+[1] 1.816 0.800 0.223 0.356 0.130 0.396 0.377 0.105 0.258
+max tconv: 0.446 1.331 0.816 0.434 0.402 
+GMoM statistics: to_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef7ae0a05a.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef313fb3bc.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef4d3114e6.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef51532fa1.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef2c5c1cbd.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 61 44 98 66 66 56 55 59 185 48 
+theta (rate1 rate2 rate3 rate4 [net,adv periods] then net: outdegree recip transTrip, adv: outdegree recip), mean over 5 seeds:
+[1]  6.866  3.428 -2.798  2.761  0.599  2.503  2.572 -1.027  0.730
+se, mean:
+[1] 1.614 0.788 0.227 0.356 0.129 0.395 0.393 0.106 0.257
+max tconv: 1.031 0.841 1.044 1.089 1.419 
+GMoM statistics: crprod_gmm from_gmm to_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef5362d30b.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef7d0da1f1.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73efa03155b.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef506f0e7f.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmpq8uNvp/Siena73ef2b20dd1a.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 61 44 98 66 66 59 54 56 55 59 185 48 
+theta (rate1 rate2 rate3 rate4 [net,adv periods] then net: outdegree recip transTrip, adv: outdegree recip), mean over 5 seeds:
+[1]  6.951  2.917 -2.772  2.733  0.597  2.307  2.784 -1.006  0.706
+se, mean:
+[1] 1.716 0.674 0.233 0.357 0.129 0.375 0.410 0.108 0.255
+max tconv: 2.027 2.859 3.267 3.164 1.812 
