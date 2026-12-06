@@ -38,19 +38,25 @@ typedef struct {
 } bchain_t;
 
 typedef struct {
-	graph_t g;
+	graph_t g[MAXNETS];		/* the network of every dependent network variable (one for a single network) */
 	double *bv, *behc;		/* the behavior (1..n) and the centred behavior; NULL without a behavior */
 } bstate_t;
 
 typedef struct {
-	const model_t *M;
-	long n, K, Kb, KT, nper, nvar;	/* network effects, behavior effects, their sum, periods, dependent variables (1 or 2) */
-	simparams_t P;
+	const model_t *M;		/* the model of the first network (behavior terms, actor count) */
+	int nnet, useavail;		/* number of dependent networks (several: nwsaom multinet); alternatives restricted (allowOnly, constraints between networks) */
+	const model_t *Mn[MAXNETS];	/* the model of network w */
+	const model_t *Mp[MAXNETS];	/* ... in the period set by bset_period() (the per-period copy that carries the allowOnly flag) */
+	long Kn[MAXNETS], koff[MAXNETS], kst[MAXNETS];	/* effects of network w, their offset in the coefficient vector, the stride of its rows in the cache (Kn, +1 with useavail) */
+	long n, K, Kb, KT, nper, nvar;	/* network effects (all networks), behavior effects, their sum, periods, dependent variables (networks, then the behavior) */
+	simparams_t Pn[MAXNETS];
+	double *availbuf;
+	const double *lastav;		/* the availability of the alternatives of the last beval_net() call (NULL: all) */
 	double *tt, *c3, *chg, *u;
 	unsigned char *ijx;
 	double chgD[MAXBEHTERMS], chgU[MAXBEHTERMS];
 	int hasD, hasU;
-	double *attrs[MAXATTR + 2];
+	double *attrs[MAXNETS][MAXATTR + 2];
 	rng_t rng;
 	bchain_t *ch;
 	double *rho;			/* rate of variable w in period pd: rho[w * nper + pd] */
@@ -121,36 +127,81 @@ static void bwork_ensure(bctx_t *B, long need) {
 	B->nxt = (int *)realloc(B->nxt, (size_t)B->tcap * sizeof(int));
 }
 
-static int b_isdiag(int k, long i, long j) { return k == 0 ? (i == j) : (j == 0); }
-static double bsumrho(const bctx_t *B, long pd) { double s = B->rho[pd]; if (B->nvar > 1) s += B->rho[B->nper + pd]; return s; }
+static int b_isdiag(const bctx_t *B, int k, long i, long j) { return k < B->nnet ? (i == j) : (j == 0); }
+static double bsumrho(const bctx_t *B, long pd) { long w; double s = 0.0; for (w = 0; w < B->nvar; w++) s += B->rho[w * B->nper + pd]; return s; }
+static batch_state_t *bbs(const bctx_t *B, int net) { return B->nnet > 1 ? &batch_states[net] : batch_cur; }
 
 /* ---- evaluation of the choice probabilities ------------------------------------------ */
+static int b_nnet_req = 1;		/* MNBAYESRUN / MNMLRUN: the number of dependent networks of the next run */
+static batch_state_t *bbs_n(int nnet, int net) { return nnet > 1 ? &batch_states[net] : batch_cur; }
 static void bset_period(bctx_t *B, long pd) {
-	const period_t *PD = &batch_cur->per[pd];
 	const model_t *M = B->M;
 	long k;
-	int jc;
-	for (k = 0; k < M->nattr; k++) B->attrs[k] = PD->xattr[k] ? PD->xattr[k] : M->attrs[k];
-	B->attrs[M->nattr] = NULL;
-	B->attrs[M->nattr + 1] = NULL;
-	for (jc = 0; jc < 8; jc++) { saom_tl_cov[jc] = PD->bcov[jc]; saom_tl_bdy[jc] = PD->bdy[jc]; }
-	saom_tl_beh0 = PD->beh0;
+	int jc, net;
+	for (net = 0; net < B->nnet; net++) {
+		batch_state_t *bs = bbs(B, net);
+		const period_t *PDn = &bs->per[pd];
+		const model_t *Mn = B->Mn[net];
+		B->Mp[net] = bs->Mpd ? &bs->Mpd[pd] : Mn;
+		for (k = 0; k < Mn->nattr; k++) B->attrs[net][k] = PDn->xattr[k] ? PDn->xattr[k] : Mn->attrs[k];
+		B->attrs[net][Mn->nattr] = NULL;
+		B->attrs[net][Mn->nattr + 1] = NULL;
+	}
+	{
+		const period_t *PD = &bbs(B, 0)->per[pd];
+		for (jc = 0; jc < 8; jc++) { saom_tl_cov[jc] = PD->bcov[jc]; saom_tl_bdy[jc] = PD->bdy[jc]; }
+		saom_tl_beh0 = PD->beh0;
+	}
 	saom_tl_behscale = (M->behrange > 0.0) ? 1.0 / M->behrange : 1.0;
 	saom_tl_behvar = M->behVariance;
 	saom_tl_g0 = NULL;
+	if (B->nnet > 1) saom_behsim_range = (M->behrange > 0.0) ? M->behrange : 1.0;
+}
+
+/* the alternatives of `actor' in network `net' in the state st: NULL when every alternative is allowed, else B->availbuf (1 allowed, 0 not): RSiena's constraints
+   between two networks (higher, disjoint, atLeastOne) and allowOnly (uponly / downonly) of the period, as simulate_period_mn() applies them */
+static const double *bavail(bctx_t *B, bstate_t *st, int net, long actor) {
+	const model_t *M = B->Mp[net];
+	long n = B->n, j;
+	int cs = 0, co = 0, dis = 0, alo = 0, o = 0, con = 0;
+	if (!B->useavail) return NULL;
+	if (B->nnet == 2 && (mn_con01 | mn_con10)) { o = 1 - net; cs = (net == 0) ? mn_con01 : mn_con10; co = (net == 0) ? mn_con10 : mn_con01; dis = (cs | co) & 2; alo = (cs | co) & 4; con = 1; }
+	if (!con && !M->updown) return NULL;
+	for (j = 1; j <= n; j++) B->availbuf[j] = 1.0;
+	for (j = 1; j <= n; j++) {
+		int tie, ok = 1;
+		if (j == actor) continue;
+		tie = has_edge(&st->g[net], actor, j) != 0;
+		if (con) {
+			int to = has_edge(&st->g[o], actor, j) != 0;
+			if (tie) { if ((cs & 1) && to) ok = 0; if (alo && !to) ok = 0; }
+			else { if ((co & 1) && !to) ok = 0; if (dis && to) ok = 0; }
+		}
+		if (M->updown && ((M->updown == 1 && tie) || (M->updown == 2 && !tie))) ok = 0;
+		if (!ok) B->availbuf[j] = 0.0;
+	}
+	return B->availbuf;
 }
 
 /* log of the normalising sum over all alternatives of a network ministep of `actor' (the diagonal has utility 0); fills B->u, B->chg */
-static double beval_net(bctx_t *B, bstate_t *st, long actor) {
-	const model_t *M = B->M;
+static double beval_net(bctx_t *B, bstate_t *st, int net, long actor) {
+	const model_t *M = B->Mp[net];
 	long n = B->n, j;
 	double maxu, s;
-	if (st->bv) { B->attrs[M->nattr] = st->bv; B->attrs[M->nattr + 1] = st->behc; }
-	if (M->need_transtrip) { memset(B->tt, 0, (size_t)(n + 1) * sizeof(double)); batch_otp_plus_osp(&st->g, actor, B->tt); }
-	if (M->need_cycle3) { memset(B->c3, 0, (size_t)(n + 1) * sizeof(double)); batch_otp_reverse(&st->g, actor, B->c3); }
-	maxu = eval_network_alternatives(M, &B->P, &st->g, B->attrs, actor, NULL, B->tt, B->c3, B->chg, B->u, B->ijx);
+	const double *av;
+	if (B->nnet > 1) {
+		saom_tl_xg = &st->g[(net + 1) % B->nnet];
+		B->attrs[net][M->nattr] = (st->bv && M->has_behsim) ? st->bv : NULL;
+		B->attrs[net][M->nattr + 1] = st->bv ? st->behc : NULL;
+	}
+	else if (st->bv) { B->attrs[net][M->nattr] = st->bv; B->attrs[net][M->nattr + 1] = st->behc; }
+	av = bavail(B, st, net, actor);
+	B->lastav = av;
+	if (M->need_transtrip) { memset(B->tt, 0, (size_t)(n + 1) * sizeof(double)); batch_otp_plus_osp(&st->g[net], actor, B->tt); }
+	if (M->need_cycle3) { memset(B->c3, 0, (size_t)(n + 1) * sizeof(double)); batch_otp_reverse(&st->g[net], actor, B->c3); }
+	maxu = eval_network_alternatives(M, &B->Pn[net], &st->g[net], B->attrs[net], actor, av, B->tt, B->c3, B->chg, B->u, B->ijx);
 	s = exp(-maxu);
-	for (j = 1; j <= n; j++) if (j != actor) s += exp(B->u[j] - maxu);
+	for (j = 1; j <= n; j++) { if (j == actor) continue; if (av && av[j] == 0.0) continue; s += exp(B->u[j] - maxu); }
 	return maxu + log(s);
 }
 /* the behavior alternatives of `actor': fills B->chgD/chgU/hasD/hasU and returns log(1 + exp(uD) + exp(uU)) (available alternatives), uD/uU in *uD, *uU */
@@ -160,10 +211,18 @@ static double beval_beh(bctx_t *B, bstate_t *st, long actor, double *uD, double 
 	long k;
 	B->hasD = (cur > M->behminval); B->hasU = (cur < M->behmaxval);
 	*uD = 0.0; *uU = 0.0;
-	if (B->hasD) for (k = 0; k < B->Kb; k++) { B->chgD[k] = saom_beh_change_term(&st->g, st->bv, M->behtermcodes[k], M->behOverallMean, M->behrange, M->behSimMean, actor, -1.0); *uD += B->P.thetaBeh[k] * B->chgD[k]; }
-	else for (k = 0; k < B->Kb; k++) B->chgD[k] = 0.0;
-	if (B->hasU) for (k = 0; k < B->Kb; k++) { B->chgU[k] = saom_beh_change_term(&st->g, st->bv, M->behtermcodes[k], M->behOverallMean, M->behrange, M->behSimMean, actor, 1.0); *uU += B->P.thetaBeh[k] * B->chgU[k]; }
-	else for (k = 0; k < B->Kb; k++) B->chgU[k] = 0.0;
+	if (B->nnet > 1) {
+		if (B->hasD) { mn_beh_change_all(st->g, st->bv, M, actor, -1.0, B->chgD); for (k = 0; k < B->Kb; k++) *uD += B->Pn[0].thetaBeh[k] * B->chgD[k]; }
+		else for (k = 0; k < B->Kb; k++) B->chgD[k] = 0.0;
+		if (B->hasU) { mn_beh_change_all(st->g, st->bv, M, actor, 1.0, B->chgU); for (k = 0; k < B->Kb; k++) *uU += B->Pn[0].thetaBeh[k] * B->chgU[k]; }
+		else for (k = 0; k < B->Kb; k++) B->chgU[k] = 0.0;
+	}
+	else {
+		if (B->hasD) for (k = 0; k < B->Kb; k++) { B->chgD[k] = saom_beh_change_term(&st->g[0], st->bv, M->behtermcodes[k], M->behOverallMean, M->behrange, M->behSimMean, actor, -1.0); *uD += B->Pn[0].thetaBeh[k] * B->chgD[k]; }
+		else for (k = 0; k < B->Kb; k++) B->chgD[k] = 0.0;
+		if (B->hasU) for (k = 0; k < B->Kb; k++) { B->chgU[k] = saom_beh_change_term(&st->g[0], st->bv, M->behtermcodes[k], M->behOverallMean, M->behrange, M->behSimMean, actor, 1.0); *uU += B->Pn[0].thetaBeh[k] * B->chgU[k]; }
+		else for (k = 0; k < B->Kb; k++) B->chgU[k] = 0.0;
+	}
 	if (B->hasD && *uD > maxu) maxu = *uD;
 	if (B->hasU && *uU > maxu) maxu = *uU;
 	s = exp(-maxu);
@@ -171,14 +230,20 @@ static double beval_beh(bctx_t *B, bstate_t *st, long actor, double *uD, double 
 	if (B->hasU) s += exp(*uU - maxu);
 	return maxu + log(s);
 }
-static int bstep_valid(bctx_t *B, const bstate_t *st, int k, long i, long j) {
-	if (k == 0 || j == 0) return 1;
+static int bstep_valid(bctx_t *B, bstate_t *st, int k, long i, long j) {
+	if (k < B->nnet) {
+		const double *av;
+		if (i == j || !B->useavail) return 1;
+		av = bavail(B, st, k, i);
+		return av == NULL || av[j] != 0.0;
+	}
+	if (j == 0) return 1;
 	return j < 0 ? (st->bv[i] > B->M->behminval) : (st->bv[i] < B->M->behmaxval);
 }
 /* log probability of the choice of a ministep (the step must be valid) */
 static double bstep_lp(bctx_t *B, bstate_t *st, int k, long i, long j) {
-	if (k == 0) {
-		double lz = beval_net(B, st, i);
+	if (k < B->nnet) {
+		double lz = beval_net(B, st, k, i);
 		return (j == i ? 0.0 : B->u[j]) - lz;
 	}
 	else {
@@ -189,16 +254,20 @@ static double bstep_lp(bctx_t *B, bstate_t *st, int k, long i, long j) {
 
 /* ---- the persistent state of a period -------------------------------------------------- */
 static void bapply(bctx_t *B, bstate_t *st, int k, long i, long j) {		/* toggling / adding is its own inverse for the network; sign via j for the behavior */
-	if (k == 0) { if (i != j) toggle(&st->g, i, j); }
+	if (k < B->nnet) { if (i != j) toggle(&st->g[k], i, j); }
 	else if (j != 0) { st->bv[i] += (double)j; st->behc[i] = st->bv[i] - B->M->behOverallMean; }
 }
-static void bunapply(bctx_t *B, bstate_t *st, int k, long i, long j) { if (k == 0) bapply(B, st, k, i, j); else bapply(B, st, k, i, -j); }
+static void bunapply(bctx_t *B, bstate_t *st, int k, long i, long j) { if (k < B->nnet) bapply(B, st, k, i, j); else bapply(B, st, k, i, -j); }
 
 static void bbuild_state(bctx_t *B, long pd, bstate_t *st) {
-	const period_t *PD = &batch_cur->per[pd];
+	const period_t *PD = &bbs(B, 0)->per[pd];
 	long r, n = B->n;
-	graph_init(&st->g, n, B->M->need_adj, PD->nties);
-	for (r = 0; r < PD->nties; r++) toggle(&st->g, PD->ti[r], PD->tj[r]);
+	int net;
+	for (net = 0; net < B->nnet; net++) {
+		const period_t *PDn = &bbs(B, net)->per[pd];
+		graph_init(&st->g[net], n, B->nnet > 1 ? 1 : B->M->need_adj, PDn->nties);
+		for (r = 0; r < PDn->nties; r++) toggle(&st->g[net], PDn->ti[r], PDn->tj[r]);
+	}
 	if (B->Kb > 0) {
 		st->bv = (double *)malloc((size_t)(n + 1) * sizeof(double));
 		st->behc = (double *)calloc((size_t)(n + 1), sizeof(double));
@@ -207,7 +276,7 @@ static void bbuild_state(bctx_t *B, long pd, bstate_t *st) {
 	}
 	else { st->bv = NULL; st->behc = NULL; }
 }
-static void bfree_state(bstate_t *st) { graph_free(&st->g); free(st->bv); free(st->behc); st->bv = st->behc = NULL; }
+static void bfree_state(bctx_t *B, bstate_t *st) { int net; for (net = 0; net < B->nnet; net++) graph_free(&st->g[net]); free(st->bv); free(st->behc); st->bv = st->behc = NULL; }
 /* the persistent state of period pd, moved to the state before ministep pos */
 static bstate_t *bgoto(bctx_t *B, long pd, long pos) {
 	bchain_t *c = &B->ch[pd];
@@ -215,7 +284,7 @@ static bstate_t *bgoto(bctx_t *B, long pd, long pos) {
 	long r;
 	bset_period(B, pd);
 	if (!B->pvalid[pd] || (pos < B->ppos[pd] && B->ppos[pd] - pos > pos)) {
-		if (B->pvalid[pd]) bfree_state(st);
+		if (B->pvalid[pd]) bfree_state(B, st);
 		bbuild_state(B, pd, st);
 		B->ppos[pd] = 0;
 		B->pvalid[pd] = 1;
@@ -226,7 +295,7 @@ static bstate_t *bgoto(bctx_t *B, long pd, long pos) {
 	return st;
 }
 static void binvalidate(bctx_t *B, long pd) {
-	if (B->pvalid[pd]) { bfree_state(&B->st[pd]); B->pvalid[pd] = 0; }
+	if (B->pvalid[pd]) { bfree_state(B, &B->st[pd]); B->pvalid[pd] = 0; }
 }
 
 /* ---- chain moves --------------------------------------------------------------- */
@@ -234,8 +303,8 @@ typedef struct { double tried[5], acc[5]; } bmoves_t;	/* 0 diagonal insert, 1 di
 
 /* the option of a ministep (for the consecutive cancelling pairs and the permuted blocks): a network tie (i,j), the behavior of an actor; -1 for a network diagonal */
 static long bkey(const bctx_t *B, int k, long i, long j) {
-	if (k == 0) return (i == j) ? -1 : i * (B->n + 1) + j;
-	return (long)(B->n + 1) * (B->n + 1) + i;
+	if (k < B->nnet) return (i == j) ? -1 : (long)k * (B->n + 1) * (B->n + 1) + i * (B->n + 1) + j;
+	return (long)B->nnet * (B->n + 1) * (B->n + 1) + i;
 }
 
 /* the next ministep of the same option for every ministep (-1: none); returns the number of consecutive cancelling pairs: a non-diagonal
@@ -258,7 +327,7 @@ static long bccp(bctx_t *B, const signed char *ek, const int *ei, const int *ej,
 		while (B->hk[h] != -1 && B->hk[h] != key) h = (h + 1) & (cap - 1);
 		if (B->hk[h] == key) B->nxt[r] = B->hv[h];
 		B->hk[h] = key; B->hv[h] = (int)r;
-		if (!b_isdiag(ek[r], ei[r], ej[r]) && B->nxt[r] >= 0 && B->nxt[r] != r + 1 && (ek[r] == 0 || ej[r] == -ej[B->nxt[r]])) {
+		if (!b_isdiag(B, ek[r], ei[r], ej[r]) && B->nxt[r] >= 0 && B->nxt[r] != r + 1 && (ek[r] < B->nnet || ej[r] == -ej[B->nxt[r]])) {
 			if (collect) { B->pl[2 * cnt] = r; B->pl[2 * cnt + 1] = B->nxt[r]; }
 			cnt++;
 		}
@@ -309,20 +378,24 @@ static double blwoffset(const bctx_t *B, long CL, long o) {		/* -log(probability
 	return log((1.0 - pow(g, (double)CL)) / (1.0 - g)) - (double)(o - 1) * log(g);
 }
 static int bpickvar(bctx_t *B, long pd) {		/* the dependent variable of a proposed ministep, in proportion to the rates */
+	long w;
+	double u, cum = 0.0;
 	if (B->nvar == 1) return 0;
-	return (rng_unif(&B->rng) * bsumrho(B, pd) < B->rho[pd]) ? 0 : 1;
+	u = rng_unif(&B->rng) * bsumrho(B, pd);
+	for (w = 0; w < B->nvar - 1; w++) { cum += B->rho[w * B->nper + pd]; if (u < cum) return (int)w; }
+	return (int)(B->nvar - 1);
 }
 
 static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 	bchain_t *c = &B->ch[pd];
 	long R = c->R, n = B->n, D = 0, r;
 	double srho = bsumrho(B, pd);
-	for (r = 0; r < R; r++) if (b_isdiag(c->ek[r], c->ei[r], c->ej[r])) D++;
+	for (r = 0; r < R; r++) if (b_isdiag(B, c->ek[r], c->ei[r], c->ej[r])) D++;
 	if (insert) {
 		long g = b_randint(B, R + 1), i = 1 + b_randint(B, n);
 		int k = bpickvar(B, pd);
 		bstate_t *st = bgoto(B, pd, g);
-		double lp = bstep_lp(B, st, k, i, k == 0 ? i : 0);
+		double lp = bstep_lp(B, st, k, i, k < B->nnet ? i : 0);
 		double la = lp + log((double)n) + log(srho) - log((double)(D + 1));
 		mv->tried[0] += 1.0;
 		if (log(b_unif(B)) < la) {
@@ -331,7 +404,7 @@ static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 			memmove(c->ej + g + 1, c->ej + g, (size_t)(R - g) * sizeof(int));
 			memmove(c->ek + g + 1, c->ek + g, (size_t)(R - g) * sizeof(signed char));
 			memmove(c->lp + g + 1, c->lp + g, (size_t)(R - g) * sizeof(double));
-			c->ei[g] = (int)i; c->ej[g] = (int)(k == 0 ? i : 0); c->ek[g] = (signed char)k; c->lp[g] = lp;
+			c->ei[g] = (int)i; c->ej[g] = (int)(k < B->nnet ? i : 0); c->ek[g] = (signed char)k; c->lp[g] = lp;
 			c->R = R + 1;
 			mv->acc[0] += 1.0;
 		}
@@ -339,7 +412,7 @@ static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 	else if (D > 0) {
 		long t = b_randint(B, D), q = -1;
 		double la;
-		for (r = 0; r < R; r++) if (b_isdiag(c->ek[r], c->ei[r], c->ej[r])) { if (t-- == 0) { q = r; break; } }
+		for (r = 0; r < R; r++) if (b_isdiag(B, c->ek[r], c->ei[r], c->ej[r])) { if (t-- == 0) { q = r; break; } }
 		la = -c->lp[q] - log((double)n) - log(srho) + log((double)D);
 		mv->tried[1] += 1.0;
 		if (log(b_unif(B)) < la) {
@@ -408,10 +481,12 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 	rho = B->rho[k0 * B->nper + pd];
 	st = bgoto(B, pd, msa);
 	uu = b_unif(B); acc = 0.0;
-	if (k0 == 0) {
-		lz = beval_net(B, st, i0);
+	if (k0 < B->nnet) {
+		lz = beval_net(B, st, k0, i0);
 		for (h = 1; h <= n; h++) {
-			double p = (h == i0) ? exp(-lz) : exp(B->u[h] - lz);
+			double p;
+			if (h != i0 && B->lastav && B->lastav[h] == 0.0) continue;
+			p = (h == i0) ? exp(-lz) : exp(B->u[h] - lz);
 			acc += p;
 			if (uu <= acc) { j0 = h; break; }
 		}
@@ -447,7 +522,7 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 		long src = (s < cc && cc >= 2) ? perm[s] : s;
 		B->tei[msa + 1 + s] = c->ei[msa + src]; B->tej[msa + 1 + s] = c->ej[msa + src]; B->tek[msa + 1 + s] = c->ek[msa + src];
 	}
-	B->tei[msb + 1] = (int)i0; B->tej[msb + 1] = (int)(k0 == 0 ? j0 : -j0); B->tek[msb + 1] = (signed char)k0;
+	B->tei[msb + 1] = (int)i0; B->tej[msb + 1] = (int)(k0 < B->nnet ? j0 : -j0); B->tek[msb + 1] = (signed char)k0;
 	memcpy(B->tei + msb + 2, c->ei + msb, (size_t)(R - msb) * sizeof(int)); memcpy(B->tej + msb + 2, c->ej + msb, (size_t)(R - msb) * sizeof(int));
 	memcpy(B->tek + msb + 2, c->ek + msb, (size_t)(R - msb) * sizeof(signed char));
 	/* the new log probabilities of the changed block */
@@ -464,7 +539,7 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 		bapply(B, st, k, a, b);
 	}
 	{
-		long j2 = (k0 == 0 ? j0 : -j0);
+		long j2 = (k0 < B->nnet ? j0 : -j0);
 		if (!bstep_valid(B, st, k0, i0, j2)) { binvalidate(B, pd); return; }
 		lpX2 = bstep_lp(B, st, k0, i0, j2);
 	}
@@ -570,27 +645,31 @@ static void bmh_step(bctx_t *B, long pd, bmoves_t *mv) {
 /* ---- the effects: cache of the change statistics and the log-likelihood given the chains ---------- */
 /* network ministep: n alternatives x K statistics (the diagonal 0); behavior ministep: down (Kb), up (Kb), available down, available up */
 static int bcache_build(bctx_t *B) {
-	long pd, r, h, k, n = B->n, K = B->K, Kb = B->Kb, stride = n + 1;
-	size_t tot = 0, pos;
+	long pd, r, h, k, n = B->n, Kb = B->Kb, stride = n + 1;
+	size_t tot = 0;
 	for (pd = 0; pd < B->nper; pd++) {
 		bchain_t *c = &B->ch[pd];
-		for (r = 0; r < c->R; r++) { c->off[r] = tot; tot += (c->ek[r] == 0) ? (size_t)n * (size_t)K : (size_t)(2 * Kb + 2); }
+		for (r = 0; r < c->R; r++) { c->off[r] = tot; tot += (c->ek[r] < B->nnet) ? (size_t)n * (size_t)B->kst[c->ek[r]] : (size_t)(2 * Kb + 2); }
 	}
 	if (tot > B->cachecap) {
 		double *nc = (double *)realloc(B->cache, tot * sizeof(double));
 		if (!nc) return 0;
 		B->cache = nc; B->cachecap = tot;
 	}
-	(void)pos;
 	for (pd = 0; pd < B->nper; pd++) {
 		bchain_t *c = &B->ch[pd];
 		bstate_t *st = bgoto(B, pd, 0);
 		for (r = 0; r < c->R; r++) {
 			long a = c->ei[r];
 			double *dst = B->cache + c->off[r];
-			if (c->ek[r] == 0) {
-				(void)beval_net(B, st, a);
-				for (h = 1; h <= n; h++) for (k = 0; k < K; k++) dst[(h - 1) * K + k] = (h == a) ? 0.0 : B->chg[k * stride + h];
+			if (c->ek[r] < B->nnet) {
+				int w = c->ek[r];
+				long K = B->Kn[w], ks = B->kst[w];
+				(void)beval_net(B, st, w, a);
+				for (h = 1; h <= n; h++) {
+					for (k = 0; k < K; k++) dst[(h - 1) * ks + k] = (h == a) ? 0.0 : B->chg[k * stride + h];
+					if (B->useavail) dst[(h - 1) * ks + K] = (h == a || !B->lastav || B->lastav[h] != 0.0) ? 1.0 : 0.0;
+				}
 			}
 			else {
 				double uD, uU;
@@ -604,7 +683,7 @@ static int bcache_build(bctx_t *B) {
 	}
 	return 1;
 }
-/* log-likelihood of the chains given the effects th (K network effects, then Kb behavior effects) */
+/* log-likelihood of the chains given the effects th (the effects of the networks one after the other, then Kb behavior effects) */
 static double bcache_ll(bctx_t *B, const double *th, int storelp) {
 	long pd, r, h, k, n = B->n, K = B->K, Kb = B->Kb;
 	double ll = 0.0;
@@ -614,15 +693,19 @@ static double bcache_ll(bctx_t *B, const double *th, int storelp) {
 		for (r = 0; r < c->R; r++) {
 			const double *src = B->cache + c->off[r];
 			double lp;
-			if (c->ek[r] == 0) {
+			if (c->ek[r] < B->nnet) {
+				int w = c->ek[r];
+				long Kw = B->Kn[w], ks = B->kst[w];
+				const double *thw = th + B->koff[w];
 				double mx = -1e300, s = 0.0, uj;
 				for (h = 0; h < n; h++) {
 					double u = 0.0;
-					for (k = 0; k < K; k++) u += th[k] * src[h * K + k];
+					if (B->useavail && src[h * ks + Kw] == 0.0) { B->u[h + 1] = -1e300; continue; }
+					for (k = 0; k < Kw; k++) u += thw[k] * src[h * ks + k];
 					B->u[h + 1] = u;
 					if (u > mx) mx = u;
 				}
-				for (h = 1; h <= n; h++) s += exp(B->u[h] - mx);
+				for (h = 1; h <= n; h++) if (B->u[h] > -1e299) s += exp(B->u[h] - mx);
 				uj = B->u[c->ej[r]];
 				lp = uj - (mx + log(s));
 			}
@@ -661,16 +744,35 @@ static int bchol(const double *A, double *L, long K) {
 
 /* ---- common setup: scratch buffers, the minimal chains, the steps per batch, pre-burn-in ------------------- */
 /* The end ties are in the current frame's columns 1-3 (period, i, j; rows 1..nend), the end behavior in columns 4-6 (period, actor, value; rows 1..nbend). */
-static int bctx_open(bctx_t *B, const model_t *M, long nend, long nbend, unsigned long long seed, const double *th0, const double *rho0, double mult, long nmhfix, long *nmpd) {
-	long n = M->n, K = M->nterms, Kb = (M->nbehterms > 0) ? M->nbehterms : 0, nper = batch_cur->P, pd, i, k;
-	long **ei_end, **ej_end, *nend_pd;
+static int bchain_repair(bctx_t *B, long pd);
+static int bctx_open(bctx_t *B, int nnet, long nend, long nbend, unsigned long long seed, const double *th0, const double *rho0, double mult, long nmhfix, long *nmpd) {
+	const model_t *M = &bbs(B, 0)->M;
+	long n = M->n, Kb = (M->nbehterms > 0) ? M->nbehterms : 0, nper = bbs(B, 0)->P, pd, i, k, K = 0;
+	long ***ei_end, ***ej_end, **nend_pd;
+	int net;
 	bmoves_t mv;
 	memset(B, 0, sizeof(*B));
-	B->M = M; B->n = n; B->K = K; B->Kb = Kb; B->KT = K + Kb; B->nper = nper; B->nvar = (Kb > 0) ? 2 : 1;
+	B->nnet = nnet;
+	B->useavail = 0;
+	for (net = 0; net < nnet; net++) {
+		batch_state_t *bs = bbs(B, net);
+		B->Mn[net] = &bs->M;
+		B->Kn[net] = bs->M.nterms; B->koff[net] = K; K += B->Kn[net];
+		if (bs->Mpd) for (pd = 0; pd < nper; pd++) if (bs->Mpd[pd].updown) B->useavail = 1;
+		if (bs->M.updown) B->useavail = 1;
+	}
+	if (nnet == 2 && (mn_con01 | mn_con10)) B->useavail = 1;
+	for (net = 0; net < nnet; net++) B->kst[net] = B->Kn[net] + (B->useavail ? 1 : 0);
+	B->M = M; B->n = n; B->K = K; B->Kb = Kb; B->KT = K + Kb; B->nper = nper; B->nvar = nnet + (Kb > 0 ? 1 : 0);
 	rng_seed(&B->rng, seed);
-	B->tt = M->need_transtrip ? (double *)calloc((size_t)(n + 1), sizeof(double)) : NULL;
-	B->c3 = M->need_cycle3 ? (double *)calloc((size_t)(n + 1), sizeof(double)) : NULL;
-	B->chg = (double *)calloc((size_t)(n + 1) * (size_t)(K > 0 ? K : 1), sizeof(double));
+	{
+		long Kmax = 1, nt = 0, nc = 0;
+		for (net = 0; net < nnet; net++) { if (B->Kn[net] > Kmax) Kmax = B->Kn[net]; if (B->Mn[net]->need_transtrip) nt = 1; if (B->Mn[net]->need_cycle3) nc = 1; }
+		B->tt = nt ? (double *)calloc((size_t)(n + 1), sizeof(double)) : NULL;
+		B->c3 = nc ? (double *)calloc((size_t)(n + 1), sizeof(double)) : NULL;
+		B->chg = (double *)calloc((size_t)(n + 1) * (size_t)Kmax, sizeof(double));
+	}
+	B->availbuf = (double *)calloc((size_t)(n + 1), sizeof(double));
 	B->u = (double *)calloc((size_t)(n + 1), sizeof(double));
 	B->ijx = (unsigned char *)malloc((size_t)(n + 1));
 	B->ch = (bchain_t *)calloc((size_t)nper, sizeof(bchain_t));
@@ -681,21 +783,28 @@ static int bctx_open(bctx_t *B, const model_t *M, long nend, long nbend, unsigne
 	B->pvalid = (int *)calloc((size_t)nper, sizeof(int));
 	B->zend = (double *)calloc((size_t)(nper * n), sizeof(double));
 	B->adaptc0 = 1;
-	for (k = 0; k < K; k++) B->P.theta[k] = th0[k];
-	for (k = 0; k < Kb; k++) B->P.thetaBeh[k] = th0[K + k];
+	for (net = 0; net < nnet; net++) {
+		for (k = 0; k < B->Kn[net]; k++) B->Pn[net].theta[k] = th0[B->koff[net] + k];
+		B->Pn[net].symtype = bbs(B, net)->symtype;
+	}
+	for (k = 0; k < Kb; k++) B->Pn[0].thetaBeh[k] = th0[K + k];
 	for (pd = 0; pd < nper * B->nvar; pd++) B->rho[pd] = rho0[pd];
 	for (pd = 0; pd < nper; pd++) B->c0[pd] = 20.0;
-	nend_pd = (long *)calloc((size_t)nper, sizeof(long));
-	ei_end = (long **)calloc((size_t)nper, sizeof(long *)); ej_end = (long **)calloc((size_t)nper, sizeof(long *));
+	nend_pd = (long **)calloc((size_t)nnet, sizeof(long *));
+	ei_end = (long ***)calloc((size_t)nnet, sizeof(long **)); ej_end = (long ***)calloc((size_t)nnet, sizeof(long **));
+	for (net = 0; net < nnet; net++) {
+		nend_pd[net] = (long *)calloc((size_t)nper, sizeof(long));
+		ei_end[net] = (long **)calloc((size_t)nper, sizeof(long *)); ej_end[net] = (long **)calloc((size_t)nper, sizeof(long *));
+	}
 	for (i = 1; i <= nend; i++) {
 		ST_double a, b, c;
-		long p;
+		long p, nt;
 		SF_vdata(1, (ST_int)i, &a); SF_vdata(2, (ST_int)i, &b); SF_vdata(3, (ST_int)i, &c);
-		p = (long)a - 1;
-		if (p < 0 || p >= nper) continue;
-		ei_end[p] = (long *)realloc(ei_end[p], (size_t)(nend_pd[p] + 1) * sizeof(long));
-		ej_end[p] = (long *)realloc(ej_end[p], (size_t)(nend_pd[p] + 1) * sizeof(long));
-		ei_end[p][nend_pd[p]] = (long)b; ej_end[p][nend_pd[p]] = (long)c; nend_pd[p]++;
+		nt = (long)a / 1000; p = ((long)a) % 1000 - 1;
+		if (nt < 0 || nt >= nnet || p < 0 || p >= nper) continue;
+		ei_end[nt][p] = (long *)realloc(ei_end[nt][p], (size_t)(nend_pd[nt][p] + 1) * sizeof(long));
+		ej_end[nt][p] = (long *)realloc(ej_end[nt][p], (size_t)(nend_pd[nt][p] + 1) * sizeof(long));
+		ei_end[nt][p][nend_pd[nt][p]] = (long)b; ej_end[nt][p][nend_pd[nt][p]] = (long)c; nend_pd[nt][p]++;
 	}
 	for (i = 1; i <= nbend; i++) {
 		ST_double a, b, c;
@@ -706,38 +815,47 @@ static int bctx_open(bctx_t *B, const model_t *M, long nend, long nbend, unsigne
 		B->zend[p * n + (ac - 1)] = (double)c;
 	}
 	for (pd = 0; pd < nper; pd++) {
-		const period_t *PD = &batch_cur->per[pd];
-		graph_t gs, ge;
+		const period_t *PD0 = &bbs(B, 0)->per[pd];
 		bchain_t *c = &B->ch[pd];
 		long r, m;
-		graph_init(&gs, n, 1, PD->nties); graph_init(&ge, n, 1, nend_pd[pd]);
-		for (r = 0; r < PD->nties; r++) toggle(&gs, PD->ti[r], PD->tj[r]);
-		for (r = 0; r < nend_pd[pd]; r++) toggle(&ge, ei_end[pd][r], ej_end[pd][r]);
-		bchain_ensure(c, PD->nties + nend_pd[pd] + 16);
 		c->R = 0;
-		for (r = 0; r < PD->nties; r++) if (!has_edge(&ge, PD->ti[r], PD->tj[r])) { c->ei[c->R] = (int)PD->ti[r]; c->ej[c->R] = (int)PD->tj[r]; c->ek[c->R] = 0; c->R++; }
-		for (r = 0; r < nend_pd[pd]; r++) if (!has_edge(&gs, ei_end[pd][r], ej_end[pd][r])) { c->ei[c->R] = (int)ei_end[pd][r]; c->ej[c->R] = (int)ej_end[pd][r]; c->ek[c->R] = 0; c->R++; }
+		for (net = 0; net < nnet; net++) {
+			const period_t *PD = &bbs(B, net)->per[pd];
+			graph_t gs, ge;
+			graph_init(&gs, n, 1, PD->nties); graph_init(&ge, n, 1, nend_pd[net][pd]);
+			for (r = 0; r < PD->nties; r++) toggle(&gs, PD->ti[r], PD->tj[r]);
+			for (r = 0; r < nend_pd[net][pd]; r++) toggle(&ge, ei_end[net][pd][r], ej_end[net][pd][r]);
+			bchain_ensure(c, c->R + PD->nties + nend_pd[net][pd] + 16);
+			for (r = 0; r < PD->nties; r++) if (!has_edge(&ge, PD->ti[r], PD->tj[r])) { c->ei[c->R] = (int)PD->ti[r]; c->ej[c->R] = (int)PD->tj[r]; c->ek[c->R] = (signed char)net; c->R++; }
+			for (r = 0; r < nend_pd[net][pd]; r++) if (!has_edge(&gs, ei_end[net][pd][r], ej_end[net][pd][r])) { c->ei[c->R] = (int)ei_end[net][pd][r]; c->ej[c->R] = (int)ej_end[net][pd][r]; c->ek[c->R] = (signed char)net; c->R++; }
+			graph_free(&gs); graph_free(&ge);
+		}
 		if (Kb > 0) {
 			long a;
 			for (a = 1; a <= n; a++) {
-				long dz = (long)floor(B->zend[pd * n + (a - 1)] - PD->beh0[a] + 0.5), q, sg = dz > 0 ? 1 : -1;
+				long dz = (long)floor(B->zend[pd * n + (a - 1)] - PD0->beh0[a] + 0.5), q, sg = dz > 0 ? 1 : -1;
 				bchain_ensure(c, c->R + labs(dz) + 1);
-				for (q = 0; q < labs(dz); q++) { c->ei[c->R] = (int)a; c->ej[c->R] = (int)sg; c->ek[c->R] = 1; c->R++; }
+				for (q = 0; q < labs(dz); q++) { c->ei[c->R] = (int)a; c->ej[c->R] = (int)sg; c->ek[c->R] = (signed char)nnet; c->R++; }
 			}
 		}
 		for (r = c->R - 1; r > 0; r--) {
 			m = b_randint(B, r + 1);
 			{ int t1 = c->ei[r], t2 = c->ej[r]; signed char t3 = c->ek[r]; c->ei[r] = c->ei[m]; c->ej[r] = c->ej[m]; c->ek[r] = c->ek[m]; c->ei[m] = t1; c->ej[m] = t2; c->ek[m] = t3; }
 		}
-		graph_free(&gs); graph_free(&ge);
 		bwork_ensure(B, c->R + 16);
 		/* the number of Metropolis-Hastings steps per batch: mult times the observed distance (RSiena), rounded to hundreds when above 100 */
 		nmpd[pd] = nmhfix > 0 ? nmhfix : (long)floor(mult * (double)c->R);
 		if (nmpd[pd] > 100) nmpd[pd] = (long)(floor((double)nmpd[pd] / 100.0 + 0.5) * 100.0);
 		if (nmpd[pd] < 1) nmpd[pd] = 1;
 	}
-	for (pd = 0; pd < nper; pd++) { free(ei_end[pd]); free(ej_end[pd]); }
+	for (net = 0; net < nnet; net++) {
+		for (pd = 0; pd < nper; pd++) { free(ei_end[net][pd]); free(ej_end[net][pd]); }
+		free(ei_end[net]); free(ej_end[net]); free(nend_pd[net]);
+	}
 	free(ei_end); free(ej_end); free(nend_pd);
+	if (B->useavail) {		/* the shuffled chain may break a constraint: put the ministeps in an admissible order */
+		for (pd = 0; pd < nper; pd++) if (!bchain_repair(B, pd)) return -1;
+	}
 	if (!bcache_build(B)) return 0;
 	(void)bcache_ll(B, th0, 1);
 	memset(&mv, 0, sizeof(mv));
@@ -754,37 +872,73 @@ static int bctx_open(bctx_t *B, const model_t *M, long nend, long nbend, unsigne
 	(void)bcache_ll(B, th0, 1);
 	return 1;
 }
+/* put the ministeps of period pd into an order in which every one is allowed (constraints between networks, allowOnly): repeatedly the first admissible one of the rest; 0 if none exists */
+static int bchain_repair(bctx_t *B, long pd) {
+	bchain_t *c = &B->ch[pd];
+	long R = c->R, done, q, r;
+	bstate_t *st;
+	int *ni = (int *)malloc((size_t)(R + 1) * sizeof(int)), *nj = (int *)malloc((size_t)(R + 1) * sizeof(int));
+	signed char *nk = (signed char *)malloc((size_t)(R + 1));
+	char *used = (char *)calloc((size_t)(R + 1), 1);
+	int ok = 1;
+	bset_period(B, pd);
+	if (B->pvalid[pd]) { bfree_state(B, &B->st[pd]); B->pvalid[pd] = 0; }
+	bbuild_state(B, pd, &B->st[pd]);
+	B->pvalid[pd] = 1; B->ppos[pd] = 0;
+	st = &B->st[pd];
+	for (done = 0; done < R; done++) {
+		long pick = -1;
+		for (q = 0; q < R; q++) { if (used[q]) continue; if (bstep_valid(B, st, c->ek[q], c->ei[q], c->ej[q])) { pick = q; break; } }
+		if (pick < 0) { ok = 0; break; }
+		used[pick] = 1;
+		ni[done] = c->ei[pick]; nj[done] = c->ej[pick]; nk[done] = c->ek[pick];
+		bapply(B, st, c->ek[pick], c->ei[pick], c->ej[pick]);
+	}
+	if (ok) for (r = 0; r < R; r++) { c->ei[r] = ni[r]; c->ej[r] = nj[r]; c->ek[r] = nk[r]; }
+	binvalidate(B, pd);
+	free(ni); free(nj); free(nk); free(used);
+	return ok;
+}
 static void bctx_close(bctx_t *B) {
 	long pd;
 	for (pd = 0; pd < B->nper; pd++) { binvalidate(B, pd); free(B->ch[pd].ei); free(B->ch[pd].ej); free(B->ch[pd].ek); free(B->ch[pd].lp); free(B->ch[pd].off); }
 	free(B->ch); free(B->rho); free(B->c0); free(B->st); free(B->ppos); free(B->pvalid); free(B->cache); free(B->tei); free(B->tej); free(B->tek); free(B->tlp); free(B->pl); free(B->hk); free(B->hv); free(B->nxt); free(B->zend);
-	free(B->tt); free(B->c3); free(B->chg); free(B->u); free(B->ijx);
+	free(B->tt); free(B->c3); free(B->chg); free(B->u); free(B->ijx); free(B->availbuf);
 }
 
 /* the model is within the scope of the chain machinery */
-static int bmodel_ok(const model_t *M, const char *who) {
+static int bmodel_ok(int nnet, const char *who) {
 	long pd;
+	int net;
 	char msg[200];
-	if (M->nbeh > 1 || M->has_start || M->nstruct > 0 || batch_cur->nrc > 0 || batch_cur->symtype != 0 || M->hasfntype) {
-		sprintf(msg, "%s: the model is outside the scope (one directed one-mode network with at most one behavior; no structural, rate-covariate or endowment/creation terms)\n", who);
-		SF_error(msg); return 0;
+	for (net = 0; net < nnet; net++) {
+		batch_state_t *bs = (nnet > 1) ? &batch_states[net] : batch_cur;
+		const model_t *M = &bs->M;
+		if (!bs->ready) { sprintf(msg, "%s: no resident model (BATCHSETUP first)\n", who); SF_error(msg); return 0; }
+		if (M->nbeh > 1 || M->has_start || M->nstruct > 0 || bs->nrc > 0 || bs->symtype != 0 || M->hasfntype || M->sflag) {
+			sprintf(msg, "%s: the model is outside the scope (directed one-mode networks with at most one behavior; no structural, rate-covariate or endowment/creation terms)\n", who);
+			SF_error(msg); return 0;
+		}
+		if (bs->P > 64 || M->nterms > 60 || M->nbehterms > 60) { SF_error("too many periods or effects\n"); return 0; }
+		for (pd = 0; pd < bs->P; pd++) if (bs->per[pd].hasmiss || bs->per[pd].haspresent) { sprintf(msg, "%s: missing data / composition change are not supported\n", who); SF_error(msg); return 0; }
+		if (net > 0 && (bs->M.nbehterms > 0 || bs->P != batch_states[0].P || bs->M.n != batch_states[0].M.n)) { sprintf(msg, "%s: the further networks must have the same actors and periods and no behavior terms of their own\n", who); SF_error(msg); return 0; }
 	}
-	if (batch_cur->P > 64 || M->nterms > 60 || M->nbehterms > 60) { SF_error("too many periods or effects\n"); return 0; }
-	for (pd = 0; pd < batch_cur->P; pd++) if (batch_cur->per[pd].hasmiss || batch_cur->per[pd].haspresent) { sprintf(msg, "%s: missing data / composition change are not supported\n", who); SF_error(msg); return 0; }
 	return 1;
 }
 
 static void bsettheta(bctx_t *B, const double *th) {
 	long k;
-	for (k = 0; k < B->K; k++) B->P.theta[k] = th[k];
-	for (k = 0; k < B->Kb; k++) B->P.thetaBeh[k] = th[B->K + k];
+	int net;
+	for (net = 0; net < B->nnet; net++) for (k = 0; k < B->Kn[net]; k++) B->Pn[net].theta[k] = th[B->koff[net] + k];
+	for (k = 0; k < B->Kb; k++) B->Pn[0].thetaBeh[k] = th[B->K + k];
 }
-static void bcount(const bctx_t *B, long pd, double *RN, double *RB) {
+/* the number of ministeps of dependent variable w in period pd */
+static double bcountw(const bctx_t *B, long pd, long w) {
 	const bchain_t *c = &B->ch[pd];
 	long r;
 	double nb = 0.0;
-	for (r = 0; r < c->R; r++) if (c->ek[r]) nb += 1.0;
-	*RB = nb; *RN = (double)c->R - nb;
+	for (r = 0; r < c->R; r++) if (c->ek[r] == w) nb += 1.0;
+	return nb;
 }
 
 /* ---- the Bayesian sampler: batches, improveMH, the schedule of multi_siena -------------------- */
@@ -808,9 +962,7 @@ static double brate_prop(bctx_t *B, bst_t *S, int change, int *accepted) {
 	double la = 0.0, newr[128];
 	*accepted = 0;
 	for (w = 0; w < B->nvar; w++) for (pd = 0; pd < B->nper; pd++) {
-		double RN, RB, Rw;
-		bcount(B, pd, &RN, &RB);
-		Rw = w == 0 ? RN : RB;
+		double Rw = bcountw(B, pd, w);
 		q = w * B->nper + pd;
 		{
 			double r0 = B->rho[q], r1 = r0 + sqrt(S->scaleRate) * S->rsd[q] * b_norm(B);
@@ -866,10 +1018,8 @@ static int bbatch(bctx_t *B, bst_t *S, bmoves_t *mv, int change, double *prate, 
 	}
 	else if (S->ratemode == 1 && change) {
 		for (w = 0; w < B->nvar; w++) for (pd = 0; pd < B->nper; pd++) {
-			double RN, RB;
-			bcount(B, pd, &RN, &RB);
 			q = w * B->nper + pd;
-			B->rho[q] = b_gamma(B, S->gshape[q] + (w == 0 ? RN : RB)) / (S->grate[q] + (double)B->n);
+			B->rho[q] = b_gamma(B, S->gshape[q] + bcountw(B, pd, w)) / (S->grate[q] + (double)B->n);
 		}
 	}
 	for (i = 0; i < S->nsampconst; i++) { *peta = beta_prop(B, S, change, &acc); anyacc += acc; if (change) { S->nEtaProp += 1.0; S->sumEtaAcc += acc; } }
@@ -917,6 +1067,7 @@ static ST_retcode bayes_run(char *arg) {
 	bctx_t B;
 	bst_t S;
 	const model_t *M;
+	int nnet;
 	long n, K, Kb, KT, nper, NR, nvar, pd, i, k, it, nend, nbend, nprewarm, nwarm, nmain, nrunmh, nimprove, nmhfix, nsampconst, nsamprates, nsave = 0, nout, batch, w;
 	unsigned long long seed;
 	double mult, targetmh, *rho0, t0, sumR = 0.0, accepts_earlier = 10.0, geo;
@@ -925,10 +1076,12 @@ static ST_retcode bayes_run(char *arg) {
 	int ratemode;
 	long nmpd[64];
 
+	nnet = b_nnet_req; b_nnet_req = 1;
 	if (!batch_cur->ready) { SF_error("saom_bayes: no resident model (BATCHSETUP first)\n"); return 198; }
-	M = &batch_cur->M;
-	if (!bmodel_ok(M, "saom_bayes")) return 198;
-	n = M->n; K = M->nterms; Kb = M->nbehterms > 0 ? M->nbehterms : 0; KT = K + Kb; nper = batch_cur->P; nvar = Kb > 0 ? 2 : 1; NR = nper * nvar;
+	if (!bmodel_ok(nnet, "saom_bayes")) return 198;
+	M = &bbs_n(nnet, 0)->M;
+	n = M->n; K = 0; for (k = 0; k < nnet; k++) K += bbs_n(nnet, (int)k)->M.nterms;
+	Kb = M->nbehterms > 0 ? M->nbehterms : 0; KT = K + Kb; nper = bbs_n(nnet, 0)->P; nvar = nnet + (Kb > 0 ? 1 : 0); NR = nper * nvar;
 	memset(&S, 0, sizeof(S));
 	tok = strtok(arg, " \t");
 	if (!tok) return 198;
@@ -960,7 +1113,9 @@ static ST_retcode bayes_run(char *arg) {
 	if (nrunmh < 1) nrunmh = 1;
 	nout = KT + NR + 2;
 	if ((long)SF_nvars() < 6 + nout || (long)SF_nobs() < (nmain > nend ? (nmain > nbend ? nmain : nbend) : (nend > nbend ? nend : nbend))) { SF_error("saom_bayes: frame too small\n"); return 198; }
-	if (!bctx_open(&B, M, nend, nbend, seed, S.th, rho0, mult, nmhfix, nmpd)) { SF_error("saom_bayes: out of memory\n"); return 198; }
+	{ int orc = bctx_open(&B, nnet, nend, nbend, seed, S.th, rho0, mult, nmhfix, nmpd);
+	  if (orc < 0) { SF_error("saom_bayes: no admissible order of the observed changes under the constraints between the networks\n"); return 198; }
+	  if (!orc) { SF_error("saom_bayes: out of memory\n"); return 198; } }
 	B.geo = geo;
 	t0 = (double)clock() / (double)CLOCKS_PER_SEC;
 	S.scaleEta = 2.38 * 2.38 / (double)(KT > 0 ? KT : 1); S.scale0 = S.scaleEta; S.scaleRate = 2.38 * 2.38 / (double)(KT + NR);

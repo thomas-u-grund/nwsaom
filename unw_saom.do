@@ -20661,6 +20661,121 @@ real matrix SaomMLRun(pointer(class SaomGraph scalar) rowvector Gall, real scala
 	stata("plugin call saomnativesim, " + char(34) + "BATCHCLEAN|" + char(34))
 	return(out)
 }
+/* nwsaom bayes / nwsaom multinet ..., ml: two co-evolving networks (the model of the last nwsaom multinet fit; no behavior). Sets up the plugin's resident models of both
+   networks (starting networks of the periods, the constraints between the networks and allowOnly of the data) and the input frame of the sampler: columns 1-3 the end
+   ties (1000 * (network - 1) + period, i, j), columns 4-6 the end behavior (none here); nextra further columns follow. Returns the number of end-tie rows. */
+real scalar SaomMNChainPrepare(real scalar P, string scalar frname, string rowvector extranames, real scalar nrowsmin)
+{
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	real matrix E, t
+	real scalar pd, net, nE, nrows, junk
+	string scalar origframe
+	string rowvector vn
+
+	if (!SaomNativeAvailable() | SaomNativePluginVersion() < 200) {
+		errprintf("{p 0 2 2}this estimator needs the native plugin of this release for several networks (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	SaomMNSetupBatch(0, 0)
+	SaomMNConstraintSend()
+	E = J(0, 3, 0)
+	for (net=1; net<=2; net++) for (pd=1; pd<=P; pd++) {
+		t = (*(net == 1 ? __nwsaom_mn_Gs1[pd+1] : __nwsaom_mn_Gs2[pd+1])).all_ties()
+		if (rows(t) > 0) E = E \ (J(rows(t), 1, 1000 * (net - 1) + pd), t[., 1..2])
+	}
+	nE = rows(E)
+	nrows = max((nE, nrowsmin, 1))
+	origframe = st_framecurrent()
+	stata("capture frame drop " + frname)
+	stata("frame create " + frname)
+	st_framecurrent(frname)
+	st_addobs(nrows)
+	vn = ("e_pd", "e_i", "e_j", "b_pd", "b_i", "b_z", extranames)
+	junk = st_addvar("double", vn)
+	if (nE > 0) st_store((1::nE), ("e_pd", "e_i", "e_j"), E)
+	st_framecurrent(origframe)
+	return(nE)
+}
+
+/* the Bayesian sampler of the plugin for two co-evolving networks (MNBAYESRUN2): as SaomBayesRun(), with the effects of network 1, then network 2, and the rates of network 1, then network 2 */
+real scalar SaomMNBayesRun(real scalar P, real rowvector theta, real matrix Vprop, real rowvector rho0, real rowvector pmean, real rowvector psd,
+	real rowvector ratepm, real rowvector ratepsd, real scalar pshape, real scalar prate, real rowvector rsd,
+	real scalar nprewarm, real scalar nwarm, real scalar nmain, real scalar nrunmh, real scalar nimprove, real scalar nmh,
+	real scalar nsampconst, real scalar nsamprates, real scalar seed, real scalar mult, real scalar targetmh, real scalar ratemode, real scalar geo,
+	string scalar frname, string rowvector names)
+{
+	real matrix draws
+	real scalar KT, NR, nout, nsave, nE, i, junk
+	string scalar origframe, argstr
+	string rowvector vn
+
+	KT = cols(theta)
+	NR = cols(rho0)
+	nsave = nmain
+	nout = KT + NR + 2
+	vn = "o" :+ strofreal(1..nout)
+	nE = SaomMNChainPrepare(P, "__saom_bayes", vn, nsave)
+	argstr = "MNBAYESRUN2|" + strofreal(nE) + " 0 " + strofreal(nprewarm) + " " + strofreal(nwarm) + " " + strofreal(nmain) + " " + strofreal(nrunmh) + " " + strofreal(nimprove) + " " + strofreal(nmh) + " " + strofreal(nsampconst) + " " + strofreal(nsamprates)
+	argstr = argstr + " " + strofreal(seed, "%20.0f") + " " + strofreal(mult, "%20.10g") + " " + strofreal(targetmh, "%20.10g") + " " + strofreal(ratemode) + " " + strofreal(geo, "%20.10g")
+	argstr = argstr + " " + strofreal(KT) + " 0 " + strofreal(P)
+	argstr = argstr + " " + invtokens(strofreal(theta, "%25.17g"))
+	argstr = argstr + " " + invtokens(strofreal(pmean, "%25.17g"))
+	argstr = argstr + " " + invtokens(strofreal(psd, "%25.17g"))
+	argstr = argstr + " " + invtokens(strofreal(rho0, "%25.17g"))
+	argstr = argstr + " " + invtokens(strofreal(ratepm, "%25.17g"))
+	argstr = argstr + " " + invtokens(strofreal(ratepsd, "%25.17g"))
+	argstr = argstr + " " + invtokens(J(1, NR, strofreal(pshape, "%25.17g")))
+	argstr = argstr + " " + invtokens(J(1, NR, strofreal(prate, "%25.17g")))
+	argstr = argstr + " " + invtokens(strofreal(rsd, "%25.17g"))
+	for (i=1; i<=KT; i++) argstr = argstr + " " + invtokens(strofreal(Vprop[i, .], "%25.17g"))
+	origframe = st_framecurrent()
+	st_framecurrent("__saom_bayes")
+	stata("plugin call saomnativesim " + invtokens(st_varname(1..st_nvar())) + ", " + char(34) + argstr + char(34))
+	nsave = st_numscalar("__saom_bayes_nsave")
+	draws = (nsave > 0 ? st_data((1::nsave), (7..6+nout)) : J(0, nout, .))
+	st_framecurrent(origframe)
+	stata("capture frame drop __saom_bayes")
+	SaomBatchCleanup()
+	SaomNativeCleanupFrame()
+	stata("capture frame drop " + frname)
+	stata("frame create " + frname)
+	st_framecurrent(frname)
+	st_addobs(rows(draws))
+	junk = st_addvar("double", names)
+	if (rows(draws) > 0) st_store((1::rows(draws)), names, draws)
+	st_framecurrent(origframe)
+	return(rows(draws))
+}
+
+/* maximum likelihood for two co-evolving networks (MNMLRUN2): the matrix of SaomMLRun() */
+real matrix SaomMNMLRun(real scalar P, real rowvector theta, real rowvector rho0, real scalar n1, real scalar nsub, real scalar n2start, real scalar n3,
+	real scalar nmh, real scalar seed, real scalar mult, real scalar gain, real scalar geo)
+{
+	real matrix out
+	real scalar KT, NR, KP, nE
+	string scalar origframe, argstr
+	string rowvector vn
+
+	KT = cols(theta)
+	NR = cols(rho0)
+	KP = KT + NR
+	vn = ("est", "tconv", "c" :+ strofreal(1..KP), "score")
+	nE = SaomMNChainPrepare(P, "__saom_ml", vn, KP)
+	argstr = "MNMLRUN2|" + strofreal(nE) + " 0 " + strofreal(n1) + " " + strofreal(nsub) + " " + strofreal(n2start) + " " + strofreal(n3) + " " + strofreal(nmh)
+	argstr = argstr + " " + strofreal(seed, "%20.0f") + " " + strofreal(mult, "%20.10g") + " " + strofreal(gain, "%20.10g") + " " + strofreal(geo, "%20.10g") + " " + strofreal(KT) + " 0 " + strofreal(P)
+	argstr = argstr + " " + invtokens(strofreal(theta, "%25.17g")) + " " + invtokens(strofreal(rho0, "%25.17g"))
+	origframe = st_framecurrent()
+	st_framecurrent("__saom_ml")
+	stata("plugin call saomnativesim " + invtokens(st_varname(1..st_nvar())) + ", " + char(34) + argstr + char(34))
+	out = st_data((1::KP), (7..9+KP))
+	st_framecurrent(origframe)
+	stata("capture frame drop __saom_ml")
+	SaomBatchCleanup()
+	SaomNativeCleanupFrame()
+	return(out)
+}
+
 /* the co-evolving behavior of a fit with groups restricted to group h in place (waves s+1..s+nW of the virtual chain, the actors of the group, the group's simMean,
    the rows of the behavior covariates); SaomGroupsBehEnd() puts the originals back */
 void SaomGroupsBehBegin(real scalar h, real scalar s, real scalar nW) {
