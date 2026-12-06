@@ -153,6 +153,9 @@ program nwsaom, eclass
 		_nwsaom_replay `0'
 		if r(done) == 1 exit
 	}
+	// effect parameters with RSiena's default: gwesp, outtrunc, avdeg ... without a value (or name(default)) take it
+	_nwsaom_defparm `0'
+	if r(changed) local 0 `"`r(line)'"'
 	// the command as typed, stored in e(cmdline); nwsaom refit reruns it
 	local __ns_cmdline = trim(`"`0'"')
 	local __ns_cmdline `"nwsaom`=cond(substr(`"`__ns_cmdline'"', 1, 1) == ",", "", " ")'`__ns_cmdline'"'

@@ -1,0 +1,258 @@
+RSiena 1.6.14 
+
+== one-mode network, behavior, covariates 
+sie  outRateLog             rate       1      effect ln(outdegree+1) on rate sienaNet(nt)
+sie  inRateLog              rate       1      effect ln(indegree+1) on rate sienaNet(nt)
+sie  recipRateLog           rate       1      effect ln(reciprocity+1) on rate sienaNet(nt)
+sie  denseTriads            eval       5      dense triads
+sie  gwespFF                eval       69     GWESP I -> K -> J (#)
+sie  gwespFF                endow      69     GWESP I -> K -> J (#)
+sie  gwespFF                creation   69     GWESP I -> K -> J (#)
+sie  gwespBB                eval       69     GWESP I <- K <- J (#)
+sie  gwespBB                endow      69     GWESP I <- K <- J (#)
+sie  gwespBB                creation   69     GWESP I <- K <- J (#)
+sie  gwespFB                eval       69     GWESP I -> K <- J (#)
+sie  gwespFB                endow      69     GWESP I -> K <- J (#)
+sie  gwespFB                creation   69     GWESP I -> K <- J (#)
+sie  gwespBF                eval       69     GWESP I <- K -> J (#)
+sie  gwespBF                endow      69     GWESP I <- K -> J (#)
+sie  gwespBF                creation   69     GWESP I <- K -> J (#)
+sie  gwespRR                eval       69     GWESP I <> K <> J (#)
+sie  gwespRR                endow      69     GWESP I <> K <> J (#)
+sie  gwespRR                creation   69     GWESP I <> K <> J (#)
+sie  gwdspFF                eval       69     GWDSP I -> K -> J (#)
+sie  gwdspFF                endow      69     GWDSP I -> K -> J (#)
+sie  gwdspFF                creation   69     GWDSP I -> K -> J (#)
+sie  gwdspFB                eval       69     GWDSP I -> K <- J (#)
+sie  gwdspFB                endow      69     GWDSP I -> K <- J (#)
+sie  gwdspFB                creation   69     GWDSP I -> K <- J (#)
+sie  sharedPop              eval       1      shared popularity
+sie  sharedPop              endow      1      shared popularity
+sie  sharedPop              creation   1      shared popularity
+sie  outPop                 eval       1      outdegree - popularity(#)
+sie  outPop                 endow      1      outdegree - popularity(#)
+sie  outPop                 creation   1      outdegree - popularity(#)
+sie  outPop.c               eval       1      outdegree-popularity (centrd)
+sie  outPop.c               endow      1      outdegree-popularity (centrd)
+sie  outPop.c               creation   1      outdegree-popularity (centrd)
+sie  outPopSqrt             eval       1      outdegree - popularity (sqrt)
+sie  outPopMore             eval       1      outdeg - pop more (#)
+sie  outPopMore             endow      1      outdeg - pop more (#)
+sie  outPopMore             creation   1      outdeg - pop more (#)
+sie  outPopSqrtMore         eval       1      outdeg - pop more (sqrt) (#)
+sie  outPopSqrtMore         endow      1      outdeg - pop more (sqrt) (#)
+sie  outPopSqrtMore         creation   1      outdeg - pop more (sqrt) (#)
+sie  outPopThreshold        eval       1      outdeg - pop more (#)
+sie  outPopThreshold        endow      1      outdeg - pop more (#)
+sie  outPopThreshold        creation   1      outdeg - pop more (#)
+sie  inActSqrt              eval       1      indegree - activity (sqrt)(#)
+sie  inActSqrt              endow      1      indegree - activity (sqrt)(#)
+sie  inActSqrt              creation   1      indegree - activity (sqrt)(#)
+sie  outActSqrt             eval       1      outdegree - activity (sqrt)
+sie  outActSqrt             endow      1      outdegree - activity (sqrt)
+sie  outActSqrt             creation   1      outdegree - activity (sqrt)
+sie  inAct                  eval       1      indegree - activity(#)
+sie  inAct                  endow      1      indegree - activity(#)
+sie  inAct                  creation   1      indegree - activity(#)
+sie  inAct.c                eval       1      indegree-activity (centrd)
+sie  inAct.c                endow      1      indegree-activity (centrd)
+sie  inAct.c                creation   1      indegree-activity (centrd)
+sie  reciAct                eval       1      rec.degree^(1/#) - activity
+sie  outTrunc               eval       1      outdegree-trunc(#)
+sie  outTrunc               endow      1      outdegree-trunc(#)
+sie  outTrunc               creation   1      outdegree-trunc(#)
+sie  outTrunc2              eval       5      outdegree-trunc(#)
+sie  outTrunc2              endow      5      outdegree-trunc(#)
+sie  outTrunc2              creation   5      outdegree-trunc(#)
+sie  outMore                eval       1      outdegree more(#)
+sie  outMore                endow      1      outdegree more(#)
+sie  outMore                creation   1      outdegree more(#)
+sie  outMore2               eval       1      outdegree more(#)
+sie  outMore2               endow      1      outdegree more(#)
+sie  outMore2               creation   1      outdegree more(#)
+sie  outMore3               eval       1      outdegree more(#)
+sie  outMore3               endow      1      outdegree more(#)
+sie  outMore3               creation   1      outdegree more(#)
+sie  outIso                 eval       1      out-isolate
+sie  outIso                 endow      1      out-isolate
+sie  outIso                 creation   1      out-isolate
+sie  outThreshold           eval       1      out-threshold(#)
+sie  outThreshold           endow      1      out-threshold(#)
+sie  outThreshold           creation   1      out-threshold(#)
+sie  outThreshold2          eval       1      out-threshold(#)
+sie  outThreshold2          endow      1      out-threshold(#)
+sie  outThreshold2          creation   1      out-threshold(#)
+sie  outInv                 eval       1      1/(outdegree + #)
+sie  outSqInv               eval       1      1/(outdegree+ #)(outdegree+1+ #)
+sie  avDeg                  eval       2      average degree
+sie  avDeg                  endow      2      average degree
+sie  avDeg                  creation   2      average degree
+sie  outOutAss              eval       2      out-out degree^(1/#) assortativity
+sie  outOutAss              endow      2      out-out degree^(1/#) assortativity
+sie  outOutAss              creation   2      out-out degree^(1/#) assortativity
+sie  outInAss               eval       2      out-in degree^(1/#) assortativity
+sie  outInAss               endow      2      out-in degree^(1/#) assortativity
+sie  outInAss               creation   2      out-in degree^(1/#) assortativity
+sie  inOutAss               eval       2      in-out degree^(1/#) assortativity
+sie  inOutAss               endow      2      in-out degree^(1/#) assortativity
+sie  inOutAss               creation   2      in-out degree^(1/#) assortativity
+sie  inInAss                eval       2      in-in degree^(1/#) assortativity
+sie  inInAss                endow      2      in-in degree^(1/#) assortativity
+sie  inInAss                creation   2      in-in degree^(1/#) assortativity
+sie  cycle4                 eval       1      4 cycles (#)
+sie  cycle4                 endow      1      4 cycles (#)
+sie  cycle4                 creation   1      4 cycles (#)
+sie  nonPCompress           eval       1      compression non-primary
+sie  nonPCompress           endow      1      compression non-primary
+sie  nonPCompress           creation   1      compression non-primary
+sie  primCompress           eval       10     compression primary
+sie  primCompress           endow      10     compression primary
+sie  primCompress           creation   10     compression primary
+sie  primary                eval       10     primary setting
+sie  primary                endow      10     primary setting
+sie  primary                creation   10     primary setting
+sie  inPopX                 eval       1      ind. pop.^(1/#) weighted coCovar(rnorm(n))
+sie  inPopX                 endow      1      ind. pop.^(1/#) weighted coCovar(rnorm(n))
+sie  inPopX                 creation   1      ind. pop.^(1/#) weighted coCovar(rnorm(n))
+sie  outPopX                eval       1      outd. pop.^(1/#) weighted coCovar(rnorm(n))
+sie  outPopX                endow      1      outd. pop.^(1/#) weighted coCovar(rnorm(n))
+sie  outPopX                creation   1      outd. pop.^(1/#) weighted coCovar(rnorm(n))
+sie  inActX                 eval       1      ind. act.^(1/#) weighted coCovar(rnorm(n))
+sie  inActX                 endow      1      ind. act.^(1/#) weighted coCovar(rnorm(n))
+sie  inActX                 creation   1      ind. act.^(1/#) weighted coCovar(rnorm(n))
+sie  outActX                eval       1      outd. act.^(1/#) weighted coCovar(rnorm(n))
+sie  outActX                endow      1      outd. act.^(1/#) weighted coCovar(rnorm(n))
+sie  outActX                creation   1      outd. act.^(1/#) weighted coCovar(rnorm(n))
+sie  sameXInPop             eval       1      ind. pop.(#) from same coCovar(rnorm(n))
+sie  sameXInPop             endow      1      ind. pop.(#) from same coCovar(rnorm(n))
+sie  sameXInPop             creation   1      ind. pop.(#) from same coCovar(rnorm(n))
+sie  diffXInPop             eval       1      ind. pop.(#) from dif. coCovar(rnorm(n))
+sie  diffXInPop             endow      1      ind. pop.(#) from dif. coCovar(rnorm(n))
+sie  diffXInPop             creation   1      ind. pop.(#) from dif. coCovar(rnorm(n))
+sie  sameXOutAct            eval       1      outd. act.^(1/#) to same coCovar(rnorm(n))
+sie  sameXOutAct            endow      1      outd. act.^(1/#) to same coCovar(rnorm(n))
+sie  sameXOutAct            creation   1      outd. act.^(1/#) to same coCovar(rnorm(n))
+sie  diffXOutAct            eval       1      outd. act.^(1/#) to dif. coCovar(rnorm(n))
+sie  diffXOutAct            endow      1      outd. act.^(1/#) to dif. coCovar(rnorm(n))
+sie  diffXOutAct            creation   1      outd. act.^(1/#) to dif. coCovar(rnorm(n))
+sie  crossXOutAct           eval       1      outd. act.^(1/#) to same-diff coCovar(rnorm(n))
+sie  homXOutAct             eval       1      outd. act. to hom. coCovar(rnorm(n)) (#)
+sie  homXOutAct             endow      1      outd. act. to hom. coCovar(rnorm(n)) (#)
+sie  homXOutAct             creation   1      outd. act. to hom. coCovar(rnorm(n)) (#)
+sie  homXOutAct2            eval       3      outd. act. to hom. coCovar(rnorm(n)) (#)
+sie  homXOutAct2            endow      3      outd. act. to hom. coCovar(rnorm(n)) (#)
+sie  homXOutAct2            creation   3      outd. act. to hom. coCovar(rnorm(n)) (#)
+sie  altXOutAct             eval       1      outd. act. weight alt. coCovar(rnorm(n))
+sie  altXOutAct             endow      1      outd. act. weight alt. coCovar(rnorm(n))
+sie  altXOutAct             creation   1      outd. act. weight alt. coCovar(rnorm(n))
+sie  sameXReciAct           eval       1      rec.deg. act. to same coCovar(rnorm(n))
+sie  sameXReciAct           endow      1      rec.deg. act. to same coCovar(rnorm(n))
+sie  sameXReciAct           creation   1      rec.deg. act. to same coCovar(rnorm(n))
+sie  diffXReciAct           eval       1      rec.deg. act. to dif. coCovar(rnorm(n))
+sie  diffXReciAct           endow      1      rec.deg. act. to dif. coCovar(rnorm(n))
+sie  diffXReciAct           creation   1      rec.deg. act. to dif. coCovar(rnorm(n))
+sie  sameXCycle4            eval       1      4 cycles (#) same coCovar(rnorm(n))
+sie  sameXCycle4            endow      1      4 cycles (#) same coCovar(rnorm(n))
+sie  sameXCycle4            creation   1      4 cycles (#) same coCovar(rnorm(n))
+sie  sameInXCycle4          eval       1      4 cycles (#) same in-coCovar(rnorm(n))
+sie  sameInXCycle4          endow      1      4 cycles (#) same in-coCovar(rnorm(n))
+sie  sameInXCycle4          creation   1      4 cycles (#) same in-coCovar(rnorm(n))
+sie  altDist2               eval       1      coCovar(rnorm(n)) alter at dist 2 (#)
+sie  altDist2               endow      1      coCovar(rnorm(n)) alter at dist 2 (#)
+sie  altDist2               creation   1      coCovar(rnorm(n)) alter at dist 2 (#)
+sie  totDist2               eval       1      coCovar(rnorm(n)) tot alter at dist 2 (#)
+sie  totDist2               endow      1      coCovar(rnorm(n)) tot alter at dist 2 (#)
+sie  totDist2               creation   1      coCovar(rnorm(n)) tot alter at dist 2 (#)
+sie  simDist2               eval       1      coCovar(rnorm(n)) similarity at dist 2
+sie  simDist2               endow      1      coCovar(rnorm(n)) similarity at dist 2
+sie  simDist2               creation   1      coCovar(rnorm(n)) similarity at dist 2
+sie  simEgoDist2            eval       1      coCovar(rnorm(n)) ego-alter dist 2 similarity
+sie  simEgoDist2            endow      1      coCovar(rnorm(n)) ego-alter dist 2 similarity
+sie  simEgoDist2            creation   1      coCovar(rnorm(n)) ego-alter dist 2 similarity
+sie  sameEgoDist2           eval       1      coCovar(rnorm(n)) ego-alter dist 2 same (#)
+sie  sameEgoDist2           endow      1      coCovar(rnorm(n)) ego-alter dist 2 same (#)
+sie  sameEgoDist2           creation   1      coCovar(rnorm(n)) ego-alter dist 2 same (#)
+sie  simEgoInDist2          eval       1      coCovar(rnorm(n)) ego-in-alter dist 2 similarity
+sie  simEgoInDist2          endow      1      coCovar(rnorm(n)) ego-in-alter dist 2 similarity
+sie  simEgoInDist2          creation   1      coCovar(rnorm(n)) ego-in-alter dist 2 similarity
+sie  sameEgoInDist2         eval       1      coCovar(rnorm(n)) ego-in-alter dist 2 same (#)
+sie  sameEgoInDist2         endow      1      coCovar(rnorm(n)) ego-in-alter dist 2 same (#)
+sie  sameEgoInDist2         creation   1      coCovar(rnorm(n)) ego-in-alter dist 2 same (#)
+sie  from.w.ind             eval       1      from sienaNet(nt) agr. weighted by sienaNet(nt) ind
+sie  from.w.ind             endow      1      from sienaNet(nt) agr. weighted by sienaNet(nt) ind
+sie  from.w.ind             creation   1      from sienaNet(nt) agr. weighted by sienaNet(nt) ind
+sie  simAllNear             eval       2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") #-near similarity
+sie  simAllNear             endow      2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "dec. beh.") #-near similarity
+sie  simAllNear             creation   2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "inc. beh.") #-near similarity
+sie  simAllFar              eval       4      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") #-far similarity
+sie  simAllFar              endow      4      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "dec. beh.") #-far similarity
+sie  simAllFar              creation   4      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "inc. beh.") #-far similarity
+sie  avGroup                eval       1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") average group
+sie  avGroup                endow      1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "dec. beh.") average group
+sie  avGroup                creation   1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "inc. beh.") average group
+sie  totGroup               eval       1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") total group
+sie  totGroup               endow      1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "dec. beh.") total group
+sie  totGroup               creation   1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "inc. beh.") total group
+sie  indegAvGroup           eval       1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") indegree weight ave. group
+sie  indegAvGroup           endow      1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "dec. beh.") indegree weight ave. group
+sie  indegAvGroup           creation   1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "inc. beh.") indegree weight ave. group
+sie  indegTotGroup          eval       1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") indegree weight tot. group
+sie  indegTotGroup          endow      1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "dec. beh.") indegree weight tot. group
+sie  indegTotGroup          creation   1      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "inc. beh.") indegree weight tot. group
+sie  totGwdspFFAlt          eval       69     sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") tot. GWDSP I -> K -> J (#) alter
+sie  totGwdspFBAlt          eval       69     sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") tot. GWDSP I -> K <- J (#) alter
+sie  totGwdspFFAlt_nc       eval       69     sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") tot. GWDSP I -> K -> J (#) alter (non cent.)
+sie  totGwdspFBAlt_nc       eval       69     sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") tot. GWDSP I -> K <- J (#) alter (non cent.)
+sie  behDenseTriads         eval       5      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") dense triads
+sie  simDenseTriads         eval       5      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior") similarity in dense triads
+sie  avAltW                 eval       2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior"): av. alter's (sienaNet(nt)) weighted by coDyadCovar(matrix(rnorm(n * n), n, n))
+sie  avAltW                 endow      2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "dec. beh."): av. alter's (sienaNet(nt)) weighted by coDyadCovar(matrix(rnorm(n * n), n, n))
+sie  avAltW                 creation   2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "inc. beh."): av. alter's (sienaNet(nt)) weighted by coDyadCovar(matrix(rnorm(n * n), n, n))
+sie  avInAltW               eval       2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior"): av. in-alter's (sienaNet(nt)) weighted by coDyadCovar(matrix(rnorm(n * n), n, n))
+sie  avInAltW               endow      2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "dec. beh."): av. in-alter's (sienaNet(nt)) weighted by coDyadCovar(matrix(rnorm(n * n), n, n))
+sie  avInAltW               creation   2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "inc. beh."): av. in-alter's (sienaNet(nt)) weighted by coDyadCovar(matrix(rnorm(n * n), n, n))
+sie  avSimW                 eval       2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior"): av. simil. (sienaNet(nt)) weighted by coDyadCovar(matrix(rnorm(n * n), n, n))
+sie  avWAlt                 eval       2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior"): av. alter's (sienaNet(nt)) of coDyadCovar(matrix(rnorm(n * n), n, n))
+sie  avWInAlt               eval       2      sienaNet(matrix(sample(1:3, n * 3, TRUE), n, 3), type = "behavior"): av. in-alter's (sienaNet(nt)) of coDyadCovar(matrix(rnorm(n * n), n, n))
+
+== two-mode 
+sie  outRateLog             rate       1      effect ln(outdegree+1) on rate sienaNet(array(rbinom(20 * 10 * 3, 1, 0.2), c(20, 10, 3)), "bipartite", 
+sie  inRateLog              rate       1      effect ln(indegree+1) on rate sienaNet(array(rbinom(20 * 10 * 3, 1, 0.2), c(20, 10, 3)), "bipartite", 
+sie  cycle4                 eval       1      4 cycles (#)
+sie  cycle4                 endow      1      4 cycles (#)
+sie  cycle4                 creation   1      4 cycles (#)
+sie  gwdspFB                eval       69     GWDSP I -> K <- J (#)
+sie  gwdspFB                endow      69     GWDSP I -> K <- J (#)
+sie  gwdspFB                creation   69     GWDSP I -> K <- J (#)
+sie  outTrunc               eval       1      outdegree-trunc(#)
+sie  outTrunc               endow      1      outdegree-trunc(#)
+sie  outTrunc               creation   1      outdegree-trunc(#)
+sie  outTrunc2              eval       5      outdegree-trunc(#)
+sie  outTrunc2              endow      5      outdegree-trunc(#)
+sie  outTrunc2              creation   5      outdegree-trunc(#)
+sie  outMore                eval       1      outdegree-more(#)
+sie  outMore                endow      1      outdegree-more(#)
+sie  outMore                creation   1      outdegree-more(#)
+sie  outMore2               eval       1      outdegree-more(#)
+sie  outMore2               endow      1      outdegree-more(#)
+sie  outMore2               creation   1      outdegree-more(#)
+sie  outMore3               eval       1      outdegree-more(#)
+sie  outMore3               endow      1      outdegree-more(#)
+sie  outMore3               creation   1      outdegree-more(#)
+sie  outIso                 eval       1      out-isolate
+sie  outIso                 endow      1      out-isolate
+sie  outIso                 creation   1      out-isolate
+sie  outThreshold           eval       1      out-threshold(#)
+sie  outThreshold           endow      1      out-threshold(#)
+sie  outThreshold           creation   1      out-threshold(#)
+sie  outThreshold2          eval       1      out-threshold(#)
+sie  outThreshold2          endow      1      out-threshold(#)
+sie  outThreshold2          creation   1      out-threshold(#)
+sie  outInv                 eval       1      1/(outdegree+ #)
+sie  outSqInv               eval       1      1/(outdegree+ #)(outdegree+1+ #)
+sie  avDeg                  eval       2      average degree
+sie  avDeg                  endow      2      average degree
+sie  avDeg                  creation   2      average degree
+sie  outInAss               eval       2      out-in degree^(1/#) assortativity
+sie  outInAss               endow      2      out-in degree^(1/#) assortativity
+sie  outInAss               creation   2      out-in degree^(1/#) assortativity
