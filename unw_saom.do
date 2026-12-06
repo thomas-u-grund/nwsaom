@@ -8362,6 +8362,7 @@ void SaomUpDownApply(pointer(class SaomGraph scalar) rowvector Gw, real scalar P
 	real scalar pd
 	string scalar txt
 
+	SaomMaxDegSend(0)
 	rmexternal("__nwsaom_updown")
 	if (st_global("NWSAOM_NOALLOWONLY") != "") return
 	if (SaomGroupsMode() ? SaomGroupsHasPres() : haspresent) return
@@ -8381,11 +8382,25 @@ void SaomUpDownApply(pointer(class SaomGraph scalar) rowvector Gw, real scalar P
 	if (txt != "") printf("{txt}{p 0 2 2}Note: the behavior of period %s changes in one direction only; as in RSiena, the simulations allow only that direction (option {bf:noallowonly} switches this off).{p_end}\n", txt)
 }
 
+/* RSiena's MaxDegree (option maxdegree()): the plugin lets an actor create a tie only while its outdegree is below the limit; one = 1 sets it for the next single-call simulation */
+void SaomMaxDegSend(real scalar one) {
+	real scalar md
+	md = strtoreal(st_global("NWSAOM_MAXDEG"))
+	if (md == . | md < 1) return
+	if (SaomNativePluginVersion() < 170) {
+		errprintf("{p 0 2 2}nwsaom: maxdegree() needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	stata("plugin call saomnativesim, " + char(34) + (one ? "MAXDEG1|" : "MAXDEG|") + strofreal(md) + char(34))
+}
+
 /* allowOnly for a model with several behaviors: the flags of the network and of every behavior (rows of Bw, the first row is the first behavior) */
 void SaomUpDownApplyMB(pointer(class SaomGraph scalar) rowvector Gw, real scalar P, real scalar symtype, real scalar haspresent, pointer(real colvector) matrix Bw) {
 	real rowvector f, fb
 	real scalar b, pd
 	string scalar txt
+	SaomMaxDegSend(0)
 	rmexternal("__nwsaom_updown")
 	if (st_global("NWSAOM_NOALLOWONLY") != "") return
 	if (SaomGroupsMode() ? SaomGroupsHasPres() : haspresent) return
@@ -8410,6 +8425,7 @@ void SaomUpDownApplyMB(pointer(class SaomGraph scalar) rowvector Gw, real scalar
 /* postestimation single-call simulations: the allowOnly flags of the period for the NEXT plugin simulation */
 void SaomUpDownSend1(| real scalar symtype) {
 	real colvector f
+	SaomMaxDegSend(1)
 	f = SaomUpDownGet(SaomStructPeriodGet())
 	if (all(f :== 0)) return
 	if (SaomNativePluginVersion() < 160) return

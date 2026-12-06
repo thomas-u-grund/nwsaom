@@ -156,7 +156,7 @@ program nwsaom, eclass
 	// the command as typed, stored in e(cmdline); nwsaom refit reruns it
 	local __ns_cmdline = trim(`"`0'"')
 	local __ns_cmdline `"nwsaom`=cond(substr(`"`__ns_cmdline'"', 1, 1) == ",", "", " ")'`__ns_cmdline'"'
-	syntax [, GMM(string) NOALLOWonly ML MLOPTIONS(string) WAVE1(string) WAVE2(string) WAVES(string) OUTDEGREE DEGREE DENSITY RECIPROCITY NODEMATCH(string) ///
+	syntax [, GMM(string) NOALLOWonly MAXDEGree(integer 0) ML MLOPTIONS(string) WAVE1(string) WAVE2(string) WAVES(string) OUTDEGREE DEGREE DENSITY RECIPROCITY NODEMATCH(string) ///
 		OUTDEGREEENDOW OUTDEGREECREATION RECIPROCITYENDOW RECIPROCITYCREATION TRANSTIESENDOW TRANSTIESCREATION ///
 		NODECOV(string) NODEICOV(string) NODEOCOV(string) ///
 		GWESPFB(string) GWESPBF(string) GWESPBB(string) GWESPRR(string) SQRTCYCLE4 DBLNBRDIST2 NBRDIST2 GWDSPFF(string) GWDSPFB(string) BETWEEN RECIPOP RECIPOPSQRT RECIACT RECIACTSQRT OUTTRUNC(numlist >=1) OUTMORE(numlist >=1) OUTTHRESHOLD(numlist >=1) OUTINV(numlist >=1) OUTSQINV(numlist >=1) INDEGPOPULARITY OUTACTIVITY TRANSTRIP TRANSMEDTRIP CYCLE3 CYCLE4 OUTPOPULARITY INACTIVITY INPOP OUTPOP INACT OUTACTSQRT SIMCOV(string) ///
@@ -172,6 +172,15 @@ program nwsaom, eclass
 		FIRSTG(real 0.2) SEED(integer -1) CORES(integer 0) UNCONDitional SETTINGS NOCENTER UNCENTERED(string) ///
 		ENDOW(string) CREATION(string) ACTORMODE(integer 0) TVCOV(string) DETail GROUPS(string) GWAVES(string) * ]
 	global NWSAOM_NOALLOWONLY "`noallowonly'"
+	global NWSAOM_MAXDEG ""
+	if `maxdegree' != 0 {
+		// RSiena's MaxDegree (sienaModelCreate): the largest outdegree up to which a tie can be created, Method of Moments, directed one-mode network
+		if `maxdegree' < 1 | "`ml'`gmm'`settings'`symmetric'`symtype'" != "" {
+			di "{p 0 0 2}{err}maxdegree() must be a positive number and cannot be combined with ml, gmm(), settings, symmetric or symtype() (RSiena: MaxDegree and maxlike are incompatible).{p_end}"
+			error 198
+		}
+		global NWSAOM_MAXDEG "`maxdegree'"
+	}
 	global NWSAOM_SETTINGS "`settings'"
 	// RSiena's settings model (createSettings): the helper checks the options and turns wave1()/wave2() into waves()
 	if "`settings'" != "" {

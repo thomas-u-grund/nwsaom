@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **`maxdegree(#)`** (RSiena's `MaxDegree` of `sienaAlgorithmCreate`): a tie can be created only while the actor's outdegree is below the limit; directed one-mode, Method of Moments. Native (plugin protocol 170); estimates equal RSiena 1.6.14 (`dev/saom_maxdeg.R`, `cscripts/test_nwsaom_maxdeg.do`).
 - **Interactions of behavior effects** in `nwsaom` (RSiena's `includeInteraction` on behavior effects): `beheff(quadratic#avalt)`, two or three of `linear`, `quadratic`, `avalt`, `avsim`; coefficient `beh_quadratic_x_avalt`. Native (plugin protocol 169); estimates equal RSiena 1.6.14 on s50 with alcohol (`dev/saom_behint.R`, `cscripts/test_nwsaom_behint.do`).
 - **`estat gof` after a two-mode fit**: outdegree (events per actor) and indegree (actors per event) distributions, Mahalanobis test as sienaGOF (RSiena p 0.60 / 0.69 on the test data, nwsaom 0.64 / 0.15, all fit). Geodesic and triad are refused.
 - **`estat gof` after `nwsaom multinet`** (two one-mode networks, no behavior): outdegree, indegree and geodesic distributions of both networks, Mahalanobis test as sienaGOF; `r(p_net1_outdegree)` etc. Needs the native plugin of this release (protocol 162: MNKEEP, MNFIN). `estat simulate` after multinet too (ties, mutual dyads, `generate()`); `estat importance` after multinet too (plugin protocol 163, CONTRIBX; sigma equals RSiena's `sienaRI`).
