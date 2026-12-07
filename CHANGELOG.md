@@ -5,7 +5,13 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Relational history: `history`, `historydecay(#)`, `historystatic` (nwsaom only).** A creation effect for re-forming a tie that existed before: for an absent tie i->j its value is exp(-lambda x age) if the tie was present earlier (age = time since it was last present, in periods; lambda = `historydecay()`, default 0) and 0 otherwise. The memory starts from the observed waves (a tie last observed at wave L and absent at the start wave m is taken to have ended midway, age (m - L) - 0.5) and is updated in the simulation when a ministep dissolves a tie. The target is the creation statistic with the start-of-period memory. `historystatic` freezes the memory at the start of the period; it is RSiena's X(creation) of that memory matrix as a changing dyadic covariate, and on s50 (three waves) the targets are identical (history 14 at lambda 0, 8.4914 at lambda 1) and the estimates agree with siena07 1.6.14 within 0.05 SE (conditional and unconditional, three seeds each; `dev/saom_history.R`, `dev/saom_history.do`). Network-only, one directed one-mode network, Method of Moments, at least three waves; other settings are refused with a message. The dynamic version with lambda > 0 is estimated unconditionally. Native plugin protocol 411 (term codes 760 / 761; the Linux and Windows plugins come from the CI rebuild); the effect has no Mata implementation. Test `cscripts/test_nwsaom_history.do` (quick list); design and validation in `docs/HISTORY_EFFECTS.md`.
+
 ### Fixed
+
+- `estat gof`, `estat simulate` and `estat mems` after a fit with a changing covariate (`tvcov()`, `tvdyadcov()`, `tvdyadx()`, ...) simulated every period with the covariate values of the last period (the single plugin call reads the current values only). Each period now uses its own values.
 
 - `ml`, `nwsaom bayes` (also `hierarchical`), the multinet `estat` subcommands, `estat mems`, `estat timetest` and the fit of several groups stopped with r(509) ("matrix operators that return matrices not allowed in this context") when the calling do-file had set `version 15` or older. They now run under any version.
 

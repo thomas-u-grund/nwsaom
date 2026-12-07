@@ -329,6 +329,18 @@ Estimates agree with siena07. {bf:Native plugin only}{p_end}
 matrices {it:stem}1 ... {it:stem}P (Stata matrices, P = waves - 1, the matrix of period p is the one of the period's start wave) for {opt dyadcov} /
 {opt dyadcovrecip} (centred by the overall mean, as RSiena) and for the {opt dyadx()} effects (raw). Directed and symmetric relations. Statistics and
 estimates agree with siena07{p_end}
+{synopt:{opt history} [{opt historydecay(#)}] [{opt historystatic}]}Relational history (nwsaom only, no RSiena effect): a creation effect for a tie
+i->j that existed before. Its value for an absent tie is exp(-{it:lambda} x age) if i->j was present earlier and 0 if never; age is the time since the tie was
+last present, in periods ({it:lambda} = {opt historydecay()}, default 0: "was tied before"; half-life ln(2)/{it:lambda}). The memory comes from the observed
+waves (a tie last observed at wave L, absent at the start wave m of the period, is taken to have ended midway between L and L + 1: age (m - L) - 0.5; a missing
+value counts as no tie) and is updated during the simulation when a ministep dissolves a tie. The statistic (the target) is the creation statistic with the
+memory at the start of the period: the sum of the values over the ties gained in the period. {opt historystatic} freezes the memory at the start of the period
+(a tie present at the start then has value 0): this is RSiena's X(creation) of the start-of-period memory matrix as a changing dyadic covariate
+(varDyadCovar, centered = FALSE), and its statistics and estimates agree with siena07. {it:lambda} is fixed; to choose it, fit a grid of values and compare
+(for example the convergence and the fit). Needs {opt waves()} with at least three waves (with two waves there is no memory: not identified). With the
+dynamic version and {opt historydecay()} > 0 the fit is unconditional (the time within the period is needed). One directed one-mode network,
+network-only, Method of Moments: not with {opt behavior()}, {opt groups()}, {opt ml}, {cmd:nwsaom bayes}, non-directed or two-mode networks, composition
+change, {opt structural()} or structural codes, {opt settings}, {opt gmm()} or in {opt interact()}. Coefficient {cmd:history}. {bf:Native plugin only}{p_end}
 {synopt:{opt netx(samexv:v1:v2) netx(samexvinpop:v1:v2[:#])}}RSiena's sameXV, sameXVInPop (= sameXVInPop2) for two integer category covariates (0 .. 20, uncentred); part of {opt netx()}. Estimates
 agree with siena07{p_end}
 {synopt:{opt settings}}RSiena's settings model (createSettings): universal and primary setting steps, one universal and one primary rate per period, no basic rate; network only, unconditional, native; not combined with {opt ml}, behaviors, rate covariates, {opt symmetric}, missing data, structural zeros, {opt groups} or {opt endow}. The setting-size effects are requested through {opt ownx()}: {cmd:settingsizeact settingsizeactsqrt settingsizeactlog settingsizeactinv settingoppact settingoppactsqrt settingoppactlog settinglogcreationact settingoppactd settingoppactsqrtd settingoppactlogd settinglogcreationactd} (RSiena settingSizeAct ... settingLogCreationActD); they need {opt settings}. Example: {cmd:nwsaom, wave1(w1) wave2(w2) outdegree reciprocity settings}{p_end}

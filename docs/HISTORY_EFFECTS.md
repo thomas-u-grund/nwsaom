@@ -1,0 +1,157 @@
+# Relational history effects (branch `nwsaom-history`)
+
+Status: design spec, 2026-12-07. Origin: the "ended ties as a relational state" paper (RECENS / FIS / Knecht). There,
+history entered RSiena as a changing dyadic covariate fixed at each period start ("former friend": ego named alter at some
+earlier wave, not now). Two things RSiena cannot do motivate this branch:
+
+1. **Real-time history.** A tie that dissolves inside a period (in the simulated micro-steps) should count as history from
+   that moment on, not only from the next observation.
+2. **Fading history.** Empirically re-formation is stronger for recently ended ties than for older ones. Memory should decay
+   with the time since the pair was last tied, at a rate lambda.
+
+A pilot in RSiena (co-evolving up-only "ever" network H, crprod(H) as a creation effect) gave the same estimate as the fixed
+covariate on Knecht (1.11 vs 1.08), so the real-time part is expected to be small at short spacing; decay is the new part.
+
+## The effect
+
+New network effect `history`, directed one-mode networks. It is a **creation** effect: it enters the objective function only
+when ego considers creating a tie to an alter it is not currently tied to.
+
+For ego i and alter j with x_ij = 0 at the moment of the micro-step:
+
+    s_ij = exp(-lambda * a_ij)   if i->j existed at some earlier time
+    s_ij = 0                     if i->j never existed (as far as observed + simulated)
+
+a_ij = time since i->j was last present, in units of periods (one period = the time between two observations).
+
+- lambda = 0 (default): s_ij is the real-time indicator "was tied before".
+- lambda > 0: memory fades; its half-life is ln(2)/lambda periods.
+
+### Memory state
+
+The simulator keeps, per directed dyad, `last_tied_ij` (time at which the tie was last present; -inf / flag = never).
+
+- **Initialisation at the start of period m** (observations w_1..w_M given in `waves()`; period m runs from w_m to w_{m+1}):
+  for x_ij(w_m) = 0, let L = the last observed wave < m with x_ij(w_L) = 1. If none: never tied. Otherwise the tie ended at an
+  unobserved time in (w_L, w_{L+1}); use the midpoint, so the age at the start of period m is a_ij = (m - L) - 0.5.
+  Missing (.) observations count as not tied. Ties present at w_m: last_tied = period start (relevant only if they dissolve,
+  which then overwrites it).
+- **Update inside the period**: when a micro-step dissolves i->j at simulated time t, set last_tied_ij = t. Ages within the
+  period are t_now - last_tied (period-time units). Creation of a tie needs no update (the tie is present; memory is
+  irrelevant while it lasts).
+- Time: use the simulator's own continuous time within the period (exponential waiting times scaled so that one period has
+  length 1, as in unconditional simulation). In conditional simulation (stop at the observed distance) use the same
+  accumulated time; document that the period length is then only approximately 1.
+
+### Option `historystatic`
+
+Freezes s_ij at its period-start value (no in-period updates). This is exactly RSiena's
+`includeEffects(X, interaction1 = "M", type = "creation")` with M = the period-start memory matrix (changing dyadic
+covariate, centered = FALSE). It exists (a) as the "exogenous history" comparison model and (b) to validate the
+implementation against RSiena exactly.
+
+## Estimation (Method of Moments)
+
+Target statistic, as for RSiena creation effects: sum over dyads with x_ij(w_m) = 0 and x_ij(w_{m+1}) = 1 of s_ij evaluated at
+the period start (the memory matrix at w_m), summed over periods like other non-rate statistics. Simulated statistic: same
+formula on the simulated end-of-period network with the same period-start memory. The parameter acts through the dynamic
+s_ij in the micro-steps; the moment is the period-start version (valid MoM: monotone in the parameter).
+
+- lambda is fixed by the user (like gwesp's decay). Profiling lambda is left to the user (fit over a grid); note it in the help.
+- If every period-start memory matrix is zero (e.g. two waves only), stop with a clear message: the effect is not identified.
+
+## Syntax (proposal; follow the package's conventions where they differ)
+
+    nwsaom ..., waves(w1 w2 w3 ...) outdegree reciprocity ... history [historydecay(#)] [historystatic]
+
+- `history`: include the effect. `historydecay(#)`: lambda >= 0 (default 0). `historystatic`: frozen period-start memory.
+- Scope of the first version: one directed one-mode dependent network, network-only, MoM (conditional and unconditional).
+  Refuse with a clear message: behavior(), several networks (multinet/multiplex), groups(), ml, bayes, two-mode, symmetric,
+  composition change, structural(). These can come later.
+
+## Validation (required)
+
+1. **Static = RSiena.** `history historystatic` (lambda 0 and one lambda > 0, e.g. 1) vs RSiena X(creation) with the
+   corresponding period-start memory matrix as a varDyadCovar(centered = FALSE): identical observed target statistics; estimates
+   within Monte Carlo error. Data: a public dataset with >= 3 waves (RSiena's s50, or van de Bunt; van de Bunt is at
+   https://www.stats.ox.ac.uk/~snijders/siena/vdBunt_data.zip).
+2. **Mata twin = plugin.** The observed statistic computed in Mata equals the plugin's NETSTAT.
+3. **Dynamic behaves.** With the dynamic version: (a) a simulation with a large positive history parameter re-creates
+   in-period dissolved ties more often than the static version; (b) lambda -> large drives the effect toward zero; (c) lambda = 0
+   static and dynamic estimates are close on s50 (they differ only by in-period history).
+4. Add a cscript test (`cscripts/test_nwsaom_history.do`) and an R cross-check script under `dev/` (pattern of existing
+   `dev/saom_*.R` files).
+
+## Documentation
+
+Help file entry (effect list), CHANGELOG `[Unreleased]`, `docs/SAOM_EFFECTS_INVENTORY` row (marked as an nwsaom-only effect,
+RSiena equivalent only for `historystatic`).
+
+## Implementation (2026-12-07)
+
+- **Syntax** as proposed: `history [historydecay(#)] [historystatic]`, coefficient `history`. The options are taken out of nwsaom's
+  catch-all options by `_nwsaom_history.ado` (nwsaom.ado is at Stata's per-program size cap; to make room the network endowment/creation
+  pair checks moved to `_nwsaom_precheck netec`, same messages).
+- **Plugin** (`native/saom_sim.c`, protocol 411): term codes 760 (dynamic) and 761 (`historystatic`). The period's memory matrix T travels
+  as a time-varying dyadic covariate (n attribute columns, as `tvdyadcov()`): T_ij = 0 present at the start, -a absent and last observed
+  present a = (m - L) - 0.5 periods ago, 1 never. Change statistic `hist_change()`: 0 for a withdrawal (creation effect); dynamic: a live
+  n x (n + 1) array of last-tied times per simulation (thread-local, initialised from T, set to the simulation time when a ministep
+  dissolves the tie), s = exp(-lambda (t - L)); static: s = exp(lambda T) for T < 0, else 0. Statistic `hist_stat()`: sum over the ties of
+  the end network with T < 0 of exp(lambda T). The observed target comes from the plugin too (NETSTAT); there is no Mata implementation:
+  the term is registered as a native-only term with the usual stub (`stat_saom_nat()` calls NETSTAT, `change_saom_nat()` stops with the
+  "needs a newer plugin" message). Mata only builds T from the wave networks (`SaomRegHistory()` in unw_saom.do) and refuses an older plugin.
+- **Postestimation** (`estat gof/simulate/mems/importance`) works; the single-call simulations now use each period's own memory matrix
+  (`SaomGofSimNet()` synchronises the changing covariates to the period being simulated; before, every changing covariate was read at the
+  last period there - fixed for all of them). `ml` and `nwsaom bayes` refuse a model with `history`.
+
+### Design changes against the spec above
+
+1. **`historystatic`: a tie present at the period start has value 0, not 1.** The spec leaves the frozen value of a tie that is present at
+   the start open ("last_tied = period start" only matters once it dissolves). With 1, a tie that dissolves during the period is
+   immediately attractive to re-create (value 1, while the observed memory of older ties is at most exp(-lambda/2)): with lambda = 1 the
+   simulated periods churn, the rates run away and both RSiena (X(creation) with that matrix: "Unlikely to terminate this epoch" in
+   conditional mode, thetaBound in unconditional mode) and nwsaom fail on s50. With 0 the static version is the RECENS "former friend"
+   covariate (ego named alter at an earlier wave, not at the start), which is what it is meant to reproduce, and it is stable. At lambda 0
+   the static and dynamic versions then differ exactly by the in-period history (ties dissolved during the period).
+2. **Dynamic version with lambda > 0 is estimated unconditionally.** Conditional simulation runs at rate 1 until the observed distance is
+   reached, so the period lasts about rho (5-10 on s50) time units, not 1: ages measured in that time are not in periods. nwsaom switches
+   to unconditional estimation (with a note). lambda = 0 and `historystatic` do not need the time and keep the conditional default.
+3. **Memory and missing data:** the earlier waves count a missing value as no tie (as specified); the start wave of a period uses the
+   network the simulation starts from (missing values imputed as nwsaom does), so T = 0 exactly for the ties the simulation starts with.
+4. **Two waves** (or no dyad with memory at any period start): stop with r(498), not identified.
+5. **Refused** (first version): behavior(), groups(), ml, nwsaom bayes, symmetric / non-directed, two-mode, present()/joinat()/leaveat(),
+   structural() and structural codes 10/11, settings, gmm(), history inside interact(). `nwsaom multinet/multiplex` have no such option.
+
+### Validation (s50, three waves; all numbers from the native plugin, the only simulation layer)
+
+1. **Static = RSiena** (`dev/saom_history.R` with RSiena 1.6.14, the memory matrices built independently in R; `dev/saom_history.do`;
+   n3 = 1000, seeds 1-3 each). Targets identical: density 238, history 14 (lambda 0) and 8.4914 (lambda 1); reciprocity 160 in RSiena =
+   2 x 80 in nwsaom (RSiena counts each mutual dyad twice, same parameter). Estimates, mean of three seeds (RSiena / nwsaom), history SE
+   about 0.42 (lambda 0) and 0.70 (lambda 1):
+
+   | model | density | reciprocity | history | rate 1 | rate 2 |
+   |---|---|---|---|---|---|
+   | lambda 0, conditional | -2.420 / -2.424 | 2.815 / 2.819 | 2.343 / 2.323 | 5.87 / 5.91 | 4.33 / 4.33 |
+   | lambda 1, conditional | -2.418 / -2.426 | 2.814 / 2.823 | 3.846 / 3.838 | 5.86 / 5.90 | 4.32 / 4.33 |
+   | lambda 0, unconditional | -2.399 / -2.401 | 2.784 / 2.782 | 2.323 / 2.320 | 5.95 / 5.92 | 4.35 / 4.37 |
+   | lambda 1, unconditional | -2.400 / -2.403 | 2.785 / 2.785 | 3.834 / 3.811 | 5.93 / 5.91 | 4.38 / 4.39 |
+
+   Differences of the history means: 0.020 (0.05 SE), 0.008, 0.003 and 0.023 (0.03 SE); every other parameter within 0.1 SE.
+2. (Mata twin = plugin: dropped; the observed statistic comes from the plugin's NETSTAT, there is no Mata twin.)
+3. **Dynamic behaviour.** Fixed parameters (density -2.4, reciprocity 2.8, history 4, rate 6; period 2 of s50, 400 simulations, same
+   random numbers): mean distance from the start 131.5 static (lambda 0), 107.0 dynamic (lambda 0): ties dissolved within the period are
+   re-created; dynamic with lambda 50: 119.0, as the model without history (121.4); without history static = dynamic exactly. (a) and (b)
+   hold. (c) lambda 0, conditional, seeds 1-3: dynamic history 2.393 / 2.435 / 2.378 against static 2.323 / 2.342 / 2.305 (difference
+   0.08 = 0.2 SE); the dynamic rates are larger (9.0-9.3 and 5.9-6.0 against 5.9 and 4.3), the price of in-period re-creation.
+   **Dynamic with lambda 1 does not converge on s50** (unconditional, seeds 1-3: history about 5.6, rates 52-74 and 29-38, convergence
+   ratio 0.5-1.5): the observed re-formations are of ties whose memory is at most exp(-0.5) = 0.61, so the parameter grows, and a tie
+   that has just dissolved (value about 1) is re-created almost at once, which inflates the rates. This is a property of the effect as
+   specified (memory at full strength right after a dissolution), not of the implementation; options for later: start the age of an
+   in-period dissolution at a positive offset, or a refractory time.
+4. `cscripts/test_nwsaom_history.do` (quick list): targets, static estimates against the RSiena references, the fixed-parameter checks,
+   the lambda-0 static/dynamic comparison, postestimation, the refusals.
+
+### Open
+
+- groups(), several networks (multinet/multiplex), behavior(), ml / bayes, non-directed and two-mode networks, composition change.
+- Profiling lambda (a grid search command); the dynamic version with lambda > 0 (see 3 above).
