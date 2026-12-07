@@ -341,6 +341,15 @@ memory at the start of the period: the sum of the values over the ties gained in
 dynamic version and {opt historydecay()} > 0 the fit is unconditional (the time within the period is needed). One directed one-mode network,
 network-only, Method of Moments: not with {opt behavior()}, {opt groups()}, {opt ml}, {cmd:nwsaom bayes}, non-directed or two-mode networks, composition
 change, {opt structural()} or structural codes, {opt settings}, {opt gmm()} or in {opt interact()}. Coefficient {cmd:history}. {bf:Native plugin only}{p_end}
+{synopt:{opt historybuild(#)} {opt historysimweight(#)}}Settings of the memory used by {opt history} and {opt historygwesp()}. {opt historybuild(#tau)},
+# >= 0, default 0, weighs the memory of a tie by the duration d of its last episode, (1 - exp(-d/{it:tau})) exp(-{it:lambda} x age): short ties leave little
+memory. An observed episode is the run of consecutive waves k..L at which the tie was observed (a missing value ends a run); with the midpoint convention it
+began at k - 0.5 and ended at L + 0.5, so d = L - k + 1. In the simulation, d is the time from the tie's creation to its dissolution; a tie present at the
+start of the period continues its observed duration. {opt historystatic} uses the observed d. {opt historysimweight(#w)}, 0 <= # <= 1, default 1,
+multiplies the memory of ties that end during the simulation (the dynamic version only); the observed memory is not changed. It is a fixed setting for a
+sensitivity analysis, not estimated: the target statistic only sees the observed memory, so w would be weakly identified. With w = 0 no tie that ends in
+the period is remembered; this is close to, but not the same as, {opt historystatic} (with {it:lambda} > 0 the observed memory keeps ageing within the
+period, and a former tie that comes back and ends again loses its observed memory).{p_end}
 {synopt:{opt historygwesp(#)}}Relational history through third parties ("my ex's friends", nwsaom only): a creation effect for a tie i->j that weighs the
 2-paths i -> h -> j whose first leg is a former tie of i (memory value M_ih, as for {opt history}, absent now) and whose second leg h->j is a current
 tie, geometrically discounted as {opt gwesp()}: exp(# ) (1 - (1 - exp(-#))^w) with w = sum over h of M_ih x_hj; # = alpha > 0. It shares the memory

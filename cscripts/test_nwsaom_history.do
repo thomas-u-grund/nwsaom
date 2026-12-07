@@ -4,7 +4,8 @@
 * (2) dynamic behaviour at fixed parameters (an in-period dissolution starts at age 0.5): in-period dissolved ties come back (smaller distance than the static version), a large decay
 *     removes the effect, no history means no difference; the lambda-0 dynamic estimate is close to the static one;
 * (3) the settings outside the first version's scope are refused, two waves are not identified;
-* (4) historygwesp(#alpha): static = RSiena WXX(creation) for a large alpha, a toy panel by hand, dynamic behaviour.
+* (4) historygwesp(#alpha): static = RSiena WXX(creation) for a large alpha, a toy panel by hand, dynamic behaviour;
+* (5) historybuild(#tau) and historysimweight(#w): a toy panel by hand, fixed-parameter simulations, the dynamic lambda-1 fit with tau 0.5.
 cscript
 * The core package nwcommands is found through the environment variable NWCORE (path of the core checkout).
 local nwcore : env NWCORE
@@ -38,7 +39,7 @@ real scalar htarget() {
 }
 /* period 2 simulated R times at fixed parameters with the third term as code (760 dynamic, 761 static history; 762 / 763 historygwesp with alpha) and decay lam: mean distance
    from the start and mean history statistic */
-real rowvector hsim(real scalar code, real scalar lam, real rowvector theta, real scalar rate, real scalar R, | real scalar alpha) {
+real rowvector hsim(real scalar code, real scalar lam, real rowvector theta, real scalar rate, real scalar R, | real scalar alpha, real scalar tau, real scalar w) {
 	external class SaomModel scalar __nwsaom_last_M
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_last_Gwaves
 	pointer(class SaomTermData scalar) scalar pt
@@ -50,7 +51,13 @@ real rowvector hsim(real scalar code, real scalar lam, real rowvector theta, rea
 	pt->levels[1] = code
 	pt->decay = (code >= 762 ? alpha : lam)		// historygwesp (762 dynamic, 763 static): alpha
 	n = rows(pt->edgecovpd)
-	for (r=1; r<=n; r++) for (d=0; d<cols(pt->edgecovpd)/n; d++) pt->edgecovpd[r, d*n + r] = lam		// the plugin reads lambda from T's diagonal
+	if (args() < 7) tau = 0
+	if (args() < 8) w = 1
+	for (d=0; d<cols(pt->edgecovpd)/n; d++) {		// the plugin reads lambda, tau (historybuild) and w (historysimweight) from T_11, T_22, T_33
+		pt->edgecovpd[1, d*n + 1] = lam
+		pt->edgecovpd[2, d*n + 2] = tau
+		pt->edgecovpd[3, d*n + 3] = w
+	}
 	SaomTVSync(__nwsaom_last_M, 2)
 	cfg = SaomNativeSetup(__nwsaom_last_M)
 	d = 0
@@ -191,6 +198,72 @@ restore
 forvalues w = 1/3 {
 	nwset, mat(W`w') directed name(s`w') nooutput
 }
+
+* (5) duration weight historybuild(#tau): memory B(d) exp(-lambda age), B(d) = 1 - exp(-d/tau), d = length of the last episode
+*     (observed run of waves k..L: L - k + 1); historysimweight(#w) multiplies the memory of episodes that end in the simulation.
+*     tau 0 and w 1 (the defaults) are the model above: every number of (1) - (4) is unchanged.
+* (5a) toy panel (six actors, four waves): 1->2 at waves 1-2, 1->3 at wave 2, 1->4 at wave 1, 5->6 at wave 1 and 3; all of 1->2, 1->3,
+*      1->4 come back at wave 4, 5->6 at wave 3. Target (B(2) + 2 B(1)) exp(-lambda/2) + B(1) exp(-3 lambda/2), static and dynamic.
+preserve
+nwclear
+matrix A1 = J(6, 6, 0)
+matrix A1[1,2] = 1
+matrix A1[1,4] = 1
+matrix A1[5,6] = 1
+matrix A2 = J(6, 6, 0)
+matrix A2[1,2] = 1
+matrix A2[1,3] = 1
+matrix A3 = J(6, 6, 0)
+matrix A3[5,6] = 1
+matrix A4 = J(6, 6, 0)
+matrix A4[1,2] = 1
+matrix A4[1,3] = 1
+matrix A4[1,4] = 1
+forvalues w = 1/4 {
+	nwset, mat(A`w') directed name(t`w') nooutput
+}
+foreach st in historystatic "" {
+	foreach lam in 0 1 {
+		foreach tau in 0.5 2 {
+			capture nwsaom, waves(t1 t2 t3 t4) outdegree history `st' historydecay(`lam') historybuild(`tau') seed(1) k3(10)
+			mata: __t = 0
+			mata: for (pd=1; pd<=3; pd++) { SaomTVSync(__nwsaom_last_M, pd); __t = __t + __nwsaom_last_M.full_statistic(*__nwsaom_last_Gwaves[pd+1])[2]; }
+			mata: __B = (1 - exp(-2/`tau'), 1 - exp(-1/`tau'))
+			mata: __h = (__B[1] + 2 * __B[2]) * exp(-0.5 * `lam') + __B[2] * exp(-1.5 * `lam')
+			mata: printf("toy5 %s lambda %g tau %g: target %9.6f hand %9.6f\n", "`st'", `lam', `tau', __t, __h)
+			mata: st_numscalar("__ok", reldif(__t, __h) < 1e-12)
+			assert scalar(__ok) == 1
+		}
+	}
+}
+restore
+forvalues w = 1/3 {
+	nwset, mat(W`w') directed name(s`w') nooutput
+}
+* (5b) fixed parameters (lambda 0, history 4, period 2, 400 simulations): the in-period re-creation (static minus dynamic distance, 24.5 with
+*      tau 0) shrinks as tau grows (short in-period episodes leave little memory: 3.0 with tau 10); w = 0 comes close to the static version
+*      (127.6 against 131.5, not equal: a former tie that is re-created and ends again in the period loses its observed memory with w = 0,
+*      while the static version keeps it)
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history historystatic seed(1) k3(50)
+mata: st_matrix("__b0", (hsim(761, 0, (-2.4, 2.8, 4), 6, 400, ., 0, 1), hsim(760, 0, (-2.4, 2.8, 4), 6, 400, ., 0, 1)))
+mata: st_matrix("__b10", (hsim(761, 0, (-2.4, 2.8, 4), 6, 400, ., 10, 1), hsim(760, 0, (-2.4, 2.8, 4), 6, 400, ., 10, 1)))
+mata: st_matrix("__w0", hsim(760, 0, (-2.4, 2.8, 4), 6, 400, ., 0, 0))
+matrix list __b0
+matrix list __b10
+matrix list __w0
+assert __b0[1,1] - __b0[1,3] > 20
+assert __b10[1,1] - __b10[1,3] < 6
+assert abs(__w0[1,1] - __b0[1,1]) < 6
+* (5c) the dynamic version with lambda 1 and tau 0.5 converges (s50 seeds 1-3: 7.02 7.05 7.12, SE 1.3)
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(1) historybuild(0.5) seed(1)
+assert e(tconv_max) < 0.25
+assert abs(_b[history] - 7.06) < 1
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history historybuild(-1)
+assert _rc == 198
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history historysimweight(1.5)
+assert _rc == 198
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity historybuild(1)
+assert _rc == 198
 
 * (3) refusals
 capture noisily nwsaom, waves(s1 s2) outdegree reciprocity history

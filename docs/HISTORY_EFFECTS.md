@@ -220,3 +220,44 @@ lambda 0, seed 1): history 2.09 (SE 0.43), historygwesp 1.56 (SE 0.51), converge
 Bug found and fixed on the way: SaomRegHistory() first reused one SaomTermData variable for both terms, but addterm() keeps a pointer to
 its argument, so with both effects the history term read historygwesp's settings (its target was 12.73 instead of 14). Separate
 variables now; the single-effect results above were not affected.
+
+## Duration weight and simulation weight (2026-12-07, protocol 413): historybuild(#tau), historysimweight(#w)
+
+Memory of an ended tie: s = B(d) exp(-lambda age) [x w if the episode ended in the simulation], B(d) = 1 - exp(-d / tau) (B = 1 for
+tau = 0, the default), d = duration of the tie's last episode in periods, w = `historysimweight()` (default 1). The memory network M,
+`history` and `historygwesp()` all use this s.
+
+- Observed episodes: the run of consecutive waves k..L at which the tie was observed (a missing value breaks a run; a run touching
+  wave 1 is treated the same way); midpoint convention, began k - 0.5, ended L + 0.5, so d = L - k + 1.
+- Simulated episodes: d = dissolution time - creation time (the plugin keeps the creation time per dyad). A tie present at the period
+  start continues its observed duration: it began r = m - k + 0.5 periods before the start (a tie imputed at a missing value: r = 0.5).
+- `historystatic` uses the observed d only (and w does not enter).
+- `historysimweight()` is a fixed setting for sensitivity analysis, not estimated: the target statistic is computed with the observed
+  (period-start) memory only, so w would enter the moment equations only through the simulated trajectories and be weakly identified.
+- Encoding: the period-start matrix T now carries the duration and the running duration of present ties (T = -(age + 4096 d) for a
+  former tie, 1 + r for a present one, 0 never; lambda, tau, w on T_11, T_22, T_33), so the history effects need plugin 413.
+
+Validation (s50 and toy panels; native plugin):
+
+1. tau = 0 and w = 1 reproduce the previous results to the digit: all 21 fits of `dev/saom_history.do`, all 6 of
+   `dev/saom_historygwesp.do` and the cscript's fixed-parameter simulations are identical before and after.
+2. **w = 0 is close to, but does not equal, the static version.** Fixed parameters (lambda 0, history 4, period 2, 400 simulations):
+   distance 127.6 (dynamic, w = 0) against 131.5 (static) and 107.0 (dynamic, w = 1). Fits, seeds 1-3: lambda 0 (conditional) dynamic
+   w = 0 2.431 / 2.476 / 2.463 against static 2.323 / 2.342 / 2.305 (0.13 apart, 0.3 SE); lambda 1 (dynamic unconditional) 6.356 / 6.366 /
+   6.380 (SE 1.25) against static 3.837 / 3.852 / 3.825 (SE 0.71), with the same targets. Two reasons, both from the definition (in-period
+   memory x w, observed memory unchanged): (a) with lambda > 0 the dynamic version lets the observed memory keep ageing during the period
+   (exp(-lambda (age + t))) while the static one freezes it at the period start, so the simulated statistics are smaller and the
+   parameter larger; (b) a former tie that is re-created and ends again within the period gets in-period memory (x 0) in place of its
+   observed memory, while the static version keeps the frozen value. Exact equality would need a different definition (for example
+   M = w M_live + (1 - w) M_static); not changed without a decision.
+3. Toy panel by hand (six actors, four waves; 1->2 at waves 1-2, 1->3 at 2, 1->4 at 1, 5->6 at 1 and 3; all come back later): target
+   (B(2) + 2 B(1)) exp(-lambda/2) + B(1) exp(-3 lambda/2), equal to the plugin's to 1e-12 for lambda 0 and 1, tau 0.5 and 2, static and
+   dynamic (3.575679, 1.812529, 1.837246, 0.948498).
+4. Short in-period ties leave little memory as tau grows. Fixed parameters as in 2, distance static / dynamic (w = 1) and their gap
+   (the in-period re-creation): tau 0: 131.5 / 107.0 (24.5); tau 0.5: 130.3 / 105.5 (24.8); tau 2: 122.8 / 110.2 (12.7); tau 10: 121.6 /
+   118.5 (3.0). (With tau 0.5 the gap does not shrink yet: the ties that end in the period are mostly ones present at the start, which
+   keep their observed durations of one wave or more.) Lambda 1: gaps 14.8, 12.9, 6.1, 1.3.
+5. Dynamic, lambda 1, unconditional, seeds 1-3: converges with tau 0.5 (history 7.016 / 7.048 / 7.118, SE 1.2-1.3, rates 10.2 / 6.9,
+   max. convergence ratio 0.05-0.12) and with tau 2 (15.53 / 15.59 / 15.76, SE 3.3-4.0, rates 9.6 / 7.7, ratio 0.10-0.21; the target is
+   small, 3.34, so the parameter is large and imprecise). Static lambda 1, tau 2: 9.756 / 9.783 / 9.728 (SE 1.7-1.8). Dynamic lambda 0,
+   tau 2 (conditional): 5.99 / 6.05 / 6.09, rates 17.0-17.4 / 11.5-11.7.

@@ -5933,19 +5933,25 @@ void SaomRegDycTV(class SaomModel scalar M, string scalar kind, real scalar code
    wave L < pd, a = (pd - L) - 0.5 periods ago (the tie ended at the midpoint of the unobserved interval), 1 = never observed present (and
    the diagonal). A missing value (missMask of the wave) counts as not tied. s_ij = exp(-lambda * age) for a tie that existed, 0 otherwise.
    Returns the number of dyads with memory (T < 0) over all periods: 0 means the effect is not identified. */
-/* protocol 411/412: registers the history effects of the memory network M (history: M on the dyad; historygwesp: GWESP over i -M-> h -x-> j with
-   alpha); dohist = 1 for history, alpha = . for no historygwesp. Every history term carries the same period-start matrices T (lambda on the diagonal). */
-real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar W, real scalar lambda, real scalar isstatic, real scalar hasmiss, real scalar dohist, real scalar alpha) {
+/* protocol 411-413: registers the history effects of the memory network M (history: M on the dyad; historygwesp: GWESP over i -M-> h -x-> j with
+   alpha); dohist = 1 for history, alpha = . for no historygwesp; tau = historybuild (0: no duration weight), simw = historysimweight. Every
+   history term carries the same period-start matrices T (encoding in native/saom_sim.c, TERMCODE_HISTORY: lambda, tau, w on the diagonal). */
+real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar W, real scalar lambda, real scalar isstatic, real scalar hasmiss, real scalar dohist, real scalar alpha, real scalar tau, real scalar simw) {
 	class SaomTermData scalar td, td2		// two variables: addterm() keeps a pointer to its argument
 	pointer(class SaomGraph scalar) scalar pg
 	pointer(real matrix) scalar pm
-	real matrix Lw, T, X, Tall, ties
+	real matrix Lw, Kw, T, X, Xo, Tall, ties
 	real scalar pd, k, nmem
-	if (!SaomNativeAvailable() | SaomNativePluginVersion() < (alpha < . ? 412 : 411)) {
+	if (!SaomNativeAvailable() | SaomNativePluginVersion() < 413) {
 		errprintf("{p 0 2 2}nwsaom: history needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation of its simulation.{p_end}\n")
 		exit(198)
 	}
+	if (n < 3) {
+		errprintf("nwsaom: history needs at least three actors.\n")
+		exit(498)
+	}
 	Lw = J(n, n, 0)		// last wave (1-based) with an observed tie, 0 = never
+	Kw = J(n, n, 0)		// first wave of the run of consecutive observed waves that ends at Lw (a missing value breaks a run)
 	Tall = J(n, 0, 0)
 	nmem = 0
 	for (pd=1; pd<=W-1; pd++) {
@@ -5957,18 +5963,22 @@ real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar 
 		X = J(n, n, 0)
 		ties = (*pg).all_ties()
 		for (k=1; k<=rows(ties); k++) X[ties[k,1], ties[k,2]] = 1
-		T = J(n, n, 1)
-		T = T :- (Lw :> 0) :* (1 :+ (pd :- Lw) :- 0.5)		// absent with memory: -((pd - L) - 0.5)
-		T = T :* (1 :- X)					// present at the start: 0
-		_diag(T, lambda)					// the plugin reads lambda from the diagonal (shared by every effect of M)
-		nmem = nmem + sum(T :< 0)
-		Tall = (Tall, T)
-		// wave pd's observed ties update the memory (a missing dyad counts as not tied)
+		// wave pd's observed ties (a missing dyad counts as not tied) continue a run or start one
+		Xo = X
 		if (hasmiss) {
 			pm = findexternal("__ns_missnet_w" + strofreal(pd))
-			if (pm != NULL) X = X :* (*pm :== 0)
+			if (pm != NULL) Xo = Xo :* (*pm :== 0)
 		}
-		Lw = Lw :* (1 :- X) :+ pd :* X
+		Kw = Xo :* ((Lw :== pd - 1) :* (Lw :> 0) :* Kw :+ (1 :- (Lw :== pd - 1) :* (Lw :> 0)) :* pd) :+ (1 :- Xo) :* Kw
+		Lw = Lw :* (1 :- Xo) :+ pd :* Xo
+		// the period-start matrix (the start network X: the one the simulation starts from):
+		//   absent with memory: -(a + 4096 d), a = (pd - L) - 0.5, d = L - k + 1 (the last run k..L, from k - 0.5 to L + 0.5)
+		//   present: 1 + r, r = pd - k + 0.5 (an imputed tie at a missing value: a new episode, r = 0.5); never tied: 0
+		T = (1 :- X) :* (Lw :> 0) :* -(((pd :- Lw) :- 0.5) :+ 4096 :* (Lw :- Kw :+ 1))
+		T = T :+ X :* (1 :+ (Xo :* (pd :- Kw :+ 0.5) :+ (1 :- Xo) :* 0.5))
+		_diag(T, (lambda \ tau \ simw \ J(n - 3, 1, 0)))		// the plugin reads lambda, tau and w from the diagonal (shared by every effect of M)
+		nmem = nmem + sum(T :< 0)
+		Tall = (Tall, T)
 	}
 	// the observed statistics come from the plugin (NETSTAT, stat_saom_nat() with the period's T as the dyadic matrix); no Mata implementation
 	if (dohist) {
