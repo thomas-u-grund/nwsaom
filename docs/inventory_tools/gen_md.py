@@ -102,5 +102,15 @@ for s in SECORDER:
     for r in rs:
         a('| `%s` | %s | %s | %s | %s | %s | **%s** | %s | %s | %s | %s |'%(esc(r['shortName']),esc(r['effectName']),esc(r['varType']),esc(r['context']),esc(r['rsiena_roles']),esc(r['parameter']),esc(r['status']),esc(r['nwsaom_option']),esc(r['nwsaom_roles']),esc(r['validated']),esc(r['notes'])))
     a('')
+# nwsaom-only effects: no RSiena counterpart, not part of the counts above (they come from RSiena's effect table)
+NWSAOM_ONLY=[
+ ('history','history [historydecay(#)] [historystatic]','one-mode network (directed)','creation','lambda = historydecay(#), default 0','IMPLEMENTED','yes (historystatic only)',
+  'Relational history: re-forming a tie that existed before, value exp(-lambda x age), memory from the observed waves and updated in the simulation when a tie dissolves (plugin protocol 411). RSiena equivalent only for historystatic: X(creation) of the start-of-period memory matrix as varDyadCovar(centered = FALSE); targets and estimates equal siena07 1.6.14 on s50. Network-only, Method of Moments (docs/HISTORY_EFFECTS.md).'),
+]
+a('## 6. nwsaom-only effects (no RSiena counterpart; not in the counts above)\n')
+a('| nwsaom name | option | variable type | roles | parameter | nwsaom status | compared with RSiena | notes |')
+a('|---|---|---|---|---|---|---|---|')
+for r in NWSAOM_ONLY: a('| `%s` | %s | %s | %s | %s | **%s** | %s | %s |'%tuple(esc(x) for x in r))
+a('')
 open(os.path.join(HERE,'..','SAOM_EFFECTS_INVENTORY.md'),'w').write('\n'.join(L))
 print(len(rows),dict(tot)); print(commit,dirty)
