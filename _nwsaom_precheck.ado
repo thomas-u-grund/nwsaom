@@ -12,6 +12,9 @@
 *       checks joinat()/leaveat(); opts() lists the names of the other options that were given (they are not combinable)
 *   _nwsaom_precheck miss, nwaves() coev() [missnet() missbeh()]
 *       checks missnet()/missbeh(); sets in the caller: __ns_hasmissnet, __ns_hasmissbeh, __ns_hasmiss
+*   _nwsaom_precheck netec, l()
+*       the network endowment/creation splits: l() holds effect:plain/endow/creation for every splittable network effect (the
+*       option values, empty when not given); both roles together and not with the plain effect; outdegreeendow+creation refused
 *   _nwsaom_precheck ml, [opts() other()]
 *       refuses ml before the fit: opts() names the given options ml does not cover, other() is 1 for a model outside its scope
 * nwsaom is a large program and Stata refuses to load an ado program above a fixed size, so checks that only read option values live here.
@@ -39,6 +42,10 @@ program define _nwsaom_precheck
 	}
 	if "`sub'" == "ml" {
 		_nwsaom_precheck_ml `0'
+		exit
+	}
+	if "`sub'" == "netec" {
+		_nwsaom_precheck_netec `0'
 		exit
 	}
 	di "{err}_nwsaom_precheck: unknown subcommand `sub'"
@@ -163,5 +170,33 @@ program define _nwsaom_precheck_ml
 	if `other' {
 		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network, one non-directed network of the forcing model or one two-mode network, with at most one co-evolving behavior (none with a two-mode network), without other non-directed model types, rate covariates, several behaviors or one-mode networks among the actors of a two-mode network.{p_end}"
 		exit 198
+	}
+end
+
+capture program drop _nwsaom_precheck_netec
+program define _nwsaom_precheck_netec
+	version 14
+	syntax , [L(string)]
+	foreach __t of local l {
+		gettoken __ns_nec_eff __r : __t, parse(":")
+		local __r = substr("`__r'", 2, .)
+		local __p = strpos("`__r'", "/")
+		local __ns_nec_plain = substr("`__r'", 1, `__p' - 1)
+		local __r = substr("`__r'", `__p' + 1, .)
+		local __p = strpos("`__r'", "/")
+		local __ns_nec_e = substr("`__r'", 1, `__p' - 1)
+		local __ns_nec_c = substr("`__r'", `__p' + 1, .)
+		if "`__ns_nec_plain'" != "" & ("`__ns_nec_e'" != "" | "`__ns_nec_c'" != "") {
+			di "{p 0 0 2}{err}specify either {bf:`__ns_nec_eff'} (evaluation-only) or {bf:`__ns_nec_eff'endow}+{bf:`__ns_nec_eff'creation} together - not both; using an effect in all three roles (evaluation, creation, endowment) is exactly collinear.{p_end}"
+			error 198
+		}
+		if ("`__ns_nec_e'" != "" & "`__ns_nec_c'" == "") | ("`__ns_nec_e'" == "" & "`__ns_nec_c'" != "") {
+			di "{p 0 0 2}{err}{bf:`__ns_nec_eff'endow} and {bf:`__ns_nec_eff'creation} must be specified together - a single non-evaluation role alone is not supported (same restriction as {bf:linearendow}/{bf:linearcreation}).{p_end}"
+			error 198
+		}
+		if "`__ns_nec_eff'" == "outdegree" & "`__ns_nec_e'" != "" {
+			di "{p 0 0 2}{err}{bf:outdegreeendow}+{bf:outdegreecreation} cannot be estimated together with the rate: their statistics (lost and gained ties) add up to the rate's distance statistic, so the model is not identified (RSiena reports a singular covariance matrix for it too). Use {bf:outdegree}, optionally with {bf:reciprocityendow}+{bf:reciprocitycreation}.{p_end}"
+			error 198
+		}
 	}
 end

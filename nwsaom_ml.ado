@@ -49,6 +49,14 @@ program nwsaom_ml, eclass
 		di as err "{p 0 0 2}maximum likelihood estimation is not yet available with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
 		exit 198
 	}
+	scalar __nwsaom_hist = 0
+	if !`mn' mata: st_numscalar("__nwsaom_hist", SaomHasHistory())
+	if scalar(__nwsaom_hist) == 1 {
+		scalar drop __nwsaom_hist
+		di as err "{p 0 0 2}maximum likelihood estimation is not available after a fit with {bf:history}.{p_end}"
+		exit 198
+	}
+	capture scalar drop __nwsaom_hist
 	local symval = 0
 	if !`mn' & `"`e(symtype)'"' != "" {
 		if `"`e(symtype)'"' != "forcing" {

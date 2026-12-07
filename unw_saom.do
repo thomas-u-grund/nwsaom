@@ -5928,6 +5928,63 @@ void SaomRegDycTV(class SaomModel scalar M, string scalar kind, real scalar code
 	}
 }
 
+/* protocol 411: relational history (docs/HISTORY_EFFECTS.md), a creation effect simulated by the plugin only (codes 760 dynamic, 761
+   historystatic). Per period pd (start wave pd) the matrix T: 0 = i->j present at the start, -a = absent and last observed present at
+   wave L < pd, a = (pd - L) - 0.5 periods ago (the tie ended at the midpoint of the unobserved interval), 1 = never observed present (and
+   the diagonal). A missing value (missMask of the wave) counts as not tied. s_ij = exp(-lambda * age) for a tie that existed, 0 otherwise.
+   Returns the number of dyads with memory (T < 0) over all periods: 0 means the effect is not identified. */
+real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar W, real scalar lambda, real scalar isstatic, real scalar hasmiss) {
+	class SaomTermData scalar td
+	pointer(class SaomGraph scalar) scalar pg
+	pointer(real matrix) scalar pm
+	real matrix Lw, T, X, Tall, ties
+	real scalar pd, k, nmem
+	if (!SaomNativeAvailable() | SaomNativePluginVersion() < 411) {
+		errprintf("{p 0 2 2}nwsaom: history needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation of its simulation.{p_end}\n")
+		exit(198)
+	}
+	Lw = J(n, n, 0)		// last wave (1-based) with an observed tie, 0 = never
+	Tall = J(n, 0, 0)
+	nmem = 0
+	for (pd=1; pd<=W-1; pd++) {
+		pg = findexternal("__nwsaom_last_G" + strofreal(pd))
+		if (pg == NULL) {
+			errprintf("nwsaom: history: the network of wave " + strofreal(pd) + " is not available.\n")
+			exit(498)
+		}
+		X = J(n, n, 0)
+		ties = (*pg).all_ties()
+		for (k=1; k<=rows(ties); k++) X[ties[k,1], ties[k,2]] = 1
+		T = J(n, n, 1)
+		T = T :- (Lw :> 0) :* (1 :+ (pd :- Lw) :- 0.5)		// absent with memory: -((pd - L) - 0.5)
+		T = T :* (1 :- X)					// present at the start: 0
+		_diag(T, 1)
+		nmem = nmem + sum(T :< 0)
+		Tall = (Tall, T)
+		// wave pd's observed ties update the memory (a missing dyad counts as not tied)
+		if (hasmiss) {
+			pm = findexternal("__ns_missnet_w" + strofreal(pd))
+			if (pm != NULL) X = X :* (*pm :== 0)
+		}
+		Lw = Lw :* (1 :- X) :+ pd :* X
+	}
+	td = SaomTermData()
+	td.levels = ((isstatic ? 761 : 760) \ 0)
+	td.decay = lambda
+	td.edgecovpd = Tall
+	td.edgecovmat = Tall[., 1..n]
+	// the observed statistic comes from the plugin (NETSTAT, stat_saom_nat() with the period's T as the dyadic matrix); no Mata implementation
+	M.addterm("nat_history", 1, &stat_saom_nat(), &change_saom_nat(), td, "history")
+	return(nmem)
+}
+/* does the model of the last fit have the history term? (nwsaom ml / bayes refuse it: their chains do not know it) */
+real scalar SaomHasHistory() {
+	external class SaomModel scalar __nwsaom_last_M
+	real scalar t
+	if (findexternal("__nwsaom_last_M") == NULL) return(0)
+	for (t=1; t<=__nwsaom_last_M.nterms; t++) if (__nwsaom_last_M.names[t] == "nat_history") return(1)
+	return(0)
+}
 /* protocol 54: an own-network effect without a covariate (codes 260 + v); the term carries the average degree (over all waves) and the average reciprocal degree
    in its dummy attribute column */
 void SaomRegDg(class SaomModel scalar M, string scalar eff, real scalar v, real scalar p1, real scalar n, real scalar avDeg, real scalar avRec, | real scalar sm) {
@@ -17414,6 +17471,9 @@ real scalar SaomGofSimNet(class SaomGraph scalar G, class SaomModel scalar M,
 	hasfn = any(fn :!= 0)
 	hasst = (rows(st) > 0)
 	haspr = (rows(pr) > 0)
+	// changing covariates and the history memory: the values of the period being simulated (SaomStructPeriodSet() of the caller);
+	// the single call reads the current values only, so before this postestimation used the period last synchronised (the last one)
+	if (SaomStructPeriodGet() >= 1) if (SaomModelHasTV(M)) SaomTVSync(M, SaomStructPeriodGet())
 	cfg = SaomNativeSetup(M)
 	native = cfg.eligible & SaomNativeAvailable()
 	if (native & (hasfn | hasst | cols(rccoef) > 1)) native = (SaomNativePluginVersion() >= 11)
