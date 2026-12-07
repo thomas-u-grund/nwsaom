@@ -1,0 +1,140 @@
+* Relational history (history, historydecay(#), historystatic; docs/HISTORY_EFFECTS.md), s50 three waves.
+* (1) targets of the plugin's statistic (NETSTAT) equal RSiena's X(creation) targets of the period-start memory matrix (14 at lambda 0,
+*     8.4914 at lambda 1; dev/saom_history.R), and the static fit agrees with RSiena's estimate (reference: mean of three seeds, n3 1000);
+* (2) dynamic behaviour at fixed parameters: in-period dissolved ties come back (smaller distance than the static version), a large decay
+*     removes the effect, no history means no difference; the lambda-0 dynamic estimate is close to the static one;
+* (3) the settings outside the first version's scope are refused, two waves are not identified.
+cscript
+* The core package nwcommands is found through the environment variable NWCORE (path of the core checkout).
+local nwcore : env NWCORE
+if `"`nwcore'"' == "" {
+	di as error "set the environment variable NWCORE to the directory of the nwcommands (core) package"
+	exit 198
+}
+adopath ++ `"`nwcore'"'
+adopath ++ `"`c(pwd)'"'
+quietly do `"`nwcore'/unw_core.do"'
+do unw_saom.do
+nwclear
+forvalues w = 1/3 {
+	import delimited "dev/saom_rsiena_netendow_w`w'.csv", clear varnames(1)
+	mkmat v1-v50, matrix(W`w')
+	nwset, mat(W`w') directed name(s`w') nooutput
+}
+mata:
+mata set matastrict off
+/* the history target summed over the periods (the plugin's NETSTAT with each period's memory matrix) */
+real scalar htarget() {
+	external class SaomModel scalar __nwsaom_last_M
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_last_Gwaves
+	real scalar pd, v
+	v = 0
+	for (pd=1; pd<=cols(__nwsaom_last_Gwaves)-1; pd++) {
+		SaomTVSync(__nwsaom_last_M, pd)
+		v = v + __nwsaom_last_M.full_statistic(*__nwsaom_last_Gwaves[pd+1])[3]
+	}
+	return(v)
+}
+/* period 2 simulated R times at fixed parameters with the history term as code (760 dynamic, 761 static) and decay lam: mean distance
+   from the start and mean history statistic */
+real rowvector hsim(real scalar code, real scalar lam, real rowvector theta, real scalar rate, real scalar R) {
+	external class SaomModel scalar __nwsaom_last_M
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_last_Gwaves
+	pointer(class SaomTermData scalar) scalar pt
+	struct SaomNativeConfig scalar cfg
+	struct SaomCountedResult scalar cr
+	class SaomGraph scalar Gw
+	real scalar r, d, st
+	pt = __nwsaom_last_M.td[3]
+	pt->levels[1] = code
+	pt->decay = lam
+	SaomTVSync(__nwsaom_last_M, 2)
+	cfg = SaomNativeSetup(__nwsaom_last_M)
+	d = 0
+	st = 0
+	rseed(12345)
+	for (r=1; r<=R; r++) {
+		Gw = SaomGraph()
+		SaomCopyGraph(*__nwsaom_last_Gwaves[2], Gw)
+		cr = SaomSimulateIntervalNative(Gw, __nwsaom_last_M, cfg, theta, rate, 1, 0)
+		d = d + SaomCountDiffering(*__nwsaom_last_Gwaves[2], Gw)
+		st = st + cr.stat[3]
+	}
+	return((d/R, st/R))
+}
+end
+
+* (1) static = RSiena (conditional; RSiena 1.6.14 history: 2.343 at lambda 0, 3.846 at lambda 1, SE 0.42 / 0.70)
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history historystatic seed(1)
+assert "`e(engine)'" == "native"
+assert e(conditional) == 1
+mata: st_numscalar("__ht", htarget())
+assert reldif(scalar(__ht), 14) < 1e-10
+assert abs(_b[history] - 2.343) < 0.25
+local b_static0 = _b[history]
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history historystatic historydecay(1) seed(1)
+mata: st_numscalar("__ht", htarget())
+assert reldif(scalar(__ht), 8.49139) < 1e-5
+assert abs(_b[history] - 3.846) < 0.4
+
+* (2) dynamic behaviour at fixed parameters (period 2, 400 simulations each)
+mata: st_matrix("__hs0", hsim(761, 0, (-2.4, 2.8, 4), 6, 400))
+mata: st_matrix("__hd0", hsim(760, 0, (-2.4, 2.8, 4), 6, 400))
+mata: st_matrix("__hd50", hsim(760, 50, (-2.4, 2.8, 4), 6, 400))
+mata: st_matrix("__hn", hsim(760, 0, (-2.4, 2.8, 0), 6, 400))
+mata: st_matrix("__hsn", hsim(761, 0, (-2.4, 2.8, 0), 6, 400))
+matrix list __hs0
+matrix list __hd0
+matrix list __hd50
+matrix list __hn
+* (a) dissolved ties are re-created within the period: the dynamic distance is clearly smaller than the static one
+assert __hd0[1,1] < __hs0[1,1] - 10
+* (b) a large decay removes the effect: the distance is that of the model without history (within simulation error)
+assert abs(__hd50[1,1] - __hn[1,1]) < 4
+* without history the two versions are the same model (same random numbers)
+assert reldif(__hn[1,1], __hsn[1,1]) < 1e-12
+* (c) lambda 0: the dynamic estimate is close to the static one (they differ only by the in-period history)
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history seed(1)
+assert abs(_b[history] - `b_static0') < 0.4
+* postestimation simulates each period with its own memory; ml and bayes do not cover the effect
+estat gof
+estat simulate
+capture noisily nwsaom bayes, nprewarm(2) nwarm(2) nmain(3)
+assert _rc == 198
+* a decay > 0 with the dynamic version needs the time within the period: unconditional estimation
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(1) seed(1) k3(50)
+if _rc == 0 assert e(conditional) == 0
+
+* (3) refusals
+capture noisily nwsaom, waves(s1 s2) outdegree reciprocity history
+assert _rc == 498
+capture noisily nwsaom, wave1(s1) wave2(s2) outdegree reciprocity history
+assert _rc == 498
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity historystatic
+assert _rc == 198
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(-1)
+assert _rc == 198
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(abc)
+assert _rc == 198
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history interact(history#reciprocity)
+assert _rc == 198
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history ml
+assert _rc == 198
+forvalues w = 1/3 {
+	matrix S`w' = W`w' + W`w''
+	mata: st_matrix("S`w'", st_matrix("S`w'") :> 0)
+	nwset, mat(S`w') undirected name(u`w') nooutput
+}
+capture noisily nwsaom, waves(u1 u2 u3) outdegree history
+assert _rc == 198
+gen byte beh1 = mod(_n, 3) + 1
+gen byte beh2 = beh1
+gen byte beh3 = beh1
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history behavior(beh1 beh2 beh3) linear
+assert _rc == 198
+gen byte p1 = 1
+gen byte p2 = _n > 1
+gen byte p3 = 1
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history present(p1 p2 p3)
+assert _rc == 198
+di "PASS history"
