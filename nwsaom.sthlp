@@ -333,7 +333,7 @@ estimates agree with siena07{p_end}
 i->j that existed before. Its value for an absent tie is exp(-{it:lambda} x age) if i->j was present earlier and 0 if never; age is the time since the tie was
 last present, in periods ({it:lambda} = {opt historydecay()}, default 0: "was tied before"; half-life ln(2)/{it:lambda}). The memory comes from the observed
 waves (a tie last observed at wave L, absent at the start wave m of the period, is taken to have ended midway between L and L + 1: age (m - L) - 0.5; a missing
-value counts as no tie) and is updated during the simulation when a ministep dissolves a tie. The statistic (the target) is the creation statistic with the
+value counts as no tie) and is updated during the simulation when a ministep dissolves a tie; such a tie starts at age 0.5, as an observed ending. The statistic (the target) is the creation statistic with the
 memory at the start of the period: the sum of the values over the ties gained in the period. {opt historystatic} freezes the memory at the start of the period
 (a tie present at the start then has value 0): this is RSiena's X(creation) of the start-of-period memory matrix as a changing dyadic covariate
 (varDyadCovar, centered = FALSE), and its statistics and estimates agree with siena07. {it:lambda} is fixed; to choose it, fit a grid of values and compare

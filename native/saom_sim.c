@@ -6222,7 +6222,7 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 							PROF_START(pt_ap);
 							toggle(&g, actor, choice);
 							if (symA) toggle(&g, choice, actor);
-							if (hlast && !has_edge(&g, actor, choice)) hlast[(actor - 1) * (n + 1) + choice] = t;	/* protocol 411: a dissolved tie becomes history now */
+							if (hlast && !has_edge(&g, actor, choice)) hlast[(actor - 1) * (n + 1) + choice] = t - 0.5;	/* protocol 411: a dissolved tie becomes history now, at age 0.5 (the convention of an observed ending: midpoint of the unobserved interval) */
 							PROF_ADD(PR_APPLY, pt_ap);
 							nchanges += 1.0;
 							if (rcval && wfull_rc) {

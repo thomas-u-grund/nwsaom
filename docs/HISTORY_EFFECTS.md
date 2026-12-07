@@ -36,8 +36,9 @@ The simulator keeps, per directed dyad, `last_tied_ij` (time at which the tie wa
   unobserved time in (w_L, w_{L+1}); use the midpoint, so the age at the start of period m is a_ij = (m - L) - 0.5.
   Missing (.) observations count as not tied. Ties present at w_m: last_tied = period start (relevant only if they dissolve,
   which then overwrites it).
-- **Update inside the period**: when a micro-step dissolves i->j at simulated time t, set last_tied_ij = t. Ages within the
-  period are t_now - last_tied (period-time units). Creation of a tie needs no update (the tie is present; memory is
+- **Update inside the period**: when a micro-step dissolves i->j at simulated time t, the tie becomes history with age 0.5 at that
+  moment (the same convention as an observed ending, the midpoint of the unobserved interval): age = (t_now - t) + 0.5, so
+  s = exp(-lambda * ((t_now - t) + 0.5)). (Changed 2026-12-07, see "Age offset" below; the first implementation used age t_now - t.) Creation of a tie needs no update (the tie is present; memory is
   irrelevant while it lasts).
 - Time: use the simulator's own continuous time within the period (exponential waiting times scaled so that one period has
   length 1, as in unconditional simulation). In conditional simulation (stop at the observed distance) use the same
@@ -143,15 +144,30 @@ RSiena equivalent only for `historystatic`).
    re-created; dynamic with lambda 50: 119.0, as the model without history (121.4); without history static = dynamic exactly. (a) and (b)
    hold. (c) lambda 0, conditional, seeds 1-3: dynamic history 2.393 / 2.435 / 2.378 against static 2.323 / 2.342 / 2.305 (difference
    0.08 = 0.2 SE); the dynamic rates are larger (9.0-9.3 and 5.9-6.0 against 5.9 and 4.3), the price of in-period re-creation.
-   **Dynamic with lambda 1 does not converge on s50** (unconditional, seeds 1-3: history about 5.6, rates 52-74 and 29-38, convergence
-   ratio 0.5-1.5): the observed re-formations are of ties whose memory is at most exp(-0.5) = 0.61, so the parameter grows, and a tie
-   that has just dissolved (value about 1) is re-created almost at once, which inflates the rates. This is a property of the effect as
-   specified (memory at full strength right after a dissolution), not of the implementation; options for later: start the age of an
-   in-period dissolution at a positive offset, or a refractory time.
-4. `cscripts/test_nwsaom_history.do` (quick list): targets, static estimates against the RSiena references, the fixed-parameter checks,
+   Dynamic with lambda 1: see "Age offset" below (converges since the offset).
+4. `cscripts/test_nwsaom_history.do` (quick list; also the converged dynamic lambda-1 fit): targets, static estimates against the RSiena references, the fixed-parameter checks,
    the lambda-0 static/dynamic comparison, postestimation, the refusals.
 
 ### Open
 
 - groups(), several networks (multinet/multiplex), behavior(), ml / bayes, non-directed and two-mode networks, composition change.
-- Profiling lambda (a grid search command); the dynamic version with lambda > 0 (see 3 above).
+- Profiling lambda (a grid search command).
+
+### Age offset for in-period dissolutions (2026-12-07, approved)
+
+Without it, the dynamic version with lambda 1 did not converge on s50 (unconditional, seeds 1-3: history about 5.6, rates 52-74 and
+29-38, convergence ratio 0.5-1.5): the observed re-formations are of ties whose memory is at most exp(-0.5) = 0.61, so the parameter
+grew, and a tie that had just dissolved (value 1) was re-created almost at once, which inflated the rates. Now a tie dissolved in the
+period starts at age 0.5, as an observed ending does, so the memory never exceeds exp(-lambda/2) and observed and simulated endings are
+treated alike (no user option). At lambda 0 nothing changes (s = 1 either way): every lambda-0 fit and every static fit of the table
+above is identical to the digit after the change. Dynamic, lambda 1, unconditional, s50, seeds 1-3 (native plugin):
+
+| seed | density | reciprocity | history (SE) | rate 1 | rate 2 | max. convergence ratio |
+|---|---|---|---|---|---|---|
+| 1 | -2.557 | 2.446 | 5.983 (1.04) | 11.81 | 7.07 | 0.068 |
+| 2 | -2.572 | 2.459 | 5.998 (1.03) | 11.98 | 7.21 | 0.147 |
+| 3 | -2.570 | 2.448 | 6.048 (1.06) | 12.12 | 7.20 | 0.102 |
+
+All three converge. The history parameter (6.0) is larger than the static one (3.8) and the rates are about twice the static ones
+(5.9 and 4.4): in-period re-creation of recently dissolved ties still takes part of the change. Fixed-parameter check: with lambda 50
+the dynamic distance now equals the model without history exactly (121.44; the memory is at most exp(-25)).

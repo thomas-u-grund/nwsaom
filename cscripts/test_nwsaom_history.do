@@ -1,7 +1,7 @@
 * Relational history (history, historydecay(#), historystatic; docs/HISTORY_EFFECTS.md), s50 three waves.
 * (1) targets of the plugin's statistic (NETSTAT) equal RSiena's X(creation) targets of the period-start memory matrix (14 at lambda 0,
 *     8.4914 at lambda 1; dev/saom_history.R), and the static fit agrees with RSiena's estimate (reference: mean of three seeds, n3 1000);
-* (2) dynamic behaviour at fixed parameters: in-period dissolved ties come back (smaller distance than the static version), a large decay
+* (2) dynamic behaviour at fixed parameters (an in-period dissolution starts at age 0.5): in-period dissolved ties come back (smaller distance than the static version), a large decay
 *     removes the effect, no history means no difference; the lambda-0 dynamic estimate is close to the static one;
 * (3) the settings outside the first version's scope are refused, two waves are not identified.
 cscript
@@ -101,9 +101,12 @@ estat gof
 estat simulate
 capture noisily nwsaom bayes, nprewarm(2) nwarm(2) nmain(3)
 assert _rc == 198
-* a decay > 0 with the dynamic version needs the time within the period: unconditional estimation
-capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(1) seed(1) k3(50)
-if _rc == 0 assert e(conditional) == 0
+* a decay > 0 with the dynamic version needs the time within the period: unconditional estimation. A tie dissolved in the period starts
+* at age 0.5 (as an observed ending), which keeps the fit stable: converged on s50 with history about 6.0 (seeds 1-3: 5.98 6.00 6.05, SE 1.0)
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(1) seed(1)
+assert e(conditional) == 0
+assert e(tconv_max) < 0.25
+assert abs(_b[history] - 6.0) < 1
 
 * (3) refusals
 capture noisily nwsaom, waves(s1 s2) outdegree reciprocity history
