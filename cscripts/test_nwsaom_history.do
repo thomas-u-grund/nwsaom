@@ -3,7 +3,8 @@
 *     8.4914 at lambda 1; dev/saom_history.R), and the static fit agrees with RSiena's estimate (reference: mean of three seeds, n3 1000);
 * (2) dynamic behaviour at fixed parameters (an in-period dissolution starts at age 0.5): in-period dissolved ties come back (smaller distance than the static version), a large decay
 *     removes the effect, no history means no difference; the lambda-0 dynamic estimate is close to the static one;
-* (3) the settings outside the first version's scope are refused, two waves are not identified.
+* (3) the settings outside the first version's scope are refused, two waves are not identified;
+* (4) historygwesp(#alpha): static = RSiena WXX(creation) for a large alpha, a toy panel by hand, dynamic behaviour.
 cscript
 * The core package nwcommands is found through the environment variable NWCORE (path of the core checkout).
 local nwcore : env NWCORE
@@ -35,9 +36,9 @@ real scalar htarget() {
 	}
 	return(v)
 }
-/* period 2 simulated R times at fixed parameters with the history term as code (760 dynamic, 761 static) and decay lam: mean distance
+/* period 2 simulated R times at fixed parameters with the third term as code (760 dynamic, 761 static history; 762 / 763 historygwesp with alpha) and decay lam: mean distance
    from the start and mean history statistic */
-real rowvector hsim(real scalar code, real scalar lam, real rowvector theta, real scalar rate, real scalar R) {
+real rowvector hsim(real scalar code, real scalar lam, real rowvector theta, real scalar rate, real scalar R, | real scalar alpha) {
 	external class SaomModel scalar __nwsaom_last_M
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_last_Gwaves
 	pointer(class SaomTermData scalar) scalar pt
@@ -47,7 +48,7 @@ real rowvector hsim(real scalar code, real scalar lam, real rowvector theta, rea
 	real scalar r, d, st, n
 	pt = __nwsaom_last_M.td[3]
 	pt->levels[1] = code
-	pt->decay = lam
+	pt->decay = (code >= 762 ? alpha : lam)		// historygwesp (762 dynamic, 763 static): alpha
 	n = rows(pt->edgecovpd)
 	for (r=1; r<=n; r++) for (d=0; d<cols(pt->edgecovpd)/n; d++) pt->edgecovpd[r, d*n + r] = lam		// the plugin reads lambda from T's diagonal
 	SaomTVSync(__nwsaom_last_M, 2)
@@ -109,6 +110,87 @@ nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(1) seed(1)
 assert e(conditional) == 0
 assert e(tconv_max) < 0.25
 assert abs(_b[history] - 6.0) < 1
+
+* (4) historygwesp(#alpha): GWESP over the 2-paths i -M-> h -x-> j of the memory network M ("my ex's friends").
+* (a) static with a large alpha (linear weight) = RSiena WXX(creation) of the start-of-period memory matrix: targets 13 (lambda 0) and
+*     7.8849 (lambda 1); RSiena 1.6.14 (dev/saom_historygwesp.R, three seeds, n3 1000): 1.809 and 2.956, SE 0.46 / 0.73
+nwsaom, waves(s1 s2 s3) outdegree reciprocity historygwesp(20) historystatic seed(1)
+mata: st_numscalar("__ht", htarget())
+assert reldif(scalar(__ht), 13) < 1e-7		// alpha 20: exp(20) (1 - (1 - exp(-20))^w) = w - O(w^2 exp(-20))
+assert abs(_b[historygwesp] - 1.809) < 0.25
+nwsaom, waves(s1 s2 s3) outdegree reciprocity historygwesp(20) historystatic historydecay(1) seed(1)
+mata: st_numscalar("__ht", htarget())
+assert reldif(scalar(__ht), 7.8849) < 1e-4
+assert abs(_b[historygwesp] - 2.956) < 0.4
+* (c) dynamic behaviour at fixed parameters (alpha 2): a tie i->h dissolved in the period makes the ties to h's out-neighbours attractive,
+*     so the dynamic version changes more ties than the static one (more memory paths; with history it is the reverse, there the dissolved
+*     tie itself comes back), a large decay removes
+*     the effect (identical to the model without it: the memory is at most exp(-25)), without the effect both versions are the same model
+mata: st_matrix("__gs", hsim(763, 0, (-2.4, 2.8, 3), 6, 400, 2))
+mata: st_matrix("__gd", hsim(762, 0, (-2.4, 2.8, 3), 6, 400, 2))
+mata: st_matrix("__gd50", hsim(762, 50, (-2.4, 2.8, 3), 6, 400, 2))
+mata: st_matrix("__gn", hsim(762, 0, (-2.4, 2.8, 0), 6, 400, 2))
+mata: st_matrix("__gsn", hsim(763, 0, (-2.4, 2.8, 0), 6, 400, 2))
+matrix list __gs
+matrix list __gd
+matrix list __gd50
+matrix list __gn
+assert __gd[1,1] > __gs[1,1] + 5
+assert reldif(__gd50[1,1], __gn[1,1]) < 1e-12
+assert reldif(__gn[1,1], __gsn[1,1]) < 1e-12
+* dynamic fit (lambda 0), and history together with historygwesp (one memory network)
+nwsaom, waves(s1 s2 s3) outdegree reciprocity historygwesp(2) seed(1)
+assert e(tconv_max) < 0.25
+* (the terms share the memory but are separate terms: history's target is again 14; s50 seed 1: history 2.09, historygwesp 1.56)
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history historygwesp(2) historystatic seed(1)
+assert colsof(e(b)) == 4
+assert e(tconv_max) < 0.25
+mata: st_numscalar("__ok", __nwsaom_last_M.names[3] == "nat_history" & __nwsaom_last_M.names[4] == "nat_historygwesp")
+assert scalar(__ok) == 1
+mata: st_numscalar("__ht", htarget())
+assert reldif(scalar(__ht), 14) < 1e-10
+assert abs(_b[history] - 2.09) < 0.4
+capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity historygwesp(0)
+assert _rc == 198
+* (b) toy panel (six actors), period 2: 1->2 and 1->3 ended at wave 1 (memory exp(-lambda/2) each), 2->4 and 3->4 present; created 1->4
+*     has two memory 2-paths, w = 2 exp(-lambda/2), value exp(alpha) (1 - (1 - exp(-alpha))^w); created 5->2 and 4->6 have none (5->1 x
+*     M_12 is the wrong direction). The target equals the hand value, and so does the change statistic of 1->4 in the end network.
+preserve
+nwclear
+matrix A1 = J(6, 6, 0)
+matrix A1[1,2] = 1
+matrix A1[1,3] = 1
+matrix A1[6,4] = 1
+matrix A2 = J(6, 6, 0)
+matrix A2[2,4] = 1
+matrix A2[3,4] = 1
+matrix A2[5,1] = 1
+matrix A2[6,5] = 1
+matrix A3 = A2
+matrix A3[1,4] = 1
+matrix A3[5,2] = 1
+matrix A3[4,6] = 1
+forvalues w = 1/3 {
+	nwset, mat(A`w') directed name(t`w') nooutput
+}
+foreach lam in 0 1 {
+	foreach a in 0.5 2 {
+		* the toy panel cannot be estimated; the term is registered before the estimation stops
+		capture nwsaom, waves(t1 t2 t3) outdegree historygwesp(`a') historystatic historydecay(`lam') seed(1) k3(10)
+		mata: __t = 0
+		mata: for (pd=1; pd<=2; pd++) { SaomTVSync(__nwsaom_last_M, pd); __t = __t + __nwsaom_last_M.full_statistic(*__nwsaom_last_Gwaves[pd+1])[2]; }
+		mata: __G = SaomGraph(); SaomCopyGraph(*__nwsaom_last_Gwaves[3], __G); __G.toggle(1, 4)
+		mata: __c = __nwsaom_last_M.full_statistic(*__nwsaom_last_Gwaves[3])[2] - __nwsaom_last_M.full_statistic(__G)[2]
+		mata: __h = exp(`a') * (1 - (1 - exp(-`a'))^(2 * exp(-`lam' * 0.5)))
+		mata: printf("toy lambda %g alpha %g: target %9.6f change %9.6f hand %9.6f\n", `lam', `a', __t, __c, __h)
+		mata: st_numscalar("__ok", reldif(__t, __h) < 1e-12 & reldif(__c, __h) < 1e-12)
+		assert scalar(__ok) == 1
+	}
+}
+restore
+forvalues w = 1/3 {
+	nwset, mat(W`w') directed name(s`w') nooutput
+}
 
 * (3) refusals
 capture noisily nwsaom, waves(s1 s2) outdegree reciprocity history

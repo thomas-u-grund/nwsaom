@@ -5933,13 +5933,15 @@ void SaomRegDycTV(class SaomModel scalar M, string scalar kind, real scalar code
    wave L < pd, a = (pd - L) - 0.5 periods ago (the tie ended at the midpoint of the unobserved interval), 1 = never observed present (and
    the diagonal). A missing value (missMask of the wave) counts as not tied. s_ij = exp(-lambda * age) for a tie that existed, 0 otherwise.
    Returns the number of dyads with memory (T < 0) over all periods: 0 means the effect is not identified. */
-real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar W, real scalar lambda, real scalar isstatic, real scalar hasmiss) {
-	class SaomTermData scalar td
+/* protocol 411/412: registers the history effects of the memory network M (history: M on the dyad; historygwesp: GWESP over i -M-> h -x-> j with
+   alpha); dohist = 1 for history, alpha = . for no historygwesp. Every history term carries the same period-start matrices T (lambda on the diagonal). */
+real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar W, real scalar lambda, real scalar isstatic, real scalar hasmiss, real scalar dohist, real scalar alpha) {
+	class SaomTermData scalar td, td2		// two variables: addterm() keeps a pointer to its argument
 	pointer(class SaomGraph scalar) scalar pg
 	pointer(real matrix) scalar pm
 	real matrix Lw, T, X, Tall, ties
 	real scalar pd, k, nmem
-	if (!SaomNativeAvailable() | SaomNativePluginVersion() < 411) {
+	if (!SaomNativeAvailable() | SaomNativePluginVersion() < (alpha < . ? 412 : 411)) {
 		errprintf("{p 0 2 2}nwsaom: history needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation of its simulation.{p_end}\n")
 		exit(198)
 	}
@@ -5958,7 +5960,7 @@ real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar 
 		T = J(n, n, 1)
 		T = T :- (Lw :> 0) :* (1 :+ (pd :- Lw) :- 0.5)		// absent with memory: -((pd - L) - 0.5)
 		T = T :* (1 :- X)					// present at the start: 0
-		_diag(T, lambda)					// the plugin reads lambda from the diagonal (shared by every effect of the memory network)
+		_diag(T, lambda)					// the plugin reads lambda from the diagonal (shared by every effect of M)
 		nmem = nmem + sum(T :< 0)
 		Tall = (Tall, T)
 		// wave pd's observed ties update the memory (a missing dyad counts as not tied)
@@ -5968,13 +5970,23 @@ real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar 
 		}
 		Lw = Lw :* (1 :- X) :+ pd :* X
 	}
-	td = SaomTermData()
-	td.levels = ((isstatic ? 761 : 760) \ 0)
-	td.decay = lambda
-	td.edgecovpd = Tall
-	td.edgecovmat = Tall[., 1..n]
-	// the observed statistic comes from the plugin (NETSTAT, stat_saom_nat() with the period's T as the dyadic matrix); no Mata implementation
-	M.addterm("nat_history", 1, &stat_saom_nat(), &change_saom_nat(), td, "history")
+	// the observed statistics come from the plugin (NETSTAT, stat_saom_nat() with the period's T as the dyadic matrix); no Mata implementation
+	if (dohist) {
+		td = SaomTermData()
+		td.levels = ((isstatic ? 761 : 760) \ 0)
+		td.decay = lambda
+		td.edgecovpd = Tall
+		td.edgecovmat = Tall[., 1..n]
+		M.addterm("nat_history", 1, &stat_saom_nat(), &change_saom_nat(), td, "history")
+	}
+	if (alpha < .) {
+		td2 = SaomTermData()
+		td2.levels = ((isstatic ? 763 : 762) \ 0)
+		td2.decay = alpha
+		td2.edgecovpd = Tall
+		td2.edgecovmat = Tall[., 1..n]
+		M.addterm("nat_historygwesp", 1, &stat_saom_nat(), &change_saom_nat(), td2, "historygwesp")
+	}
 	return(nmem)
 }
 /* does the model of the last fit have the history term? (nwsaom ml / bayes refuse it: their chains do not know it) */
@@ -5982,7 +5994,7 @@ real scalar SaomHasHistory() {
 	external class SaomModel scalar __nwsaom_last_M
 	real scalar t
 	if (findexternal("__nwsaom_last_M") == NULL) return(0)
-	for (t=1; t<=__nwsaom_last_M.nterms; t++) if (__nwsaom_last_M.names[t] == "nat_history") return(1)
+	for (t=1; t<=__nwsaom_last_M.nterms; t++) if (__nwsaom_last_M.names[t] == "nat_history" | __nwsaom_last_M.names[t] == "nat_historygwesp") return(1)
 	return(0)
 }
 /* protocol 54: an own-network effect without a covariate (codes 260 + v); the term carries the average degree (over all waves) and the average reciprocal degree

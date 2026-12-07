@@ -6,9 +6,9 @@
 * that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 * or FITNESS FOR A PARTICULAR PURPOSE. See the file LICENSE for the full text.
 // One program (no sub-programs), so that c_local reaches nwsaom.
-//   _nwsaom_history parse <options>   takes history, historydecay(#) and historystatic out of nwsaom's catch-all options;
-//                                      sets the locals __ns_hist, __ns_histdecay, __ns_histstatic and options (the rest) in nwsaom
-//   _nwsaom_history reg, n() w() m() f() u() o() i()   (decay and static: globals NWSAOM_HISTD / NWSAOM_HISTS set by parse)
+//   _nwsaom_history parse <options>   takes history, historygwesp(#), historydecay(#) and historystatic out of nwsaom's catch-all
+//                                      options; sets the locals __ns_hist (the coefficient names) and options (the rest) in nwsaom
+//   _nwsaom_history reg, n() w() m() f() u() o() i()   (decay, static, gwesp alpha: globals NWSAOM_HISTD / _HISTS / _HISTA set by parse)
 //                                      refuses the settings outside the first version's scope (f, o, i, see below), registers
 //                                      the term (SaomRegHistory() in unw_saom.do builds the period-start memory matrices; the effect
 //                                      itself, its statistic and its simulation, lives in native/saom_sim.c) and stops when no period
@@ -23,6 +23,7 @@ program _nwsaom_history
 		local __h ""
 		local __d ""
 		local __s ""
+		local __a ""
 		local __rest ""
 		while `"`0'"' != "" {
 			gettoken __o 0 : 0, bind
@@ -37,13 +38,23 @@ program _nwsaom_history
 					exit 198
 				}
 			}
+			else if substr("`__l'", 1, 13) == "historygwesp(" & substr("`__l'", -1, 1) == ")" {
+				local __a = substr("`__l'", 14, strlen("`__l'") - 14)
+				capture confirm number `__a'
+				if _rc | real("`__a'") <= 0 {
+					di "{err}{bf:historygwesp()} must be a number > 0 (the GWESP decay alpha of the shared partners)."
+					exit 198
+				}
+			}
 			else local __rest `"`__rest' `__o'"'
 		}
-		if "`__h'" == "" & ("`__d'" != "" | "`__s'" != "") {
-			di "{err}{bf:historydecay()} and {bf:historystatic} need the effect {bf:history}."
+		if "`__h'`__a'" == "" & ("`__d'" != "" | "`__s'" != "") {
+			di "{err}{bf:historydecay()} and {bf:historystatic} need the effect {bf:history} or {bf:historygwesp()}."
 			exit 198
 		}
-		c_local __ns_hist "`__h'"
+		c_local __ns_hist = strtrim("`__h'" + cond("`__a'" == "", "", " historygwesp"))
+		global NWSAOM_HISTA = cond("`__a'" == "", ".", "`__a'")
+		global NWSAOM_HISTH = ("`__h'" != "")
 		global NWSAOM_HISTD = cond("`__d'" == "", "0", "`__d'")
 		global NWSAOM_HISTS = ("`__s'" != "")
 		c_local options `"`__rest'"'
@@ -56,6 +67,8 @@ program _nwsaom_history
 	syntax , N(integer) W(integer) M(integer) F(string) [ U(string) O(string) I(string) ]
 	local d = $NWSAOM_HISTD
 	local s = $NWSAOM_HISTS
+	local a = $NWSAOM_HISTA
+	local h = $NWSAOM_HISTH
 	// f: behavior(), two-mode, waves() (multi-wave), structural codes 10/11 as 0/1 digits; o: the other options outside the scope, run
 	// together (empty = none given); i: interact()
 	if substr("`f'", 1, 1) == "1" | substr("`f'", 2, 1) == "1" | `"`o'"' != "" | strpos(`"`i'"', "history") {
@@ -70,13 +83,13 @@ program _nwsaom_history
 		di "{p 0 0 2}{err}{bf:history} is not identified with two waves: the memory comes from the observed waves before a period's start, so it needs {bf:waves()} with at least three waves.{p_end}"
 		exit 498
 	}
-	mata: st_local("__nm", strofreal(SaomRegHistory(__nwsaom_last_M, `n', `w', `d', `s', `m')))
+	mata: st_local("__nm", strofreal(SaomRegHistory(__nwsaom_last_M, `n', `w', `d', `s', `m', `h', `a')))
 	if `__nm' == 0 {
-		di "{p 0 0 2}{err}{bf:history} is not identified: no dyad that is absent at the start of a period was observed as a tie at an earlier wave, so its target statistic is 0 in every period.{p_end}"
+		di "{p 0 0 2}{err}{bf:history} (the memory network) is not identified: no dyad that is absent at the start of a period was observed as a tie at an earlier wave, so its target statistic is 0 in every period.{p_end}"
 		exit 498
 	}
 	if !`s' & `d' > 0 & "`u'" == "" {
-		di as text "{p 0 0 2}(history with historydecay() > 0 needs the time within the period: estimated unconditionally){p_end}"
+		di as text "{p 0 0 2}(the dynamic memory with historydecay() > 0 needs the time within the period: estimated unconditionally){p_end}"
 		c_local unconditional unconditional
 	}
 end

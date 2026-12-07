@@ -341,6 +341,12 @@ memory at the start of the period: the sum of the values over the ties gained in
 dynamic version and {opt historydecay()} > 0 the fit is unconditional (the time within the period is needed). One directed one-mode network,
 network-only, Method of Moments: not with {opt behavior()}, {opt groups()}, {opt ml}, {cmd:nwsaom bayes}, non-directed or two-mode networks, composition
 change, {opt structural()} or structural codes, {opt settings}, {opt gmm()} or in {opt interact()}. Coefficient {cmd:history}. {bf:Native plugin only}{p_end}
+{synopt:{opt historygwesp(#)}}Relational history through third parties ("my ex's friends", nwsaom only): a creation effect for a tie i->j that weighs the
+2-paths i -> h -> j whose first leg is a former tie of i (memory value M_ih, as for {opt history}, absent now) and whose second leg h->j is a current
+tie, geometrically discounted as {opt gwesp()}: exp(# ) (1 - (1 - exp(-#))^w) with w = sum over h of M_ih x_hj; # = alpha > 0. It shares the memory
+with {opt history} ({opt historydecay()}, {opt historystatic}, the same requirements and refusals) and can be used with or without it. With
+{opt historystatic} and a large alpha (linear weight) it is RSiena's WXX(creation) of the start-of-period memory matrix, and its statistics and
+estimates agree with siena07. Coefficient {cmd:historygwesp}. {bf:Native plugin only}{p_end}
 {synopt:{opt netx(samexv:v1:v2) netx(samexvinpop:v1:v2[:#])}}RSiena's sameXV, sameXVInPop (= sameXVInPop2) for two integer category covariates (0 .. 20, uncentred); part of {opt netx()}. Estimates
 agree with siena07{p_end}
 {synopt:{opt settings}}RSiena's settings model (createSettings): universal and primary setting steps, one universal and one primary rate per period, no basic rate; network only, unconditional, native; not combined with {opt ml}, behaviors, rate covariates, {opt symmetric}, missing data, structural zeros, {opt groups} or {opt endow}. The setting-size effects are requested through {opt ownx()}: {cmd:settingsizeact settingsizeactsqrt settingsizeactlog settingsizeactinv settingoppact settingoppactsqrt settingoppactlog settinglogcreationact settingoppactd settingoppactsqrtd settingoppactlogd settinglogcreationactd} (RSiena settingSizeAct ... settingLogCreationActD); they need {opt settings}. Example: {cmd:nwsaom, wave1(w1) wave2(w2) outdegree reciprocity settings}{p_end}

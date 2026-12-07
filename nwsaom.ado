@@ -1591,7 +1591,7 @@ program nwsaom, eclass
 	local __ns_el "`__ns_el' `r(efflist)'"
 	if "`__ns_hist'" != "" {
 		_nwsaom_history reg, n(`nodes') w(`__ns_nwaves') m(`__ns_hasmissnet') u(`unconditional') f(`__ns_coev'`__ns_tm'`__ns_multi'`=`__ns_scodes'>0') o(`symmetric'`symtype'`groups'`ml'`present'`joinat'`leaveat'`structural'`settings'`gmm') i(`interact')
-		local __ns_el "`__ns_el' history"
+		local __ns_el "`__ns_el' `__ns_hist'"
 	}
 	foreach __dk in absdiffx egoxaltx {
 		if "``__dk''" != "" {

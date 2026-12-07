@@ -180,3 +180,43 @@ ministep dissolves a tie; every history effect reads it (`hmem_val()` in native/
 (`historydecay()`, carried on the diagonal of T) and the `historystatic` switch (frozen at the period start). `history` is the creation
 effect of M on the dyad itself. Refactor check: all 21 s50 fits of `dev/saom_history.do` (static and dynamic, lambda 0 and 1, conditional
 and unconditional, seeds 1-3) and the fixed-parameter simulations of the cscript are identical to the digit before and after.
+
+## historygwesp(#alpha) (2026-12-07, protocol 412, codes 762 dynamic / 763 static)
+
+"My ex's friends": a creation effect for ego i and an absent alter j, s_ij = exp(alpha) (1 - (1 - exp(-alpha))^w_ij) with
+w_ij = sum_h M_ih x_hj: the 2-paths whose first leg i -> h is in the memory network (a former tie of i, absent now, weight M_ih) and whose
+second leg h -> j is a current tie, discounted as `gwesp()` (the package's convention: exp(alpha) (1 - (1 - exp(-alpha))^w), here for a real
+weight w; alpha > 0). It reads the same memory network as `history` (lambda, `historystatic`, the age offset of in-period dissolutions,
+requirements and refusals are shared) and can be used with or without `history`. The target is the creation statistic with the
+period-start memory and the end network's x_hj. Not added (optional in the request): separate WXX / XWX / XXW effects with M as W.
+
+Validation (s50 three waves, native plugin; `dev/saom_historygwesp.R`, `dev/saom_historygwesp.do`, `cscripts/test_nwsaom_history.do`):
+
+(a) Static with alpha 20 (linear weight up to O(w^2 exp(-20))) against RSiena 1.6.14 WXX(creation) of the start-of-period memory matrix
+(varDyadCovar, centered = FALSE; RSiena's WXX is sum_h w_ih x_hj, the same direction): targets identical, 13 (lambda 0) and 7.8849
+(lambda 1). Estimates, conditional, n3 = 1000, seeds 1-3:
+
+| | RSiena WXX | nwsaom historygwesp(20) historystatic |
+|---|---|---|
+| lambda 0 | 1.780, 1.838, 1.808 (SE 0.43-0.48) | 1.775, 1.776, 1.784 (SE 0.42-0.46) |
+| lambda 1 | 2.918, 2.970, 2.981 (SE 0.72-0.76) | 2.925, 2.948, 2.958 (SE 0.74-0.75) |
+
+Density, reciprocity and rates agree too (RSiena -2.44 / 2.89 / 5.9 / 4.5, nwsaom -2.44 / 2.89 / 5.9 / 4.5). Mean differences 0.031 (0.07 SE)
+and 0.012 (0.02 SE).
+
+(b) Toy panel (six actors, three waves): 1->2 and 1->3 end after wave 1 (memory exp(-lambda/2) each at the start of period 2), 2->4 and
+3->4 are present; in period 2, 1->4 is created (two memory 2-paths, w = 2 exp(-lambda/2)), 5->2 (only the wrong direction 5 -x-> 1 -M-> 2)
+and 4->6 (none). For lambda 0 and 1, alpha 0.5 and 2, the target and the change statistic of 1->4 in the end network both equal the hand
+value exactly (1.393469, 1.864665, 1.116920, 1.194911), which also confirms the direction.
+
+(c) Dynamic. Fixed parameters (density -2.4, reciprocity 2.8, historygwesp(2) 3, rate 6; period 2, 400 simulations, same random numbers):
+mean distance 127.5 static, 144.6 dynamic (a tie i->h dissolved in the period makes ties to h's out-neighbours attractive, so the dynamic
+version changes more ties; with `history` it is the reverse), 121.44 with lambda 50 = the model without the effect exactly, static =
+dynamic without the effect. Fits (alpha 2, seeds 1-3, all converged, max. convergence ratio 0.06-0.20): static lambda 0 1.818 / 1.804 /
+1.858; dynamic lambda 0 (conditional) 1.839 / 1.860 / 1.872 (SE 0.43-0.49); static lambda 1 2.884 / 2.913 / 2.928; dynamic lambda 1
+(unconditional) 4.93 / 5.02 / 4.95 (SE 1.6-2.0), rates 6.2 / 4.8 against 5.9 / 4.5 static. history and historygwesp(2) together (static,
+lambda 0, seed 1): history 2.09 (SE 0.43), historygwesp 1.56 (SE 0.51), converged.
+
+Bug found and fixed on the way: SaomRegHistory() first reused one SaomTermData variable for both terms, but addterm() keeps a pointer to
+its argument, so with both effects the history term read historygwesp's settings (its target was 12.73 instead of 14). Separate
+variables now; the single-effect results above were not affected.
