@@ -5942,7 +5942,7 @@ real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar 
 	pointer(real matrix) scalar pm
 	real matrix Lw, Kw, T, X, Xo, Tall, ties
 	real scalar pd, k, nmem
-	if (!SaomNativeAvailable() | SaomNativePluginVersion() < 413) {
+	if (!SaomNativeAvailable() | SaomNativePluginVersion() < 414) {
 		errprintf("{p 0 2 2}nwsaom: history needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation of its simulation.{p_end}\n")
 		exit(198)
 	}

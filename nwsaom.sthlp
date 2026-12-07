@@ -346,10 +346,10 @@ change, {opt structural()} or structural codes, {opt settings}, {opt gmm()} or i
 memory. An observed episode is the run of consecutive waves k..L at which the tie was observed (a missing value ends a run); with the midpoint convention it
 began at k - 0.5 and ended at L + 0.5, so d = L - k + 1. In the simulation, d is the time from the tie's creation to its dissolution; a tie present at the
 start of the period continues its observed duration. {opt historystatic} uses the observed d. {opt historysimweight(#w)}, 0 <= # <= 1, default 1,
-multiplies the memory of ties that end during the simulation (the dynamic version only); the observed memory is not changed. It is a fixed setting for a
-sensitivity analysis, not estimated: the target statistic only sees the observed memory, so w would be weakly identified. With w = 0 no tie that ends in
-the period is remembered; this is close to, but not the same as, {opt historystatic} (with {it:lambda} > 0 the observed memory keeps ageing within the
-period, and a former tie that comes back and ends again loses its observed memory).{p_end}
+sets the dynamic memory to w x (the live memory, updated and ageing within the period) + (1 - w) x (the memory at the start of the period, frozen as
+with {opt historystatic}); {opt historybuild()} applies to both. w = 1 is the dynamic version, w = 0 is {opt historystatic} exactly (and is estimated
+conditionally like it). It is a fixed setting for a sensitivity analysis, not estimated: the target statistic only sees the start-of-period memory, so w
+would be weakly identified.{p_end}
 {synopt:{opt historygwesp(#)}}Relational history through third parties ("my ex's friends", nwsaom only): a creation effect for a tie i->j that weighs the
 2-paths i -> h -> j whose first leg is a former tie of i (memory value M_ih, as for {opt history}, absent now) and whose second leg h->j is a current
 tie, geometrically discounted as {opt gwesp()}: exp(# ) (1 - (1 - exp(-#))^w) with w = sum over h of M_ih x_hj; # = alpha > 0. It shares the memory

@@ -86,6 +86,7 @@ nwsaom, waves(s1 s2 s3) outdegree reciprocity history historystatic historydecay
 mata: st_numscalar("__ht", htarget())
 assert reldif(scalar(__ht), 8.49139) < 1e-5
 assert abs(_b[history] - 3.846) < 0.4
+local b_static1 = _b[history]
 
 * (2) dynamic behaviour at fixed parameters (period 2, 400 simulations each)
 mata: st_matrix("__hs0", hsim(761, 0, (-2.4, 2.8, 4), 6, 400))
@@ -241,19 +242,27 @@ forvalues w = 1/3 {
 	nwset, mat(W`w') directed name(s`w') nooutput
 }
 * (5b) fixed parameters (lambda 0, history 4, period 2, 400 simulations): the in-period re-creation (static minus dynamic distance, 24.5 with
-*      tau 0) shrinks as tau grows (short in-period episodes leave little memory: 3.0 with tau 10); w = 0 comes close to the static version
-*      (127.6 against 131.5, not equal: a former tie that is re-created and ends again in the period loses its observed memory with w = 0,
-*      while the static version keeps it)
+*      tau 0) shrinks as tau grows (short in-period episodes leave little memory: 3.0 with tau 10). historysimweight(w): the dynamic memory
+*      is w x live + (1 - w) x period-start, so w = 0 is the static version exactly (same random numbers), at lambda 0 and 1
 nwsaom, waves(s1 s2 s3) outdegree reciprocity history historystatic seed(1) k3(50)
 mata: st_matrix("__b0", (hsim(761, 0, (-2.4, 2.8, 4), 6, 400, ., 0, 1), hsim(760, 0, (-2.4, 2.8, 4), 6, 400, ., 0, 1)))
 mata: st_matrix("__b10", (hsim(761, 0, (-2.4, 2.8, 4), 6, 400, ., 10, 1), hsim(760, 0, (-2.4, 2.8, 4), 6, 400, ., 10, 1)))
 mata: st_matrix("__w0", hsim(760, 0, (-2.4, 2.8, 4), 6, 400, ., 0, 0))
+mata: st_matrix("__w01", (hsim(761, 1, (-2.4, 2.8, 4), 6, 400, ., 0, 1), hsim(760, 1, (-2.4, 2.8, 4), 6, 400, ., 0, 0)))
 matrix list __b0
 matrix list __b10
 matrix list __w0
+matrix list __w01
 assert __b0[1,1] - __b0[1,3] > 20
 assert __b10[1,1] - __b10[1,3] < 6
-assert abs(__w0[1,1] - __b0[1,1]) < 6
+assert reldif(__w0[1,1], __b0[1,1]) < 1e-12 & reldif(__w0[1,2], __b0[1,2]) < 1e-12
+assert reldif(__w01[1,1], __w01[1,3]) < 1e-12 & reldif(__w01[1,2], __w01[1,4]) < 1e-12
+* the fits with w = 0 are the static fits to the digit (lambda 1 stays conditional with w = 0: no time needed)
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history historysimweight(0) seed(1)
+assert reldif(_b[history], `b_static0') < 1e-10
+nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(1) historysimweight(0) seed(1)
+assert e(conditional) == 1
+assert reldif(_b[history], `b_static1') < 1e-10
 * (5c) the dynamic version with lambda 1 and tau 0.5 converges (s50 seeds 1-3: 7.02 7.05 7.12, SE 1.3)
 nwsaom, waves(s1 s2 s3) outdegree reciprocity history historydecay(1) historybuild(0.5) seed(1)
 assert e(tconv_max) < 0.25

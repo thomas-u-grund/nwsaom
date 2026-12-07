@@ -111,7 +111,8 @@ program _nwsaom_history
 		di "{p 0 0 2}{err}{bf:history} (the memory network) is not identified: no dyad that is absent at the start of a period was observed as a tie at an earlier wave, so its target statistic is 0 in every period.{p_end}"
 		exit 498
 	}
-	if !`s' & `d' > 0 & "`u'" == "" {
+	// with historysimweight(0) the dynamic memory is the period-start one (no time needed)
+	if !`s' & `d' > 0 & `sw' > 0 & "`u'" == "" {
 		di as text "{p 0 0 2}(the dynamic memory with historydecay() > 0 needs the time within the period: estimated unconditionally){p_end}"
 		c_local unconditional unconditional
 	}

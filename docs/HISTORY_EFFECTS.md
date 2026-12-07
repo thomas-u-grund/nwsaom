@@ -223,7 +223,7 @@ variables now; the single-effect results above were not affected.
 
 ## Duration weight and simulation weight (2026-12-07, protocol 413): historybuild(#tau), historysimweight(#w)
 
-Memory of an ended tie: s = B(d) exp(-lambda age) [x w if the episode ended in the simulation], B(d) = 1 - exp(-d / tau) (B = 1 for
+Memory of an ended tie: s = B(d) exp(-lambda age) (for `historysimweight()` see the mixture section below), B(d) = 1 - exp(-d / tau) (B = 1 for
 tau = 0, the default), d = duration of the tie's last episode in periods, w = `historysimweight()` (default 1). The memory network M,
 `history` and `historygwesp()` all use this s.
 
@@ -241,15 +241,8 @@ Validation (s50 and toy panels; native plugin):
 
 1. tau = 0 and w = 1 reproduce the previous results to the digit: all 21 fits of `dev/saom_history.do`, all 6 of
    `dev/saom_historygwesp.do` and the cscript's fixed-parameter simulations are identical before and after.
-2. **w = 0 is close to, but does not equal, the static version.** Fixed parameters (lambda 0, history 4, period 2, 400 simulations):
-   distance 127.6 (dynamic, w = 0) against 131.5 (static) and 107.0 (dynamic, w = 1). Fits, seeds 1-3: lambda 0 (conditional) dynamic
-   w = 0 2.431 / 2.476 / 2.463 against static 2.323 / 2.342 / 2.305 (0.13 apart, 0.3 SE); lambda 1 (dynamic unconditional) 6.356 / 6.366 /
-   6.380 (SE 1.25) against static 3.837 / 3.852 / 3.825 (SE 0.71), with the same targets. Two reasons, both from the definition (in-period
-   memory x w, observed memory unchanged): (a) with lambda > 0 the dynamic version lets the observed memory keep ageing during the period
-   (exp(-lambda (age + t))) while the static one freezes it at the period start, so the simulated statistics are smaller and the
-   parameter larger; (b) a former tie that is re-created and ends again within the period gets in-period memory (x 0) in place of its
-   observed memory, while the static version keeps the frozen value. Exact equality would need a different definition (for example
-   M = w M_live + (1 - w) M_static); not changed without a decision.
+2. (Superseded by the mixture definition below; with the first definition, in-period memory x w, w = 0 was close to but not equal to
+   the static version: 127.6 against 131.5 at fixed parameters, 6.37 against 3.84 at lambda 1.)
 3. Toy panel by hand (six actors, four waves; 1->2 at waves 1-2, 1->3 at 2, 1->4 at 1, 5->6 at 1 and 3; all come back later): target
    (B(2) + 2 B(1)) exp(-lambda/2) + B(1) exp(-3 lambda/2), equal to the plugin's to 1e-12 for lambda 0 and 1, tau 0.5 and 2, static and
    dynamic (3.575679, 1.812529, 1.837246, 0.948498).
@@ -261,3 +254,28 @@ Validation (s50 and toy panels; native plugin):
    max. convergence ratio 0.05-0.12) and with tau 2 (15.53 / 15.59 / 15.76, SE 3.3-4.0, rates 9.6 / 7.7, ratio 0.10-0.21; the target is
    small, 3.34, so the parameter is large and imprecise). Static lambda 1, tau 2: 9.756 / 9.783 / 9.728 (SE 1.7-1.8). Dynamic lambda 0,
    tau 2 (conditional): 5.99 / 6.05 / 6.09, rates 17.0-17.4 / 11.5-11.7.
+
+### historysimweight as a mixture (2026-12-07, approved, protocol 414)
+
+The first definition (memory of in-period endings x w, observed memory unchanged) did not make w = 0 the static version: the observed
+memory keeps ageing within the period in the dynamic version, and a former tie that comes back and ends again loses its observed memory.
+Now the dynamic memory is
+
+    s = w * s_live + (1 - w) * s_static,
+
+s_live the live memory (updated within the period, ageing, age offset 0.5), s_static the period-start memory frozen for the period with
+exactly the `historystatic` convention (a tie present at the start: 0); `historybuild(tau)` applies to both; `historygwesp` reads the same
+mixed M. With w = 0 no time is needed, so the dynamic version with lambda > 0 is then estimated conditionally like the static one. The
+encoding of T is unchanged; the protocol is bumped (414) because the meaning of w changed, and older plugins are refused.
+
+Validation (s50, native plugin):
+
+1. w = 1 reproduces every dynamic result to the digit: all 21 fits of `dev/saom_history.do`, all 6 of `dev/saom_historygwesp.do`, every
+   w = 1 fixed-parameter simulation and fit of the phase-4 run (tau 0, 0.5, 2, 10; lambda 0 and 1).
+2. w = 0 reproduces `historystatic` to the digit: fixed-parameter simulations (distance / statistic) 131.458 / 33.920 at lambda 0 and
+   126.022 / 10.328 at lambda 1, and identical for tau 0.5, 2 and 10; targets 14 and 8.4914; fits (seeds 1-3, conditional) lambda 0
+   2.3231 / 2.3423 / 2.3046 and lambda 1 3.8372 / 3.8524 / 3.8248, identical to the static fits in every digit printed (density,
+   reciprocity, rates, SE, convergence ratio). Both equalities are assertions in `cscripts/test_nwsaom_history.do` (reldif < 1e-12 for
+   the simulations, < 1e-10 for the estimates).
+3. w = 0.5, lambda 1 (unconditional), seeds 1-3: history 4.721 / 4.654 / 4.682 (SE 0.84-0.90), density -2.41, reciprocity 2.65, rates
+   6.7-6.8 / 4.7-4.8, max. convergence ratio 0.10-0.12: converged, between the static (3.84) and the dynamic (6.0) estimates.
