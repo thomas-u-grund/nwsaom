@@ -2010,11 +2010,12 @@ program define nwsaom_estat_mems, rclass
 	local __mems_rate = .
 	capture confirm matrix e(rates)
 	if _rc == 0 {
-		if colsof(e(rates)) > 1 {
+		// `: colsof e()' and copies of e() matrices: under a caller of version 15 or older, colsof(e(b)) and el(e(V),..) stop with r(509)
+		if `: colsof e(rates)' > 1 {
 			di as err "{p 0 0 2}estat mems does not yet support fits with more than two waves - v1 scope, exactly two waves ({bf:waves(a b)}).{p_end}"
 			exit 498
 		}
-		local __mems_rate = el(e(rates), 1, 1)
+		mata: st_local("__mems_rate", strofreal(st_matrix("e(rates)")[1, 1], "%21.0g"))
 	}
 	else {
 		capture confirm scalar e(rate)
@@ -2030,7 +2031,7 @@ program define nwsaom_estat_mems, rclass
 	local __mems_nettype "directed"
 	if "`e(symtype)'" != "" {
 		capture confirm matrix e(rates_actor)
-		if _rc == 0 local __mems_rate = el(e(rates_actor), 1, 1)
+		if _rc == 0 mata: st_local("__mems_rate", strofreal(st_matrix("e(rates_actor)")[1, 1], "%21.0g"))
 		else local __mems_rate = e(rate_actor)
 		local __mems_symtypes "joint force agree forcing confirmation"
 		local __mems_symtype : list posof "`e(symtype)'" in __mems_symtypes
@@ -2278,7 +2279,7 @@ program define nwsaom_estat_gofmn, rclass
 		di as err "{p 0 0 2}nsim() must be at least 5 - the Mahalanobis test needs a genuine reference distribution, not a handful of draws.{p_end}"
 		exit 198
 	}
-	local hasb = (rowsof(e(rates)) == 6)
+	local hasb = (`: rowsof e(rates)' == 6)
 	if "`stats'" == "" {
 		local stats "outdegree indegree geodesic"
 		if `hasb' local stats "`stats' behavior"
@@ -2293,7 +2294,7 @@ program define nwsaom_estat_gofmn, rclass
 			exit 198
 		}
 	}
-	if !inlist(rowsof(e(rates)), 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
+	if !inlist(`: rowsof e(rates)', 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
 		di as err "{p 0 0 2}estat gof after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
 		exit 198
 	}
@@ -2316,11 +2317,11 @@ end
 program define nwsaom_estat_simmn, rclass
 	syntax [, NSIM(integer 100) SEED(integer -1) GENerate(string) NAme(string) REPlace]
 	if "`generate'" == "" local generate "`name'"
-	if !inlist(rowsof(e(rates)), 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
+	if !inlist(`: rowsof e(rates)', 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
 		di as err "{p 0 0 2}estat simulate after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
 		exit 198
 	}
-	local hasb = (rowsof(e(rates)) == 6)
+	local hasb = (`: rowsof e(rates)' == 6)
 	if `nsim' < 1 {
 		di as err "nsim() must be positive"
 		exit 198
@@ -2403,11 +2404,11 @@ end
 /* estat importance after nwsaom multinet (two one-mode networks, with or without a co-evolving behavior) */
 program define nwsaom_estat_impmn, rclass
 	syntax [, SEED(integer -1)]
-	if !inlist(rowsof(e(rates)), 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
+	if !inlist(`: rowsof e(rates)', 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
 		di as err "{p 0 0 2}estat importance after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
 		exit 198
 	}
-	local hasb = (rowsof(e(rates)) == 6)
+	local hasb = (`: rowsof e(rates)' == 6)
 	mata: SaomMNImportance(`=regexm(`"`e(cmdline)'"', "[, ]sym1")', `=regexm(`"`e(cmdline)'"', "[, ]sym2")')
 	local names `"`e(coefnames)'"'
 	local cn : colnames e(b)

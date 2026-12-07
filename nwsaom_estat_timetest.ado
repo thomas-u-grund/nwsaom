@@ -43,7 +43,8 @@ program define nwsaom_estat_timetest, rclass
 		exit 301
 	}
 	local nwaves = e(nwaves)
-	if e(ngroups) < . local nwaves = colsof(e(rates)) + 1
+	// `: colsof e()' and copies of e() matrices: under a caller of version 15 or older, colsof(e(b)) and el(e(V),..) stop with r(509)
+	if e(ngroups) < . local nwaves = `: colsof e(rates)' + 1
 	if `nwaves' < 3 {
 		di as err "estat timetest needs at least three waves (two periods)."
 		exit 198

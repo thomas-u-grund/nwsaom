@@ -12,7 +12,7 @@ program define _nwsaom_groupspost, eclass
 	matrix `gn' = __ns_gnmat
 	matrix `gw' = __ns_gwmat
 	local G = colsof(`gn')
-	local P = colsof(e(rates))
+	local P : colsof e(rates)   // `: colsof e()' and copies of e() matrices: under a caller of version 15 or older, colsof(e(b)) and el(e(V),..) stop with r(509)
 	matrix `rg' = J(1, `P', .)
 	matrix `rp' = J(1, `P', .)
 	local c 0

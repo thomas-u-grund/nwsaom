@@ -3,6 +3,12 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `ml`, `nwsaom bayes` (also `hierarchical`), the multinet `estat` subcommands, `estat mems`, `estat timetest` and the fit of several groups stopped with r(509) ("matrix operators that return matrices not allowed in this context") when the calling do-file had set `version 15` or older. They now run under any version.
+
 ## [1.11.1] - 2026-12-06
 
 ### Fixed

@@ -67,7 +67,7 @@ program _nwsaom_bayesh, eclass
 	local names : colnames `b'
 	local K = colsof(`b')
 	local G = e(ngroups)
-	local P = colsof(e(rates))
+	local P : colsof e(rates)
 	local Pg = `gw'[1, 1] - 1
 	forvalues g = 1/`G' {
 		if `gw'[1, `g'] - 1 != `Pg' {

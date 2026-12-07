@@ -79,7 +79,7 @@ program nwsaom_ml, eclass
 			exit 198
 		}
 		_nwsaom_groupsml, check
-		local nper = colsof(e(rates))
+		local nper : colsof e(rates)
 		local nwaves = `nper' + 1
 	}
 	local coev = (e(has_behavior) == 1)

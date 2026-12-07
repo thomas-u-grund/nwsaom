@@ -118,7 +118,7 @@ program nwsaom_bayes, eclass
 	local nwaves = e(nwaves)
 	local nper = `nwaves' - 1
 	if `isg' {
-		local nper = colsof(e(rates))
+		local nper : colsof e(rates)
 		local nwaves = `nper' + 1
 	}
 	tempname b V rt Vp

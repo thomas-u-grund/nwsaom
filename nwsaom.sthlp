@@ -1200,6 +1200,18 @@ Thomas U. Grund, RWTH Aachen University{break}
 {browse "https://github.com/thomas-u-grund/nwsaom"}
 
 
+{* try-it-first: begin}{...}
+{title:Try it first}
+
+{pstd}
+A short exercise in the browser introduces the idea before the command
+(about five minutes, no Stata needed). The last step of the exercise runs the same network in Stata:{p_end}
+{p 8 10 2}{browse "https://nwcommands.org/play/saom-steps/":Chose them, or became like them?}:
+Friends end up alike. Did they choose each other, or did they become alike?
+Then read {browse "https://nwcommands.org/nwsaom/tutorial-4-selection-influence/":nwsaom Tutorial 4: Selection and influence}.{p_end}
+
+{* try-it-first: end}{...}
+
 {title:Also see}
 
 	{help nwergm}, {help nwset}, {help nwrandom}
