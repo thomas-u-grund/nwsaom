@@ -44,10 +44,12 @@ real rowvector hsim(real scalar code, real scalar lam, real rowvector theta, rea
 	struct SaomNativeConfig scalar cfg
 	struct SaomCountedResult scalar cr
 	class SaomGraph scalar Gw
-	real scalar r, d, st
+	real scalar r, d, st, n
 	pt = __nwsaom_last_M.td[3]
 	pt->levels[1] = code
 	pt->decay = lam
+	n = rows(pt->edgecovpd)
+	for (r=1; r<=n; r++) for (d=0; d<cols(pt->edgecovpd)/n; d++) pt->edgecovpd[r, d*n + r] = lam		// the plugin reads lambda from T's diagonal
 	SaomTVSync(__nwsaom_last_M, 2)
 	cfg = SaomNativeSetup(__nwsaom_last_M)
 	d = 0

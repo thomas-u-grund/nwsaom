@@ -171,3 +171,12 @@ above is identical to the digit after the change. Dynamic, lambda 1, uncondition
 All three converge. The history parameter (6.0) is larger than the static one (3.8) and the rates are about twice the static ones
 (5.9 and 4.4): in-period re-creation of recently dissolved ties still takes part of the change. Fixed-parameter check: with lambda 50
 the dynamic distance now equals the model without history exactly (121.44; the memory is at most exp(-25)).
+
+## The memory network M (2026-12-07, protocol 412)
+
+The plugin keeps one weighted memory network per simulated period, M_ij = exp(-lambda * age_ij) if i->j existed before and is absent
+now, else 0 (age in periods; an in-period dissolution starts at age 0.5). It is initialised at the period start from T and updated when a
+ministep dissolves a tie; every history effect reads it (`hmem_val()` in native/saom_sim.c), and all of them share lambda
+(`historydecay()`, carried on the diagonal of T) and the `historystatic` switch (frozen at the period start). `history` is the creation
+effect of M on the dyad itself. Refactor check: all 21 s50 fits of `dev/saom_history.do` (static and dynamic, lambda 0 and 1, conditional
+and unconditional, seeds 1-3) and the fixed-parameter simulations of the cscript are identical to the digit before and after.

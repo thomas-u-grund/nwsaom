@@ -5958,7 +5958,7 @@ real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar 
 		T = J(n, n, 1)
 		T = T :- (Lw :> 0) :* (1 :+ (pd :- Lw) :- 0.5)		// absent with memory: -((pd - L) - 0.5)
 		T = T :* (1 :- X)					// present at the start: 0
-		_diag(T, 1)
+		_diag(T, lambda)					// the plugin reads lambda from the diagonal (shared by every effect of the memory network)
 		nmem = nmem + sum(T :< 0)
 		Tall = (Tall, T)
 		// wave pd's observed ties update the memory (a missing dyad counts as not tied)
