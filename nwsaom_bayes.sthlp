@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.11.2  08dec2026 author: Thomas Grund}{...}
+{* *! version 1.11.3  08dec2026 author: Thomas Grund}{...}
 {vieweralsosee "nwsaom" "help nwsaom"}{...}
 {vieweralsosee "nwsaom_estat" "help nwsaom_estat"}{...}
 {vieweralsosee "nwsaom_meta" "help nwsaom_meta"}{...}
@@ -19,19 +19,29 @@
 {pstd}
 {cmd:nwsaom bayes} is run after {cmd:nwsaom} and samples the posterior distribution of the model that was just fitted (same network waves, same effects, covariates included). It can also be called as
 {cmd:nwsaom_bayes}.
-The fitted model must be one directed one-mode network, with or without one co-evolving behavior, or one non-directed network of the forcing model (the default of {opt symmetric}; RSiena's modelType 2), or two directed one-mode
-networks fitted with {helpb nwsaom_multinet:nwsaom multinet} (with or without one co-evolving behavior; the effects of each network, the cross-network effects, the constraints {cmd:higher}, {cmd:disjoint}, {cmd:atLeastOne} and {cmd:allowOnly} are part of the chain; the draws of the rates of the second
-network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). A two-mode network (without a behavior) is also covered. The model has no endowment/creation effects, rate covariates, structural zeros or composition-change options; the native plugin must be installed. Missing tie and behavior values ({opt missnet()}, {opt missbeh()} or Stata missing values in the data) are covered for a directed or two-mode network; the missing start values are part of the sampled sequence. Missing data after {cmd:nwsaom multinet}, the other non-directed model types (RSiena's maxlike does not evaluate them as such) and one-mode networks among the actors of a two-mode network are refused with an error message. A fit with {opt groups()} (one directed network, no behavior) gives one posterior for all groups with the same effects, one rate per period of each group (variables {cmd:rate_period}{it:#} in RSiena's numbering of the periods; the groups need not have the same number of waves); the hierarchical analysis of the groups is described under {opt hierarchical}.
+The fitted model must be one directed one-mode network, with or without one co-evolving behavior, or one non-directed network of the forcing model (the default of {opt symmetric}; RSiena's modelType
+2), or two directed one-mode
+networks fitted with {helpb nwsaom_multinet:nwsaom multinet} (with or without one co-evolving behavior; the effects of each network, the cross-network effects, the constraints {cmd:higher},
+{cmd:disjoint}, {cmd:atLeastOne} and {cmd:allowOnly} are part of the chain; the draws of the rates of the second
+network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). A two-mode network (without a behavior) is also covered. The model has no endowment/creation effects,
+rate covariates, structural zeros or composition-change options; the native plugin must be installed. Missing tie and behavior values ({opt missnet()}, {opt missbeh()} or Stata missing values in the
+data) are covered for a directed or two-mode network; the missing start values are part of the sampled sequence. Missing data after {cmd:nwsaom multinet}, the other non-directed model types (RSiena's
+maxlike does not evaluate them as such) and one-mode networks among the actors of a two-mode network are refused with an error message. A fit with {opt groups()} (one directed network, no behavior)
+gives one posterior for all groups with the same effects, one rate per period of each group (variables {cmd:rate_period}{it:#} in RSiena's numbering of the periods; the groups need not have the same
+number of waves); the hierarchical analysis of the groups is described under {opt hierarchical}.
 The estimates of the {cmd:nwsaom} fit are the starting values and its covariance matrix gives the proposal distribution for the effects.
 
 {synoptset 28 tabbed}{...}
 {synopthdr}
 {synoptline}
 {synopt:{opt nprewarm(#)}}pre-warming iterations, default 50{p_end}
-{synopt:{opt hierarchical}}After a fit with {opt groups()}: the hierarchical Bayesian analysis of RSiena's {cmd:multiSiena} ({cmd:multi_siena}). The basic rates of the periods of a group and the effects named in {opt random()} are drawn for every group from a normal distribution with mean {it:mu} and covariance matrix {it:Sigma}; the other effects are the same in all groups. All groups need the same number of waves. One directed network without behavior{p_end}
+{synopt:{opt hierarchical}}After a fit with {opt groups()}: the hierarchical Bayesian analysis of RSiena's {cmd:multiSiena} ({cmd:multi_siena}). The basic rates of the periods of a group and the
+effects named in {opt random()} are drawn for every group from a normal distribution with mean {it:mu} and covariance matrix {it:Sigma}; the other effects are the same in all groups. All groups need
+the same number of waves. One directed network without behavior{p_end}
 {synopt:{opt random(effects)}}The effects (names as in {cmd:e(b)}) that vary between the groups; implies {opt hierarchical}. Without a random effect only the rates vary{p_end}
 {synopt:{opt priormu(numlist)}}Prior mean of {it:mu} (rates of a group, then the random effects); default: flat prior ({opt priorkappa(0)}), the starting value is the mean of the rates{p_end}
-{synopt:{opt priorsigma(#)}}Prior scale of the variances of the random effects (default 1); the prior of {it:Sigma} is inverse Wishart with {opt priordf()} degrees of freedom and scale matrix df times the prior scale; for the rates the scale is the covariance matrix of the rates over the groups times {opt reductionfactor()} (default 0.5) plus 0.01 on the diagonal{p_end}
+{synopt:{opt priorsigma(#)}}Prior scale of the variances of the random effects (default 1); the prior of {it:Sigma} is inverse Wishart with {opt priordf()} degrees of freedom and scale matrix df times
+the prior scale; for the rates the scale is the covariance matrix of the rates over the groups times {opt reductionfactor()} (default 0.5) plus 0.01 on the diagonal{p_end}
 {synopt:{opt priordf(#)}}Degrees of freedom of the prior of {it:Sigma}; default the number of varying parameters plus 2{p_end}
 {synopt:{opt priorkappa(#)}}Strength of the normal prior of {it:mu} given {it:Sigma} (default 0: flat prior){p_end}
 {synopt:{opt reductionfactor(#)}}see {opt priorsigma()}, default 0.5{p_end}
@@ -78,7 +88,8 @@ Koskinen and Snijders (2007). The algorithm and its controls follow {cmd:multi_s
 {phang2}1. Metropolis-Hastings steps on the sequences of all periods: with probabilities 0.05, 0.05, 0.2, 0.3 and 0.3 insertion of a ministep without change, deletion of one, permutation of up to c0
 consecutive ministeps, insertion of a pair of
 ministeps that cancel (a tie toggled twice with no other toggle of that tie between) while permuting the ministeps in between, and deletion of such a pair with permutation; the remaining probability
-(0.1) belongs to the moves for missing data (insertion and deletion of a ministep of an entry missing at the end, and of a ministep with a change of a missing start value) and does nothing without missing data.
+(0.1) belongs to the moves for missing data (insertion and deletion of a ministep of an entry missing at the end, and of a ministep with a change of a missing start value) and does nothing without
+missing data.
 The permutation length c0 starts at 20, is adapted between 2 and 40 during the pre-warming and warming, and is then kept fixed;{p_end}
 {phang2}2. one Metropolis proposal for the rates of all periods, from a normal distribution with the standard errors of the fit as scale, with a normal prior;{p_end}
 {phang2}3. {opt nsampconst()} Metropolis proposals for the effects from a normal distribution with the covariance matrix of the fit (flat prior unless {opt priorsigeta()} is given).{p_end}
@@ -95,7 +106,8 @@ with one group multi_siena itself keeps the rate prior fixed at a normal distrib
 the starting values and proposal covariance come from the {cmd:nwsaom} fit (multi_siena first runs a short method-of-moments estimation of its own);
 the Metropolis-Hastings steps were written from the published description of the algorithm and the probability of each proposal is derived and checked, the permutation length is kept fixed in the main
 run;
-several behaviors, several networks with missing data, composition change, rate covariates and the other non-directed model types are not available. The posterior of the effects is, for a flat prior, close to
+several behaviors, several networks with missing data, composition change, rate covariates and the other non-directed model types are not available. The posterior of the effects is, for a flat prior,
+close to
 the maximum likelihood estimate and its standard error.
 
 
@@ -168,4 +180,4 @@ See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual
 {help nwsaom}
 
 {hline}
-{pstd}{it:nwsaom version 1.11.2, 8 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.11.3, 8 December 2026}{p_end}{* nwversion}

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.11.2  08dec2026 author: Thomas Grund}{...}
+{* *! version 1.11.3  08dec2026 author: Thomas Grund}{...}
 {vieweralsosee "nwsaom" "help nwsaom"}{...}
 {vieweralsosee "nwsaom_estat" "help nwsaom_estat"}{...}
 
@@ -13,15 +13,18 @@
 {title:Syntax}
 
 {p 8 16 2}
-{cmd:nwsaom meta} {it:name1 name2} [{it:name3} ...] [{cmd:,} {opt bound(#)} {opt alpha(#)} {opt maxit(#)} {opt rates} {opt notable} {opt plot} {opt name(string)} {opt sav:ing(filename)} {opt exp:ort(filename [, options])} {it:graph_options}]{p_end}
+{cmd:nwsaom meta} {it:name1 name2} [{it:name3} ...] [{cmd:,} {opt bound(#)} {opt alpha(#)} {opt maxit(#)} {opt rates} {opt notable} {opt plot} {opt name(string)} {opt sav:ing(filename)}
+{opt exp:ort(filename [, options])} {it:graph_options}]{p_end}
 
 {pstd}
 {it:name1 name2 ...} are stored estimates ({cmd:estimates store}) of the {it:same} {cmd:nwsaom} model fitted to several networks (groups, for example school classes): same effects in the same order.
 
 
 {pstd}
-{opt plot} draws RSiena's {cmd:plot.sienaMeta}: for every effect the estimates of the groups against their standard errors, with the lines estimate = +-1.96 standard errors (a group outside the lines differs from
-zero at the 5 percent level); groups with a standard error of {opt bound()} or more are left out. {opt name()} names the combined graph (default {cmd:meta}), {opt saving()} saves it as a {cmd:.gph} file,
+{opt plot} draws RSiena's {cmd:plot.sienaMeta}: for every effect the estimates of the groups against their standard errors, with the lines estimate = +-1.96 standard errors (a group outside the lines
+differs from
+zero at the 5 percent level); groups with a standard error of {opt bound()} or more are left out. {opt name()} names the combined graph (default {cmd:meta}), {opt saving()} saves it as a {cmd:.gph}
+file,
 {opt export()} exports it with {help graph export}, and further graph options go to {help graph combine}. They need {opt plot} (r(198)); the plot options need nwcommands 3.29.0 or later.
 
 
@@ -52,7 +55,8 @@ The correlation between estimates and standard errors (a diagnostic for bias) is
 {phang}{opt maxit(#)} maximum number of IWLS iterations (default 20).{p_end}
 {phang}{opt rates} also combines the rate parameters ({cmd:e(rates)} with their standard errors {cmd:e(rates_se)}, one per period; RSiena's {cmd:siena08} does the same, so combine them only when the
 rates are comparable across the groups, for example the same time span between the waves). The fits must have the same number of periods. A fit with
-{opt wave1()}/{opt wave2()} stores its one rate as the scalar {cmd:e(rate)} (standard error {cmd:e(rate_se)}); it is combined as {cmd:rate_period1}. The rows are named {cmd:rate_period1}, {cmd:rate_period2},
+{opt wave1()}/{opt wave2()} stores its one rate as the scalar {cmd:e(rate)} (standard error {cmd:e(rate_se)}); it is combined as {cmd:rate_period1}. The rows are named {cmd:rate_period1},
+{cmd:rate_period2},
 ... in the table and in {cmd:r(theta)}, {cmd:r(se)} and {cmd:r(meta)}.{p_end}
 {phang}{opt notable} suppresses the output; the results are in {cmd:r()}.{p_end}
 
@@ -114,4 +118,4 @@ See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual
 {help nwsaom}
 
 {hline}
-{pstd}{it:nwsaom version 1.11.2, 8 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.11.3, 8 December 2026}{p_end}{* nwversion}

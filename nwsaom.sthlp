@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.11.2  08dec2026 author: Thomas Grund}{...}
+{* *! version 1.11.3  08dec2026 author: Thomas Grund}{...}
 {marker topic}
 {helpb nwtopical##analysis_statmodels:[NW-2.6.6] Statistical Estimation of Networks}
 
@@ -144,7 +144,9 @@ actor and one column per event (in the node order of each mode), RSiena's bipart
 native attribute
 columns per matrix (Stata variable limit). Not combinable with {opt interact()}{p_end}
 {synopt:{opt dyadcovrecip(matnames)}}RSiena's {cmd:XRecip}: the same matrices, but the value counts only when the reverse tie j -> i exists{p_end}
-{synopt:{opth nodematch(varlist)}}Homophily on categorical node attributes (exact match), one effect per variable - RSiena alias {opt samex()}. A string variable is accepted here and in the other effects that compare categories (the {it:same*}, {it:hom*}, {it:jump*} and {cmd:unequalx} effects and {opt groups()}): it is encoded for the fit and put back afterwards (needs nwcommands 3.20.1). Effects that use the values as numbers stop with an error for a string variable{p_end}
+{synopt:{opth nodematch(varlist)}}Homophily on categorical node attributes (exact match), one effect per variable - RSiena alias {opt samex()}. A string variable is accepted here and in the other
+effects that compare categories (the {it:same*}, {it:hom*}, {it:jump*} and {cmd:unequalx} effects and {opt groups()}): it is encoded for the fit and put back afterwards (needs nwcommands
+3.20.1). Effects that use the values as numbers stop with an error for a string variable{p_end}
 {synopt:{opth nodecov(varlist)}}Continuous covariate main effect (sum over sender's and receiver's own values), one effect per variable{p_end}
 {synopt:{opth nodeicov(varlist)}}Alter (receiver) covariate effect - RSiena's own "altX", one effect per variable - RSiena alias {opt altx()}{p_end}
 {synopt:{opth nodeocov(varlist)}}Ego (sender) covariate effect - RSiena's own "egoX", one effect per variable - RSiena alias {opt egox()}{p_end}
@@ -166,7 +168,11 @@ columns per matrix (Stata variable limit). Not combinable with {opt interact()}{
 {synopt:{opt inact}}RSiena {cmd:inAct}: indegree activity, sum of own outdegree x own indegree (same total statistic as {opt outpop}, so the pair is not identified: RSiena accepts it with arbitrary
 estimates, {cmd:nwsaom} refuses it){p_end}
 {synopt:{opt outactsqrt}}RSiena {cmd:outActSqrt}: sum of outdegree^1.5{p_end}
-{synopt:{it:default parameters}}The options that take a parameter {it:#} may be written without it, as in RSiena where an effect included without {cmd:parameter} takes its default, or as {it:option}{cmd:(default)}: {opt gwesp}, {opt gwespfb}, {opt gwespbf}, {opt gwespbb}, {opt gwesprr}, {opt gwdspff}, {opt gwdspfb} take the decay 0.69 (RSiena's parameter 69), {opt outtrunc}, {opt outmore}, {opt outthreshold}, {opt outinv}, {opt outsqinv} take 1, {opt avdeg} takes 2. For example {cmd:nwsaom, waves(w1 w2 w3) outdegree reciprocity gwesp outtrunc} is {cmd:gwesp(.69) outtrunc(1)}. The expanded options are the ones stored in {cmd:e(cmdline)}. A bare {opt gwesp} inside {opt endow()} or {opt creation()} is the role list; the parameter of the split effect is then given by {opt gwesp} or {opt gwesp(#)} outside the lists. The effects of {opt ownx()} that have a parameter take their RSiena default when the {cmd::}{it:#} is left out{p_end}
+{synopt:{it:default parameters}}The options that take a parameter {it:#} may be written without it, as in RSiena where an effect included without {cmd:parameter} takes its default, or as
+{it:option}{cmd:(default)}: {opt gwesp}, {opt gwespfb}, {opt gwespbf}, {opt gwespbb}, {opt gwesprr}, {opt gwdspff}, {opt gwdspfb} take the decay 0.69 (RSiena's parameter 69), {opt outtrunc},
+{opt outmore}, {opt outthreshold}, {opt outinv}, {opt outsqinv} take 1, {opt avdeg} takes 2. For example {cmd:nwsaom, waves(w1 w2 w3) outdegree reciprocity gwesp outtrunc} is
+{cmd:gwesp(.69) outtrunc(1)}. The expanded options are the ones stored in {cmd:e(cmdline)}. A bare {opt gwesp} inside {opt endow()} or {opt creation()} is the role list; the parameter of the split
+effect is then given by {opt gwesp} or {opt gwesp(#)} outside the lists. The effects of {opt ownx()} that have a parameter take their RSiena default when the {cmd::}{it:#} is left out{p_end}
 {synopt:{opt outtrunc(#)}}RSiena {cmd:outTrunc}: sum over actors of min(outdegree, #); one term per value given, # a positive integer{p_end}
 {synopt:{opt outmore(#)}}RSiena {cmd:outMore}: sum over actors of max(outdegree - #, 0){p_end}
 {synopt:{opt outthreshold(#)}}RSiena {cmd:outThreshold}: number of actors with outdegree greater than #{p_end}
@@ -235,7 +241,8 @@ effects two ego effects or only ego and dyadic effects. Interactions RSiena acce
 are refused too: {opt outiso} and {opt isolatenet} only with {opt egox()} (and {opt outdegree}), and the anti-isolate effects not at all. A covariate effect given for several
 variables is named by its coefficient name, e.g. {cmd:interact(samex_smoke1#egox_alcohol1)} (either spelling, {cmd:nodematch_smoke1} or {cmd:samex_smoke1}); with one variable the
 effect type alone works ({cmd:interact(samex#egox)}). Coefficients are named interact_{it:A}_{it:B}, or ix_{it:A}_{it:B} when that is longer than 32 characters; RSiena's name is in
-{bf:e(rsiena_labels)} and listed under the table with {opt detail}. Interactions of behavior effects are given in {opt beheff()} (see there). See {help nwsaom_remarks##nwsaom_interaction:Interaction effects} in
+{bf:e(rsiena_labels)} and listed under the table with {opt detail}. Interactions of behavior effects are given in {opt beheff()} (see there). See
+{help nwsaom_remarks##nwsaom_interaction:Interaction effects} in
 nwsaom_remarks{p_end}
 
 {marker alias_options}{...}
@@ -284,7 +291,9 @@ a behavior selects on that behavior (coefficient {cmd:behsim} for the first beha
 dependent behavior as the covariate ("alcohol ego", "alcohol alter", "alcohol ego and alt"): the tie contribution is the sender's, the receiver's or the sum of both CURRENT
 behavior values minus the behavior's overall mean. As {opt behsim} the statistic uses the starting behavior and the simulation the live one. Network effects; require
 {opt behavior()}; with several behaviors, in the effect list of the behavior that is the covariate (coefficients {cmd:behegox_}{it:name} ... for behaviors 2, 3, ...){p_end}
-{synopt:{opt beheff(tokens)}}Behavior effects of network position, alters and similarity (RSiena's behavior-section effects of the network). A token {it:e1}{bf:#}{it:e2}[{bf:#}{it:e3}] of {bf:linear}, {bf:quadratic}, {bf:avalt} and {bf:avsim} is the interaction of two or three behavior effects (RSiena's {cmd:includeInteraction} on behavior effects; the components need not be in the model); its coefficient is {cmd:beh_}{it:e1}{cmd:_x_}{it:e2}. {bf:linear#avalt} equals {bf:avalt}, so RSiena and nwsaom cannot tell them apart. Tokens:
+{synopt:{opt beheff(tokens)}}Behavior effects of network position, alters and similarity (RSiena's behavior-section effects of the network). A token {it:e1}{bf:#}{it:e2}[{bf:#}{it:e3}] of {bf:linear},
+{bf:quadratic}, {bf:avalt} and {bf:avsim} is the interaction of two or three behavior effects (RSiena's {cmd:includeInteraction} on behavior effects; the components need not be in the model); its
+coefficient is {cmd:beh_}{it:e1}{cmd:_x_}{it:e2}. {bf:linear#avalt} equals {bf:avalt}, so RSiena and nwsaom cannot tell them apart. Tokens:
 {cmd:indeg outdeg recipdeg isolate outisolate} (ego's behavior times in-/out-/reciprocated degree, or indicator of being an in-/out-isolate),
 {cmd:totalt avaltpop totaltpop maxalt minalt avrecalt totrecalt} (sum, popularity-weighted average/sum, maximum, minimum of the alters' behavior; average/sum over reciprocated
 alters),
@@ -331,12 +340,17 @@ matrices {it:stem}1 ... {it:stem}P (Stata matrices, P = waves - 1, the matrix of
 estimates agree with siena07{p_end}
 {synopt:{opt netx(samexv:v1:v2) netx(samexvinpop:v1:v2[:#])}}RSiena's sameXV, sameXVInPop (= sameXVInPop2) for two integer category covariates (0 .. 20, uncentred); part of {opt netx()}. Estimates
 agree with siena07{p_end}
-{synopt:{opt settings}}RSiena's settings model (createSettings): universal and primary setting steps, one universal and one primary rate per period, no basic rate; network only, unconditional, native; not combined with {opt ml}, behaviors, rate covariates, {opt symmetric}, missing data, structural zeros, {opt groups} or {opt endow}. The setting-size effects are requested through {opt ownx()}: {cmd:settingsizeact settingsizeactsqrt settingsizeactlog settingsizeactinv settingoppact settingoppactsqrt settingoppactlog settinglogcreationact settingoppactd settingoppactsqrtd settingoppactlogd settinglogcreationactd} (RSiena settingSizeAct ... settingLogCreationActD); they need {opt settings}. Example: {cmd:nwsaom, wave1(w1) wave2(w2) outdegree reciprocity settings}{p_end}
+{synopt:{opt settings}}RSiena's settings model (createSettings): universal and primary setting steps, one universal and one primary rate per period, no basic rate; network only, unconditional,
+native; not combined with {opt ml}, behaviors, rate covariates, {opt symmetric}, missing data, structural zeros, {opt groups} or {opt endow}. The setting-size effects are requested through
+{opt ownx()}: {cmd:settingsizeact settingsizeactsqrt settingsizeactlog settingsizeactinv settingoppact settingoppactsqrt settingoppactlog}
+{cmd:settinglogcreationact settingoppactd settingoppactsqrtd settingoppactlogd settinglogcreationactd} (RSiena settingSizeAct ... settingLogCreationActD); they need
+{opt settings}. Example: {cmd:nwsaom, wave1(w1) wave2(w2) outdegree reciprocity settings}{p_end}
 {synopt:{opt ownx(effect[:#] ...)}}Own-network effects without a covariate (native; also {cmd:outinass[:2]} {cmd:outoutass[:2]} {cmd:ininass[:2]}
 {cmd:inoutass[:2]} (RSiena outInAss, outOutAss, inInAss, inOutAss; default parameter 2 = square roots, :1 = plain products); also the primary-setting effects
 {cmd:primary primcompress nonpcompress primdegact primdegactlog primdegactsqrt primdegactinv primdegactdiff primdegactdiffsqrt}, {cmd:inpopdya[:2]} (inPop_dya), {cmd:inisdegree},
 {cmd:instructeq} (inStructEq) and {cmd:densetriads[:5|6]}; {cmd:primcompress}[{cmd::}{it:#}] has default parameter 10, as in RSiena, and acts only for actors
-whose primary setting exceeds their outdegree by more than {it:#}: if estimation diverges, try a smaller value, e.g. {cmd:primcompress:5}, and report the value used; also in two-mode and non-directed networks, together with {cmd:gwdspfb()}, {cmd:avdeg()} and
+whose primary setting exceeds their outdegree by more than {it:#}: if estimation diverges, try a smaller value, e.g. {cmd:primcompress:5}, and report the value used; also in two-mode and non-directed
+networks, together with {cmd:gwdspfb()}, {cmd:avdeg()} and
 {cmd:outtrunc()}/{cmd:outmore()}/{cmd:outthreshold()} there): {cmd:jin jout transtrip1 transtrip2 transrectrip2 transtripfr transtripfe transtripee outpopmore:}{it:#}
 {cmd:outpopsqrtmore:}{it:#} {cmd:outpopthreshold:}{it:#} (RSiena Jin, Jout, transTrip1, transTrip2, transRecTrip2, transTrip.FR/FE/EE, outPopMore, outPopSqrtMore, outPopThreshold)
 and the ego degree effects {cmd:outactego[:2] outactmoreego:}{it:#} {cmd:outactsqrtmoreego:}{it:#} {cmd:outmoreego:}{it:#}
@@ -427,12 +441,25 @@ nwsaom_remarks{p_end}
 {syntab:Covariate-dependent rate}
 {synopt:{opt fix(namelist)}}Hold the named effects fixed at their {opt theta0()} values (RSiena's {cmd:fix = TRUE}): they are not estimated and have
 no standard error; {cmd:fix(_all)} fixes every effect. As in RSiena, the convergence criteria apply to the estimated parameters only: a fixed
-effect's t-ratio is kept in {bf:e(tconv)} and listed by {opt detail}, but it is never reported as "not met" and is left out of {bf:e(tconv_max)}. Used to fit a restricted model for {help nwsaom_estat##estat_score:estat score}, to simulate at
+effect's t-ratio is kept in {bf:e(tconv)} and listed by {opt detail}, but it is never reported as "not met" and is left out of {bf:e(tconv_max)}. Used to fit a restricted model for
+{help nwsaom_estat##estat_score:estat score}, to simulate at
 chosen coefficients ({cmd:nwsaom simulate}) and to profile models. Works with {opt behavior()} and with {help nwsaom##multinet:nwsaom multinet}{p_end}
-{synopt:{opt offset(#)}}RSiena's {cmd:Offset}: a fixed value added to the log-odds that the alter confirms a new tie in a non-directed relation of model type 3 ({cmd:symmetric symtype(confirmation)}), not estimated. A positive offset makes confirmation more likely; the estimates then adjust (the rate and the density fall). Method of Moments of one group only (not with {opt ml}, {opt gmm()}, {opt groups()}); {cmd:estat gof} and {cmd:estat simulate} use it. RSiena's documented use in the settings model has no effect in {cmd:siena07}, so {opt offset()} is refused with {opt settings}. Stored in {cmd:e(offset)}{p_end}
-{synopt:{opt behmodeltype(#...)}}RSiena's {cmd:behModelType}: one value per co-evolving behavior (in the order of {opt behavior()}), 1 = the standard model (default), 2 = boundary-absorbing: for an actor whose behavior is at the lower or upper end of its range the impossible direction counts as a second no-change option, so that the probability of no change is twice as large relative to the possible change. Method of Moments with the native plugin, one group ({opt estat gof} and {opt estat simulate} use it; not with {opt ml}, {opt gmm()}, {opt groups()}, {cmd:nwsaom bayes}, {cmd:nwsaom multinet}). Stored in {cmd:e(behabs)} (bit mask: 1 = first behavior, 2 = second, ...){p_end}
-{synopt:{opt maxdegree(#)}}RSiena's {cmd:MaxDegree}: an actor creates a tie only while its outdegree is below {it:#}. Directed one-mode network, Method of Moments (not with {opt ml}, {opt gmm()}, {opt settings}, {opt symmetric}); the observed outdegrees must not exceed {it:#}{p_end}
-{synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only loses ties), or a behavior only increases (only decreases), is simulated in that direction only: ties are never dropped (never created) and the behavior never decreases (never increases) in that period. A note names the periods; the density and the linear shape effect cannot be estimated then and RSiena leaves them out, so hold them fixed with {opt fix()}. The rule applies to directed, non-directed, two-mode and {cmd:multinet} networks, to every co-evolving behavior and to each group of {opt groups()}, estimated by Method of Moments, maximum likelihood ({opt ml}) and {cmd:nwsaom bayes} (also in the {cmd:estat} simulations); with composition change the direction is read from the whole matrix difference, as in RSiena; {opt noallowonly} gives the simulation of both directions{p_end}
+{synopt:{opt offset(#)}}RSiena's {cmd:Offset}: a fixed value added to the log-odds that the alter confirms a new tie in a non-directed relation of model type 3 ({cmd:symmetric symtype(confirmation)}),
+not estimated. A positive offset makes confirmation more likely; the estimates then adjust (the rate and the density fall). Method of Moments of one group only (not with {opt ml}, {opt gmm()},
+{opt groups()}); {cmd:estat gof} and {cmd:estat simulate} use it. RSiena's documented use in the settings model has no effect in {cmd:siena07}, so {opt offset()} is refused with {opt settings}. Stored
+in {cmd:e(offset)}{p_end}
+{synopt:{opt behmodeltype(#...)}}RSiena's {cmd:behModelType}: one value per co-evolving behavior (in the order of {opt behavior()}), 1 = the standard model (default), 2 = boundary-absorbing: for an
+actor whose behavior is at the lower or upper end of its range the impossible direction counts as a second no-change option, so that the probability of no change is twice as large relative to the
+possible change. Method of Moments with the native plugin, one group ({opt estat gof} and {opt estat simulate} use it; not with {opt ml}, {opt gmm()}, {opt groups()}, {cmd:nwsaom bayes},
+{cmd:nwsaom multinet}). Stored in {cmd:e(behabs)} (bit mask: 1 = first behavior, 2 = second, ...){p_end}
+{synopt:{opt maxdegree(#)}}RSiena's {cmd:MaxDegree}: an actor creates a tie only while its outdegree is below {it:#}. Directed one-mode network, Method of Moments (not with {opt ml}, {opt gmm()},
+{opt settings}, {opt symmetric}); the observed outdegrees must not exceed {it:#}{p_end}
+{synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only
+loses ties), or a behavior only increases (only decreases), is simulated in that direction only: ties are never dropped (never created) and the behavior never decreases (never increases) in that
+period. A note names the periods; the density and the linear shape effect cannot be estimated then and RSiena leaves them out, so hold them fixed with {opt fix()}. The rule applies to directed,
+non-directed, two-mode and {cmd:multinet} networks, to every co-evolving behavior and to each group of {opt groups()}, estimated by Method of Moments, maximum likelihood ({opt ml}) and
+{cmd:nwsaom bayes} (also in the {cmd:estat} simulations); with composition change the direction is read from the whole matrix difference, as in RSiena; {opt noallowonly} gives the simulation of both
+directions{p_end}
 {synopt:{opt gmm(statlist)}}Estimate by the generalized method of moments (RSiena's {cmd:gmm = TRUE} with {cmd:includeGMoMStatistics()}). The listed statistics are
 added to the moment conditions without a parameter of their own, so that there are more moment conditions than parameters; the estimates solve a weighted
 combination of them, with the weight matrix and the derivative matrix estimated as in RSiena. Statistics of the network: {cmd:newrecip} (reciprocated ties
@@ -442,13 +469,20 @@ i->h, j->h), {cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} (RSiena's {cmd:
 covariate times the outdegree, the sum over the ties of the similarity; centred as the covariate effects, see {opt nocenter} and {opt uncentered()}). With
 {opt behavior()}: {cmd:egox:behavior} and {cmd:simx:behavior} (the same with the end values of the dependent behavior) and the statistics of the first behavior
 {cmd:avalt}, {cmd:avsim}, {cmd:totalt}, {cmd:maxalt} and {cmd:minalt} (RSiena's {cmd:avAlt_gmm}, {cmd:avSim_gmm}, {cmd:totAlt_gmm}, {cmd:maxAlt_gmm}, {cmd:minAlt_gmm}:
-the effect's statistic on the end network and the end behavior); {cmd:avalt:}{it:#} (likewise {cmd:avsim:}{it:#}, {cmd:totalt:}{it:#}, {cmd:maxalt:}{it:#}, {cmd:minalt:}{it:#}) is the statistic of behavior number {it:#} of {cmd:behavior(... | ...)}. Choose the statistics so that they are not linear combinations of the statistics of the model (for
+the effect's statistic on the end network and the end behavior); {cmd:avalt:}{it:#} (likewise {cmd:avsim:}{it:#}, {cmd:totalt:}{it:#}, {cmd:maxalt:}{it:#}, {cmd:minalt:}{it:#}) is the statistic of
+behavior number {it:#} of {cmd:behavior(... | ...)}. Choose the statistics so that they are not linear combinations of the statistics of the model (for
 example not all three reciprocity statistics together with {cmd:reciprocity}); the fit stops when the covariance matrix of the statistics is singular. Unconditional
 estimation: the rates are estimated as parameters. Needs {opt waves()}. Works with missing network data ({opt missnet()}; the statistics use the networks without the
 dyads that are missing at either end of the period, as RSiena), with composition change ({opt present()}, {opt joinat()}, {opt leaveat()}) and with {opt groups()}, also with a co-evolving
-behavior and composition change or groups. For a non-directed relation ({opt symmetric}; checked against RSiena for the forcing and the confirmation model, the other model types run but are not cross-checked) RSiena has only the statistics of covariates: use
-{cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} there. Not with {opt ml}, {opt fix()}, and not with a co-evolving behavior together with {opt missnet()} or {opt missbeh()}. The statistics that involve a second network are an option of {helpb nwsaom##multinet:nwsaom multinet}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the statistics{p_end}
-{synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only loses ties), or the first behavior only increases (only decreases), is simulated in that direction only: ties are never dropped (never created) and the behavior never decreases (never increases) in that period. A note names the periods; the density and the linear shape effect cannot be estimated then and RSiena leaves them out, so hold them fixed with {opt fix()}. The rule applies to directed one-mode networks estimated by Method of Moments (also in the {cmd:estat} simulations); {opt noallowonly} gives the simulation of both directions{p_end}
+behavior and composition change or groups. For a non-directed relation ({opt symmetric}; checked against RSiena for the forcing and the confirmation model, the other model types run but are not
+cross-checked) RSiena has only the statistics of covariates: use
+{cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} there. Not with {opt ml}, {opt fix()}, and not with a co-evolving behavior together with {opt missnet()} or {opt missbeh()}. The statistics that
+involve a second network are an option of {helpb nwsaom##multinet:nwsaom multinet}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the
+statistics{p_end}
+{synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only
+loses ties), or the first behavior only increases (only decreases), is simulated in that direction only: ties are never dropped (never created) and the behavior never decreases (never increases) in
+that period. A note names the periods; the density and the linear shape effect cannot be estimated then and RSiena leaves them out, so hold them fixed with {opt fix()}. The rule applies to directed
+one-mode networks estimated by Method of Moments (also in the {cmd:estat} simulations); {opt noallowonly} gives the simulation of both directions{p_end}
 {synopt:{opth ratecov(varlist)}}Let node covariates raise or lower each actor's own opportunity to make a network change, instead of every actor sharing one constant rate for the
 period - actor i's own rate becomes {it:rate}*exp(sum of {it:b_k}*{it:x_k}[i]) over the variables, one coefficient each (RSiena's RateX effects). The coefficient is estimated
 jointly with every other effect. Works with {opt waves()} (one shared coefficient per variable, as RSiena's RateX), {opt symmetric} and two-mode networks. A name of {opt tvcov()} is a changing
@@ -501,7 +535,10 @@ omitted or mis-sized (outdegree first, then every other effect in the order its 
 {synopt:{opt k0(int)}}Phase-1 replicate count (Jacobian estimation via the score-function derivative estimator); default, as RSiena, max(50, 7 + 3{it:p}), where {it:p} is the number of estimated
 parameters{p_end}
 {synopt:{opt k3(int)}}Phase-3 replicate count (convergence diagnostics and the covariance matrix e(V)); default 1,000{p_end}
-{synopt:{opt ml}}estimate by maximum likelihood (Robbins-Monro on the likelihood of the augmented data) instead of the method of moments (one directed network with at most one behavior, one non-directed network of the forcing model, one two-mode network, or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior values are allowed for a directed or two-mode network; with {opt groups()} for a directed network without behavior: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
+{synopt:{opt ml}}estimate by maximum likelihood (Robbins-Monro on the likelihood of the augmented data) instead of the method of moments (one directed network with at most one behavior, one
+non-directed network of the forcing model, one two-mode network, or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior values are
+allowed for a directed or two-mode network; with {opt groups()} for a directed network without behavior: one likelihood for all groups, the chain of every period uses the actors of its group; not for
+composition change); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
 {synopt:{opt mloptions(string)}}controls of the maximum likelihood estimator: {opt n1(#)}, {opt nsub(#)}, {opt nstart2(#)}, {opt n3(#)}, {opt mult(#)}, {opt gain(#)}, {opt seed(#)}{p_end}
 {synopt:{opt firstg(real)}}Phase-2 starting gain (Robbins-Monro step size); default 0.2, matching RSiena's own default{p_end}
 {synopt:{opt seed(int)}}Set the random-number seed before simulating (for reproducibility){p_end}
@@ -512,7 +549,8 @@ number of threads. Applies to fits with the native backend; see {help nwsaom_rem
 the conditional rate, and the convergence t-ratio of every parameter. By default only the overall maximum convergence ratio is shown, with any
 estimated parameter whose t-ratio is 0.1 or more in absolute value (fixed parameters are not judged, as in RSiena); the full information is always stored in {bf:e(rsiena_labels)}, {bf:e(covmeans)} and
 {bf:e(tconv)}{p_end}
-{synopt:{opt ci}}Show the confidence intervals in the coefficient table. By default the table shows the coefficient names in full, and the intervals are left out (as with {opt noci}) at a {cmd:set linesize} below 100, where names of up to 32 characters do not fit next to them. With {opt ci} the intervals are shown and long names are cut (e.g. {cmd:indegpopula~y}){p_end}
+{synopt:{opt ci}}Show the confidence intervals in the coefficient table. By default the table shows the coefficient names in full, and the intervals are left out (as with {opt noci}) at a
+{cmd:set linesize} below 100, where names of up to 32 characters do not fit next to them. With {opt ci} the intervals are shown and long names are cut (e.g. {cmd:indegpopula~y}){p_end}
 {synopt:{opt level(#)}}Confidence level of the intervals; giving it also shows them, as {opt ci}; default {cmd:level(95)} or as set by {cmd:set level}{p_end}
 {synopt:{it:{help estimation_options##display_options:display_options}}}{opt noci}, {opt nopvalues}, {opt cformat(%fmt)}, {opt pformat(%fmt)}, {opt sformat(%fmt)} and the other display
 options of Stata's estimation commands. These options (with {opt ci} and {opt level()}) apply to the coefficient table, with {opt ml} also to the table of the maximum likelihood
@@ -533,8 +571,10 @@ estimates; they work as well when the results are redisplayed, and with {cmd:nws
 {synopt:{opt crprod}}effect of a tie in B on the same tie in A (coefficient {bf:net1_x_crprod}){p_end}
 {synopt:{opt crprodb}}effect of a tie in A on the same tie in B (coefficient {bf:net2_x_crprod}){p_end}
 {syntab:Estimation}
-{synopt:{opt theta01(numlist)}}starting values for network A's effects, in the order {bf:outdegree}, {bf:reciprocity}, {bf:crprod}; default 0; one value per effect: three with {opt crprod}, two without{p_end}
-{synopt:{opt theta02(numlist)}}starting values for network B's effects, in the order {bf:outdegree}, {bf:reciprocity}, {bf:crprodb}; default 0; three values with {opt crprodb}, two without (another number of values stops with r(198)){p_end}
+{synopt:{opt theta01(numlist)}}starting values for network A's effects, in the order {bf:outdegree}, {bf:reciprocity}, {bf:crprod}; default 0; one value per effect: three with {opt crprod}, two
+without{p_end}
+{synopt:{opt theta02(numlist)}}starting values for network B's effects, in the order {bf:outdegree}, {bf:reciprocity}, {bf:crprodb}; default 0; three values with {opt crprodb}, two without (another
+number of values stops with r(198)){p_end}
 {synopt:{opt k0(#)}}Phase 1 simulations; default, as RSiena, max(50, 7 + 3{it:p}){p_end}
 {synopt:{opt k3(#)}}Phase 3 simulations; default 1,000{p_end}
 {synopt:{opt firstg(#)}}initial Robbins-Monro gain; default 0.2{p_end}
@@ -725,7 +765,8 @@ Simulates a model at coefficients chosen by you, without estimating anything (RS
 {cmd:simOnly = TRUE}). The model is specified exactly as in {cmd:nwsaom} (waves, effects, covariates, {opt behavior()},
 ...). {opt theta()} gives one coefficient per network effect in the order of the coefficient table of a fit of the same model (the order {cmd:nwsaom} lists the effects, not necessarily the order you
 typed them), {opt behtheta()} one
-per behavior effect, {opt rates()} the rate of every period (on the scale of {cmd:e(rates)}, RSiena's scale) and {opt ratesbeh()} the behavior rates; {opt nsim()} is the number of simulations (default 100).
+per behavior effect, {opt rates()} the rate of every period (on the scale of {cmd:e(rates)}, RSiena's scale) and {opt ratesbeh()} the behavior rates; {opt nsim()} is the number of simulations (default
+100).
 {opt generate()} may be abbreviated to {opt gen()}, and {opt name()} is the same option; {opt replace} overwrites networks of the generated names that already exist. The result is that of
 {help nwsaom_estat##estat_simulate:estat simulate}. After a fit, {cmd:estat simulate} simulates the fitted model.
 {cmd:nwsaom simulate} sets the model up with a fit of the same model in which every coefficient is fixed, so it replaces the estimation results in
@@ -760,7 +801,10 @@ and h->j in the first network); they are statistics of the end state of both net
 Example: {cmd:nwsaom multinet, net1(f1 f2 f3) net2(g1 g2 g3) eff1(outdegree reciprocity transtrip) eff2(outdegree reciprocity) gmm(crprod from)}.{p_end}
 
 {pstd}
-{bf:Constraints between the two networks.} As RSiena ({cmd:sienaDataCreate} detects them, {cmd:sienaDataConstraint} changes them), {cmd:nwsaom multinet} checks all waves of two one-mode networks on the same actors and, when the first network is {it:higher} (every tie of the second network is also a tie of the first), when the two are {it:disjoint} (never both ties) or when {it:at least one} of the two ties is present in every dyad, the simulations never leave that state: a change that would violate it is not an alternative. A note names what was found. Option {opt noconstraints} simulates without the constraints.
+{bf:Constraints between the two networks.} As RSiena ({cmd:sienaDataCreate} detects them, {cmd:sienaDataConstraint} changes them), {cmd:nwsaom multinet} checks all waves of two one-mode networks on
+the same actors and, when the first network is {it:higher} (every tie of the second network is also a tie of the first), when the two are {it:disjoint} (never both ties) or when {it:at least one} of
+the two ties is present in every dyad, the simulations never leave that state: a change that would violate it is not an alternative. A note names what was found. Option {opt noconstraints} simulates
+without the constraints.
 {p_end}
 {synopt:{opt k3(#)}}replace {opt k3()} of the stored command; a longer Phase 3 gives more precise t-ratios{p_end}
 {synopt:{opt seed(#)}}replace {opt seed()} of the stored command{p_end}
@@ -769,7 +813,8 @@ Example: {cmd:nwsaom multinet, net1(f1 f2 f3) net2(g1 g2 g3) eff1(outdegree reci
 {synopt:{opt tconv(#)}}convergence criterion of {opt maxruns()}: every |t| below #; default 0.1, as in RSiena{p_end}
 {synopt:{opt tmax(#)}}convergence criterion of {opt maxruns()}: overall maximum convergence ratio below #; default 0.25, as in RSiena{p_end}
 {synopt:{opt nodisp:lay}}show one line per run instead of the full output{p_end}
-{synopt:{opt ci}, {opt level(#)}, {it:display_options}}display options of the coefficient table ({opt ci}, {opt nopvalues}, {opt cformat()}, ...); given here, they replace those of the stored command{p_end}
+{synopt:{opt ci}, {opt level(#)}, {it:display_options}}display options of the coefficient table ({opt ci}, {opt nopvalues}, {opt cformat()}, ...); given here, they replace those of the stored
+command{p_end}
 
 {pstd}
 Besides the results of the new fit, {cmd:e(refit_runs)} holds the number of runs and {cmd:e(refit_converged)} whether the last one met both
@@ -1019,7 +1064,8 @@ own, prefixed {cmd:beh_}){p_end}
 nwsaom_remarks){p_end}
 {synopt:{bf:e(rate_beh_se)}}standard error of e(rate_beh) (co-evolution, wave1()/wave2() path only){p_end}
 {synopt:{bf:e(rate_beh_tratio)}}behavior rate parameter's convergence t-ratio on RSiena's scale (co-evolution, wave1()/wave2() path only){p_end}
-{synopt:{bf:e(tconv_max)}}RSiena's overall maximum convergence ratio; one of the two criteria of good convergence (below 0.25; the other: every t-ratio in e(tconv) of an estimated parameter below 0.1 in absolute value); computed over the estimated parameters, fixed ones left out, as in RSiena{p_end}
+{synopt:{bf:e(tconv_max)}}RSiena's overall maximum convergence ratio; one of the two criteria of good convergence (below 0.25; the other: every t-ratio in e(tconv) of an estimated parameter below 0.1
+in absolute value); computed over the estimated parameters, fixed ones left out, as in RSiena{p_end}
 {synopt:{bf:e(twomode)}}1 for a two-mode network, 0 otherwise{p_end}
 {synopt:{bf:e(n_actors)}, {bf:e(n_events)}}two-mode fits: the numbers of actors and events{p_end}
 {synopt:{bf:e(actormode)}}two-mode fits: the mode of the actors ({opt actormode()}){p_end}
@@ -1062,7 +1108,8 @@ nwsaom_remarks){p_end}
 {synopt:{bf:e(rates)}}1 x (nwaves-1) per-period network rate parameters (waves() path only), as e(rate){p_end}
 {synopt:{bf:e(rate_tratios)}}1 x (nwaves-1) per-period network rate convergence t-ratios (waves() path only){p_end}
 {synopt:{bf:e(rates_se)}}1 x (nwaves-1) per-period standard errors of e(rates) (waves() path only){p_end}
-{synopt:{bf:e(rates_actor)}}non-directed fits with {opt waves()}: the per-actor network rate of every period, as e(rate_actor); {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat mems} simulate at these rates{p_end}
+{synopt:{bf:e(rates_actor)}}non-directed fits with {opt waves()}: the per-actor network rate of every period, as e(rate_actor); {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat mems} simulate at
+these rates{p_end}
 {synopt:{bf:e(rates_beh)}}1 x (nwaves-1) per-period estimated behavior rate parameters (co-evolution, waves() path only){p_end}
 {synopt:{bf:e(rate_beh_tratios)}}1 x (nwaves-1) per-period behavior rate convergence t-ratios (co-evolution, waves() path only){p_end}
 {synopt:{bf:e(rates_beh_se)}}1 x (nwaves-1) per-period standard errors of e(rates_beh) (co-evolution, waves() path only){p_end}
@@ -1076,7 +1123,8 @@ covariate rate effects){p_end}
 {synopt:{bf:e(ml_score)}}{opt ml} fits: the mean score of phase 3 of every parameter (effects, then rates){p_end}
 {synopt:{bf:e(covmeans)}}means of the covariates of {opt egox()}/{opt altx()}/{opt nodecov()}/{opt ratecov()}, columns named by the variables (subtracted unless {opt nocenter}){p_end}
 {synopt:{bf:e(tconv)}}RSiena-style convergence t-ratios (phase-3 mean deviation / its standard deviation), one per parameter including the rates; all
-below 0.1 in absolute value indicates good convergence. Only the estimated parameters count: the t-ratio of a parameter held fixed (with {opt fix()}, or kept at its starting value because its derivative was not positive) is stored but not judged, and e(tconv_max) leaves the fixed parameters out. Printed after the coefficient table, followed by e(tconv_max).{p_end}
+below 0.1 in absolute value indicates good convergence. Only the estimated parameters count: the t-ratio of a parameter held fixed (with {opt fix()}, or kept at its starting value because its
+derivative was not positive) is stored but not judged, and e(tconv_max) leaves the fixed parameters out. Printed after the coefficient table, followed by e(tconv_max).{p_end}
 
 {pstd}
 {cmd:estat gof} stores the following in {cmd:r()}, one pair per requested statistic (default
@@ -1174,7 +1222,8 @@ library does not load either, use {cmd:nwinstall, buildmata(all)}. The build cle
 {title:Manual}
 
 {pstd}
-A user manual (PDF in the {cmd:manual} folder of the package source) is archived at Zenodo, {browse "https://doi.org/10.5281/zenodo.23623807":doi:10.5281/zenodo.23623807}, all versions. Please cite it by that address and report the package version printed by {cmd:nwsaom version}.
+A user manual (PDF in the {cmd:manual} folder of the package source) is archived at Zenodo, {browse "https://doi.org/10.5281/zenodo.23623807":doi:10.5281/zenodo.23623807}, all versions. Please cite it
+by that address and report the package version printed by {cmd:nwsaom version}.
 {p_end}
 
 
@@ -1217,4 +1266,4 @@ Then read {browse "https://nwcommands.org/nwsaom/tutorial-4-selection-influence/
 	{help nwergm}, {help nwset}, {help nwrandom}
 
 {hline}
-{pstd}{it:nwsaom version 1.11.2, 8 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.11.3, 8 December 2026}{p_end}{* nwversion}

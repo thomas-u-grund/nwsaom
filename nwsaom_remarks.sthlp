@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.11.2  08dec2026 author: Thomas Grund}{...}
+{* *! version 1.11.3  08dec2026 author: Thomas Grund}{...}
 
 
 {title:Title}
@@ -588,7 +588,13 @@ for a one-mode network that depends on a two-mode one
 {cmd:tou sharedtou avaltutie} and {cmd:fromwindoo} (a two-mode other network for both roles). 
 
 {p 4 4 2}
-{bf:A two-mode network together with a behavior.} {cmd:behavior()} may be combined with a two-mode member: the behavior is a variable of the actors (one value per actor, or one value per node of the dataset of the two-mode network; the values of the event rows are ignored), as in RSiena a behavior on the node set of the actors. The events never act and do not enter the mean, the range or the similarity constant of the behavior. The effects of the two-mode network on the behavior are {cmd:outdeg outisolate popalt totpopalt} ({opt beheff1()} or {opt beheff2()}, whichever is the two-mode network), the effect of the behavior on the two-mode network is {cmd:behegox} in {opt eff1()} / {opt eff2()}; the one-mode network keeps all its behavior effects. The observed statistics equal siena07's targets (RSiena 1.6.14: a one-mode network and a bipartite network on the node sets A and E and a behavior on A); estimates agree within Monte Carlo error. {cmd:behsim}, {cmd:behaltx}, {cmd:behegoplusalt} and {cmd:netbeh:} effects of the two-mode network, {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} and {cmd:estat gof}, {cmd:simulate} and {cmd:importance} are not available then. Needs the native plugin of protocol 410 (rebuilt Linux and Windows plugins come with the release).
+{bf:A two-mode network together with a behavior.} {cmd:behavior()} may be combined with a two-mode member: the behavior is a variable of the actors (one value per actor, or one value per node of the
+dataset of the two-mode network; the values of the event rows are ignored), as in RSiena a behavior on the node set of the actors. The events never act and do not enter the mean, the range or the
+similarity constant of the behavior. The effects of the two-mode network on the behavior are {cmd:outdeg outisolate popalt totpopalt} ({opt beheff1()} or {opt beheff2()}, whichever is the two-mode
+network), the effect of the behavior on the two-mode network is {cmd:behegox} in {opt eff1()} / {opt eff2()}; the one-mode network keeps all its behavior effects. The observed statistics equal
+siena07's targets (RSiena 1.6.14: a one-mode network and a bipartite network on the node sets A and E and a behavior on A); estimates agree within Monte Carlo error. {cmd:behsim}, {cmd:behaltx},
+{cmd:behegoplusalt} and {cmd:netbeh:} effects of the two-mode network, {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} and {cmd:estat gof},
+{cmd:simulate} and {cmd:importance} are not available then. Needs the native plugin of protocol 410 (rebuilt Linux and Windows plugins come with the release).
 For a one-mode network that depends on a two-mode one, a covariate of the events (a variable of the node data that is missing for the actors) is available for {cmd:altdist2w totdist2w simdist2w} and,
 with at least as many events as actors, {cmd:outactintnx outpopintnx};
 for a two-mode network that depends on a one-mode one, {cmd:diffwxclosure inactintnx outactintnx samexinactintn samexoutactintn altdist2w totdist2w simdist2w} are available with a covariate of the
@@ -655,7 +661,8 @@ each written by its coefficient name, e.g. {cmd:beheff1(linear quadratic avalt a
 The change contribution is the product of the components' contributions divided by the size of the change, the statistic the product of the actors' statistics divided by the centred behavior.
 
 {p 4 4 2}
-{bf:Missing behavior values.} {cmd:missbeh(}{it:m1 m2 ...}{cmd:)} names one 0/1 variable per wave (1 = the value of {opt behavior()} is missing); missing values of the {opt behavior()} variables are missing without it. Missing values are replaced by the actor's previous
+{bf:Missing behavior values.} {cmd:missbeh(}{it:m1 m2 ...}{cmd:)} names one 0/1 variable per wave (1 = the value of {opt behavior()} is missing); missing values of the {opt behavior()} variables are
+missing without it. Missing values are replaced by the actor's previous
 observation, else the
 next, else the wave's most frequent value, as in the single-network fit, and they do not enter the statistics. Missing ties and composition change are not available with a behavior in
 {cmd:nwsaom multinet}.
@@ -677,7 +684,8 @@ digits; {cmd:e(rates_beh)} has one row per behavior. Several behaviors work with
 network ({opt symmetric}, every {opt symtype()}), as in RSiena (native plugin). Not yet combinable with {opt ratecov()} and
 {opt missnet()}/{opt missbeh()}. After such a fit
 {cmd:estat gof} (one behavior distribution per behavior), {cmd:estat simulate}, {cmd:estat importance}, {cmd:estat timetest} and
-{cmd:estat score} are available, as in RSiena (native plugin; not with {opt groups()}); {cmd:estat mems} is network-only. Validation against RSiena 1.6.6 (s501-s503, alcohol and smoking from s50a/s50s; outdegree,
+{cmd:estat score} are available, as in RSiena (native plugin; not with {opt groups()}); {cmd:estat mems} is network-only. Validation against RSiena 1.6.6 (s501-s503, alcohol and smoking from
+s50a/s50s; outdegree,
 reciprocity, transitive triplets; linear, quadratic and avAlt for each behavior): outdegree -2.65 against -2.65,
 reciprocity 2.42 against 2.43, transitive triplets 0.61 against 0.61; alcohol linear 0.42 (0.43), quadratic -0.54 (-0.54),
 avAlt 1.28-1.30 (1.26-1.31); smoking linear -1.91 to -1.94 (-1.92 to -1.94), quadratic 2.02-2.03 (2.03-2.05), avAlt
@@ -1211,19 +1219,26 @@ Controls in {opt mloptions()}: {opt n1(#)} iterations of phase 1 (default 50), {
 {opt n3(#)} iterations of phase 3 (1000), {opt mult(#)}
 Metropolis-Hastings steps per iteration as a multiple of the number of tie changes (5), {opt gain(#)} the initial gain (0.2), {opt seed(#)}.
 The estimator covers one directed one-mode network, with or without one co-evolving behavior (behavior ministeps and their rates are part of the augmented data; {cmd:e(rates_beh)},
-{cmd:e(rates_beh_ml)}), one non-directed network of the forcing model and one two-mode network (the actors act and choose among the events; no behavior with a two-mode network), without endowment/creation
+{cmd:e(rates_beh_ml)}), one non-directed network of the forcing model and one two-mode network (the actors act and choose among the events; no behavior with a two-mode network), without
+endowment/creation
 effects, rate covariates, structural zeros or composition change. It takes several minutes for the default controls.
 
 {pstd}
-{it:Missing data.} Missing tie values and missing behavior values are allowed (one directed or two-mode network, with or without one behavior; as in RSiena, the missing values are treated as unknown: the
-start values of the missing entries of a period are drawn together with the sequence of ministeps from the distribution of the observed start wave, and the end values are free). The Metropolis-Hastings
-steps of the sequence are supplemented by steps that insert or delete a ministep of an entry that is missing at the end and by steps that insert or delete a ministep together with a change of a start value
+{it:Missing data.} Missing tie values and missing behavior values are allowed (one directed or two-mode network, with or without one behavior; as in RSiena, the missing values are treated as
+unknown: the
+start values of the missing entries of a period are drawn together with the sequence of ministeps from the distribution of the observed start wave, and the end values are free). The
+Metropolis-Hastings
+steps of the sequence are supplemented by steps that insert or delete a ministep of an entry that is missing at the end and by steps that insert or delete a ministep together with a change of a start
+value
 that is missing at the start. Not available for a non-directed network or for {cmd:nwsaom multinet} with missing values.
 
 {pstd}
-{it:Other non-directed model types.} Only the forcing model (the default of {opt symmetric}, RSiena's {cmd:modelType = 2}) is available. In RSiena, {cmd:siena07(maxlike = TRUE)} does not make a distinction
-for the confirmation model ({cmd:modelType = 3}): the chain it samples contains only the choices of the actors, not the confirmations of the partners, so it is the chain of the forcing model; and for the
-pairwise model types ({cmd:modelType} 4 to 6) the probability of a ministep is taken from a quantity that its chain code does not compute for these types, so the estimation breaks down. The double-step
+{it:Other non-directed model types.} Only the forcing model (the default of {opt symmetric}, RSiena's {cmd:modelType = 2}) is available. In RSiena, {cmd:siena07(maxlike = TRUE)} does not make a
+distinction
+for the confirmation model ({cmd:modelType = 3}): the chain it samples contains only the choices of the actors, not the confirmations of the partners, so it is the chain of the forcing model; and for
+the
+pairwise model types ({cmd:modelType} 4 to 6) the probability of a ministep is taken from a quantity that its chain code does not compute for these types, so the estimation breaks down. The
+double-step
 types (7 to 10) are refused by RSiena itself. {cmd:nwsaom} refuses all of them with an error message instead of fitting a different model.
 The point estimates come from phase 2; {opt n3()} only sets how many iterations of phase 3 are used for the standard errors and the convergence check (as in RSiena), so a larger {opt n3()} leaves the
 estimates unchanged and changes the standard errors and the t-ratio of the scores. If the check ends {it:poor} or {it:acceptable}, raise {opt n3()} (and {opt nstart2()}); the estimates stay the same
@@ -1242,4 +1257,4 @@ See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual
     {help nwsaom}, {help nwsaom_estat}, {help nwergm}
 
 {hline}
-{pstd}{it:nwsaom version 1.11.2, 8 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.11.3, 8 December 2026}{p_end}{* nwversion}
