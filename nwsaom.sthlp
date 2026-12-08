@@ -338,9 +338,12 @@ memory at the start of the period: the sum of the values over the ties gained in
 (a tie present at the start then has value 0): this is RSiena's X(creation) of the start-of-period memory matrix as a changing dyadic covariate
 (varDyadCovar, centered = FALSE), and its statistics and estimates agree with siena07. {it:lambda} is fixed; to choose it, fit a grid of values and compare
 (for example the convergence and the fit). Needs {opt waves()} with at least three waves (with two waves there is no memory: not identified). With the
-dynamic version and {opt historydecay()} > 0 the fit is unconditional (the time within the period is needed). One directed one-mode network,
-network-only, Method of Moments: not with {opt behavior()}, {opt groups()}, {opt ml}, {cmd:nwsaom bayes}, non-directed or two-mode networks, composition
-change, {opt structural()} or structural codes, {opt settings}, {opt gmm()} or in {opt interact()}. Coefficient {cmd:history}. {bf:Native plugin only}{p_end}
+dynamic version and {opt historydecay()} > 0 the fit is unconditional (the time within the period is needed). With structural codes 10/11 in the
+waves (or {opt structural()}) a structural one counts as a tie and a structural zero as no tie in the memory; dyads fixed in a period are not
+alternatives, and the target uses the end network with the dyads that are structural at the start of the period at their start value, as RSiena.
+With {opt groups()} each group's memory comes from its own waves only (each group's first period starts without memory). One directed one-mode
+network, network-only, Method of Moments: not with {opt behavior()}, {opt ml}, {cmd:nwsaom bayes}, non-directed or two-mode networks, composition
+change, {opt settings}, {opt gmm()}, in {opt interact()}, or with {opt groups()} and structural codes together. Coefficient {cmd:history}. {bf:Native plugin only}{p_end}
 {synopt:{opt historybuild(#)} {opt historysimweight(#)}}Settings of the memory used by {opt history} and {opt historygwesp()}. {opt historybuild(#tau)},
 # >= 0, default 0, weighs the memory of a tie by the duration d of its last episode, (1 - exp(-d/{it:tau})) exp(-{it:lambda} x age): short ties leave little
 memory. An observed episode is the run of consecutive waves k..L at which the tie was observed (a missing value ends a run); with the midpoint convention it

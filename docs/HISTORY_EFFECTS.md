@@ -122,6 +122,7 @@ RSiena equivalent only for `historystatic`).
 4. **Two waves** (or no dyad with memory at any period start): stop with r(498), not identified.
 5. **Refused** (first version): behavior(), groups(), ml, nwsaom bayes, symmetric / non-directed, two-mode, present()/joinat()/leaveat(),
    structural() and structural codes 10/11, settings, gmm(), history inside interact(). `nwsaom multinet/multiplex` have no such option.
+   (Structural codes and groups() are supported since 2026-12-08, see the sections at the end.)
 
 ### Validation (s50, three waves; all numbers from the native plugin, the only simulation layer)
 
@@ -150,7 +151,8 @@ RSiena equivalent only for `historystatic`).
 
 ### Open
 
-- groups(), several networks (multinet/multiplex), behavior(), ml / bayes, non-directed and two-mode networks, composition change.
+- Several networks (multinet/multiplex), behavior(), ml / bayes, non-directed and two-mode networks, composition change, groups() together
+  with structural codes (P5, not implemented in nwsaom at all). (groups() and structural codes each: done 2026-12-08, below.)
 - Profiling lambda (a grid search command).
 
 ### Age offset for in-period dissolutions (2026-12-07, approved)
@@ -279,3 +281,98 @@ Validation (s50, native plugin):
    the simulations, < 1e-10 for the estimates).
 3. w = 0.5, lambda 1 (unconditional), seeds 1-3: history 4.721 / 4.654 / 4.682 (SE 0.84-0.90), density -2.41, reciprocity 2.65, rates
    6.7-6.8 / 4.7-4.8, max. convergence ratio 0.10-0.12: converged, between the static (3.84) and the dynamic (6.0) estimates.
+
+## History with structural codes 10/11 (2026-12-08)
+
+For the FIS school data (grade-level networks, pairs in different classrooms in a wave coded 10, classrooms changing across waves). No
+plugin change: the gate in `_nwsaom_history.ado` is lifted; `structural(matname)` (converted to codes) works too.
+
+Design.
+
+- **Memory from observed ties.** After `SaomStructFix()` the Mata wave graphs `__nwsaom_last_G<w>` carry the values: a structural one
+  (11) is a tie, a structural zero (10) is not. `SaomRegHistory()` builds T from these graphs unchanged, so a dyad coded 11 at a wave counts
+  as tied (it starts or continues an episode), a dyad coded 10 as not tied (a tie observed earlier and coded 10 now is a former tie with
+  memory: "former friend now in another classroom"). The memory of a dyad fixed in a period is still part of the memory network M (it
+  enters `historygwesp()` through 2-paths i -M-> h -x-> j), but the dyad itself is never an alternative.
+- **Targets (RSiena's rule).** The observed statistic of period p is computed on T_p = x_{p+1} with the dyads structural at the START of the
+  period (S_p) set to their start value (RSiena's replaceNetwork(x_{p+1}, S_p); `SaomStructTargets()`, unchanged). Hence: a dyad fixed at
+  the start and free at the end with an observed tie at the end is not counted (its value is the start value); a dyad free at the start and
+  structural at the end keeps its end (data) value, counted if it is 1 and was absent at the start; the plugin sets these end-structural
+  dyads to their end value before the simulated statistics (the same rule), and dyads fixed in the period keep their start value in the
+  simulation, so both statistics treat fixed dyads alike. `hist_stat()` decides "absent at the start" from T (T > 0: present), i.e. from the
+  start wave graph, which carries the structural values.
+- RSiena's behaviour was checked rather than assumed: the reference builds the memory matrices independently in R from the coded arrays
+  (10 -> 0, 11 -> 1) and passes the same coded arrays to `sienaDependent`; the targets agree exactly, including the boundary cases present
+  in the data (period 2 of the test data: 7 re-formations of free dyads, 1 dyad free at the start and 11 at the end (counted), 1 dyad 10 at
+  the start with an observed tie at the end (not counted), 2 dyads free at the start and 10 at the end (not counted), 13 dyads with memory
+  that are fixed at the start).
+
+Data (`dev/saom_history_codes.R data`, files `dev/saom_history_codes_w1..3.csv`): s50, classrooms 1-25 / 26-50 at wave 1; 20-25 move to
+class 2 and 26-28 to class 1 at wave 2; 20-22 move back and 45-50 move to class 1 at wave 3; cross-class dyads 10 (1250 / 1232 / 1178),
+six within-class ties per wave coded 11.
+
+Validation (`dev/saom_history_codes.R` RSiena 1.6.14, `dev/saom_history_codes.do`; outdegree, reciprocity, history historystatic; n3 = 1000,
+seeds 1-3, means; RSiena / nwsaom). Targets identical: density 137, reciprocity 106 in RSiena = 2 x 53, history 8 (lambda 0) and 4.8522
+(lambda 1).
+
+| model | density | reciprocity | history (SE) | rate 1 | rate 2 |
+|---|---|---|---|---|---|
+| lambda 0, conditional | -3.431 / -3.435 | 4.140 / 4.158 | 3.041 / 3.049 (0.95 / 0.93) | 2.72 / 2.72 | 1.53 / 1.54 |
+| lambda 1, conditional | -3.450 / -3.444 | 4.178 / 4.168 | 5.064 / 5.040 (1.60 / 1.47) | 2.73 / 2.72 | 1.55 / 1.56 |
+| lambda 0, unconditional | -3.202 / -3.219 | 3.939 / 3.953 | 2.440 / 2.455 (0.82 / 0.83) | 4.30 / 4.26 | 2.26 / 2.29 |
+| lambda 1, unconditional | -3.204 / -3.208 | 3.944 / 3.935 | 4.068 / 4.069 (1.34 / 1.36) | 4.30 / 4.28 | 2.27 / 2.27 |
+
+History differences 0.01-0.02 SE; all other parameters within 0.05 SE.
+
+Fixed-parameter simulations (period 2, theta (-3.4, 4.1, 4), rate 2, 400 simulations, same random numbers, through the postestimation
+path `SaomGofSimNet()` with the period's structural sets): no simulated network changes a dyad fixed in the period or misses an end
+override (0 violations in every run); distance static 53.55, dynamic 47.35 (in-period re-creation), dynamic with lambda 50 49.7675 =
+the model without history exactly; w = 0 = static exactly at lambda 0 and 1 (53.5475, 51.4025).
+
+Dynamic fits (seeds 1-3, all converged, max. convergence ratio <= 0.15): lambda 0 conditional history 3.07 / 3.00 / 3.02 (SE 0.9; static
+3.05), rates 3.8 / 1.8 (static 2.7 / 1.5); lambda 1 unconditional 6.65 / 6.45 / 6.40 (SE 1.9-2.5; static 4.07 unconditional), rates 8.0-8.7
+/ 3.0-3.2 (rate 1 SE up to 8: imprecise). A very large lambda is not identified as a fit (lambda 50: the target is about exp(-25), the
+estimate runs to thetaBound), but the fixed-parameter check above shows the dynamic model becomes the model without history.
+
+Postestimation: `estat simulate, nsim() generate(stub)` (generated networks respect the fixed dyads: checked in the cscript), `estat gof`,
+`nwsaom refit` run with codes + history.
+
+## History with groups() (2026-12-08)
+
+`groups()` glues the groups into one chain of virtual waves (`SaomGroupsWave()`); at virtual wave k the block of group h holds its wave
+c_h(k) = min(max(k - s_h, 1), nW_h), so a group's block is held at its first wave before its periods and at its last wave after them.
+
+Design (`SaomRegHistory()`): period pd belongs to group h = `SaomGroupsPeriodGroup()[pd]`. The run/last-tie bookkeeping (Lw, Kw) of the
+block of h is reset at the group's first period (`SaomGroupsPeriodIdx()[pd] == 1`), so each group's memory comes from its own waves only:
+no memory or duration crosses the joins of the chain, the waves at which the block is held at its first wave do not count as observed
+episodes, and the first period of every group starts without memory. T of period pd carries memory only inside the block of h; every other
+cell is encoded as present (1.5) or never tied (0): the other actors are inactive and their ties unchanged, so they add nothing to the
+statistic. The virtual waves are consecutive within a group, so ages and durations in virtual-wave units are those of the group's waves.
+Postestimation per group (`SaomModelSubsetBegin()`): the history terms' T is cut down to the group's actors and periods (the settings
+lambda, tau, w re-set on the diagonal); other changing covariates still refuse estat after groups, as before. groups() with structural
+codes (P5) stays refused by `_nwsaom_structural` ("not yet supported together with: groups()").
+
+Validation (s50 in three groups of 15, 20, 15 actors, ties between groups removed: `dev/saom_groups_w*.csv`, as `dev/saom_rsiena_groups.R`):
+
+1. **Memory per group = separate fits.** For `historystatic`, `historystatic historydecay(1) historybuild(1)` and `historydecay(1)
+   historybuild(0.5) historysimweight(0.5)`: the grouped target equals the sum of the targets of separate fits of the three groups
+   (9, 3.450604, 4.720011) and the per-group period-start matrices (estat subset) equal the separate fits' matrices exactly (max |diff| 0;
+   the historybuild case would differ if the waves at which a block is held at its first wave counted as an episode). With gwaves(2: 2 3)
+   group 2 has one period and no memory (target 9 - 2).
+2. **Static = RSiena** (`dev/saom_history_groups.R`: `sienaGroupCreate()` of one sienaData per group with its own varDyadCovar memory,
+   allowOnly = FALSE; `dev/saom_history_groups.do`, noallowonly; n3 = 1000, seeds 1-3, means; RSiena / nwsaom). Targets identical: history
+   9 (lambda 0) and 5.4588 (lambda 1).
+
+   | model | density | reciprocity | history (SE) | rates (6, RSiena / nwsaom) |
+   |---|---|---|---|---|
+   | lambda 0, conditional | -2.926 / -2.929 | 3.508 / 3.516 | 2.572 / 2.564 (0.62) | 3.41/3.40 1.47/1.47 5.60/5.68 2.17/2.19 1.03/1.04 1.77/1.80 |
+   | lambda 1, conditional | -2.940 / -2.921 | 3.526 / 3.497 | 4.257 / 4.218 (1.03) | 3.38/3.37 1.47/1.49 5.65/5.62 2.17/2.18 1.04/1.03 1.75/1.75 |
+   | lambda 0, unconditional | -2.793 / -2.782 | 3.309 / 3.295 | 2.515 / 2.540 (0.64) | 3.48/3.50 1.51/1.48 5.81/5.80 2.23/2.23 1.06/1.05 1.80/1.79 |
+   | lambda 1, unconditional | -2.792 / -2.781 | 3.306 / 3.293 | 4.162 / 4.188 (1.05) | 3.45/3.49 1.53/1.48 5.82/5.78 2.22/2.23 1.07/1.05 1.79/1.79 |
+
+   History differences 0.01-0.04 SE.
+3. **Dynamic.** lambda 0 conditional (seeds 1-3) converges: history 2.67 / 2.68 / 2.65 (SE 0.7), rates larger than static (5.2 / 1.7 /
+   10.0 / 2.7 / 1.2 / 2.2). lambda 1 unconditional is unstable on these small groups (history 7.4-8.7, rates up to 20-60, max. ratio
+   0.14-0.35); separate ungrouped fits of the same groups behave the same way (group 1 not converged, group 3 diverges even static), so this
+   is the data (15-20 actors, targets 2-4 per group), not the grouping.
+4. `estat simulate` (also `generate()`) and `estat gof` after a grouped fit with history run per group with the group's own memory.
