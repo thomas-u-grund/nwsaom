@@ -14,6 +14,8 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Unconditional estimation with structural codes 10/11 did not converge when actors could not act in a period** (whole rows of 10, e.g. pupils not in the grade at a wave, or every alter fixed). The plugin gives such actors rate 0 (as RSiena's canMakeChange()), but the rate score's compensator counted every active actor, so the score's mean was not 0 and the rate derivative was biased: the rates moved away from the observed distances (on a FIS grade: max. convergence ratio 8.3, rate t-ratios down to -5.9). The compensator now counts the actors that can act in the period (network-only, one or several behaviors). The observed targets were already right. On a synthetic case (`dev/saom_struct_uncond.R`, test `cscripts/test_nwsaom_structural_uncond.do`, quick list) nwsaom now agrees with siena07 1.6.14 (rates 4.34 / 3.12 against 4.36 / 3.14, effects within 0.1 SE; before: rate 1 3.2-3.8, max. ratio 0.56-1.22). Conditional estimation was not affected. No plugin change.
+
 - `estat gof`, `estat simulate` and `estat mems` after a fit with a changing covariate (`tvcov()`, `tvdyadcov()`, `tvdyadx()`, ...) simulated every period with the covariate values of the last period (the single plugin call reads the current values only). Each period now uses its own values.
 
 - `ml`, `nwsaom bayes` (also `hierarchical`), the multinet `estat` subcommands, `estat mems`, `estat timetest` and the fit of several groups stopped with r(509) ("matrix operators that return matrices not allowed in this context") when the calling do-file had set `version 15` or older. They now run under any version.

@@ -8147,6 +8147,8 @@ struct SaomNetCtx {
 	real matrix targetRateCov	// P x K (ratecov only; K = ratecov() variables)
 	real matrix presentPd		// n x P, all ones without composition change; with timed composition change: active at the START of the period
 	real rowvector npresentPd	// active actors (timed composition change: time-integrated over the period)
+	real matrix eligPd		// structural codes 10/11 (directed, no timed composition change): n x P, 1 = the actor can act in the period (active, with a
+					// free alternative among the active actors; the plugin's saom_sf_elig()); 0 x 0 otherwise. The rate score's compensator counts these.
 	real scalar hastimed		// RSiena-style joiners/leavers at fractional times within a period (Mata externals __nwsaom_compev)
 	pointer(real matrix) rowvector compEv	// per period: rows (time, actor, type 1 join/2 leave), sorted by time
 	pointer(real matrix) rowvector missMaskPd
@@ -8610,6 +8612,8 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 	C.hasratecov = (rows(ratecovattr) > 0 ? cols(ratecovattr) : 0)
 	C.ratecovattr = ratecovattr
 	C.symtype = symtype
+	C.eligPd = J(0, 0, 0)
+	if (SaomStructOn() & !C.hastimed & !(C.symtype >= 1 & C.symtype <= 3)) C.eligPd = SaomStructEligPd(C.P, C.n, C.presentPd, C.structural)
 	C.wantper = 0
 	C.perok = 0
 	C.hastv = SaomModelHasTV(M)
@@ -9260,6 +9264,14 @@ real scalar SaomActiveRate(struct SaomNetCtx scalar C, real rowvector par, real 
 	real scalar active, K
 	real rowvector ratecoef
 	K = C.hasratecov
+	// structural codes: an actor without a free alternative has rate 0 (RSiena: NetworkVariable::canMakeChange()), so the total rate, and
+	// the compensator, count only the actors that can act (before 2026-12-08 all active actors: the expected score was not 0 when whole
+	// rows were structural, which biased the rate derivative of unconditional estimation)
+	if (rows(C.eligPd) > 0) {
+		if (!K) return(sum(C.eligPd[., pd]))
+		ratecoef = par[(C.ptot-K+1)..C.ptot]
+		return(sum(exp(C.ratecovattr * ratecoef') :* C.eligPd[., pd]))
+	}
 	if (!K) return(C.npresentPd[pd])
 	ratecoef = par[(C.ptot-K+1)..C.ptot]
 	if (C.hastimed) {
@@ -14467,6 +14479,7 @@ struct SaomCoevCtx {
 	real scalar nperiods, pNet, pBeh, p, ptot, n
 	real matrix target			// nperiods x p
 	real rowvector targetRateNet, targetRateBeh, npresentPd
+	real rowvector nnetPd		// the actors whose network rate is not 0 (structural codes: SaomStructEligPd(); else npresentPd): the network rate score's compensator
 	real matrix missDyadsPd		// stacked (period, i, j)
 	real matrix missBehPd			// n x nperiods, 0/1
 	real matrix presentPd			// n x nperiods, 0/1 (timed composition change: active at the start of the period)
@@ -14628,14 +14641,14 @@ void SaomCoevReplicate(struct SaomCoevCtx scalar C, class SaomModel scalar M,
 		dev[C.p + pd] = distNet - C.targetRateNet[pd]
 		dev[C.p + P + pd] = distBeh - C.targetRateBeh[pd]
 		sco[1..C.p] = sco[1..C.p] + (sres.scoreNet, sres.scoreBeh)
-		sco[C.p + pd] = sres.stepsNet / rateNet - C.npresentPd[pd]
+		sco[C.p + pd] = sres.stepsNet / rateNet - (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd])
 		sco[C.p + P + pd] = sres.stepsBeh / rateBeh - C.npresentPd[pd]
 		if (args() >= 7) {
 			devp[pd, 1..C.p] = simstat - C.target[pd, .]
 			devp[pd, C.p + pd] = distNet - C.targetRateNet[pd]
 			devp[pd, C.p + P + pd] = distBeh - C.targetRateBeh[pd]
 			scop[pd, 1..C.p] = (sres.scoreNet, sres.scoreBeh)
-			scop[pd, C.p + pd] = sres.stepsNet / rateNet - C.npresentPd[pd]
+			scop[pd, C.p + pd] = sres.stepsNet / rateNet - (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd])
 			scop[pd, C.p + P + pd] = sres.stepsBeh / rateBeh - C.npresentPd[pd]
 		}
 	}
@@ -14677,7 +14690,7 @@ void SaomCoevSimMany(struct SaomCoevCtx scalar C, class SaomModel scalar M,
 			b = 2*p + 6*(pd-1)
 			Z[., p+pd] = out[., b+1] :- C.targetRateNet[pd]
 			Z[., p+P+pd] = out[., b+2] :- C.targetRateBeh[pd]
-			S[., p+pd] = out[., b+3] / theta[p+pd] :- (nrcT > 0 ? out[., bint + 2*pd - 1] : C.npresentPd[pd])
+			S[., p+pd] = out[., b+3] / theta[p+pd] :- (nrcT > 0 ? out[., bint + 2*pd - 1] : (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd]))
 			S[., p+P+pd] = out[., b+4] / theta[p+P+pd] :- (nrcT > 0 ? out[., bint + 2*pd] : C.npresentPd[pd])
 		}
 		for (kc=1; kc<=nrcT; kc++) {
@@ -14853,6 +14866,8 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	if (args() >= 15) C.hasnetgate = (cols(fntype) > 0) & any(fntype :!= 0)
 	C.symtype = 0
 	if (args() >= 16) C.symtype = symtype
+	C.nnetPd = J(1, 0, 0)		// empty: the compensator is npresentPd (which a later step may still change, e.g. groups())
+	if (SaomStructOn() & !C.hastimed & !(C.symtype >= 1 & C.symtype <= 3)) C.nnetPd = colsum(SaomStructEligPd(P, n, C.presentPd, J(0, 0, 0)))
 	missBehZero = J(n, 1, 0)
 	C.missBehPd = J(n, P, 0)
 	if (C.hasmiss) {
@@ -18243,6 +18258,7 @@ struct SaomMBCtx {
 	real scalar hastimed				// composition change at fractional times (joinat()/leaveat())
 	real matrix presentPd				// n x P: active at the start of the period
 	real rowvector npresentPd			// time-integrated number of active actors
+	real rowvector nnetPd				// the actors whose network rate is not 0 (structural codes: SaomStructEligPd()): the network rate score's compensator
 	pointer(real matrix) rowvector compEv
 	real matrix overallMeanPd, simMeanPd		// nb x P: the constants of the behaviors of the group of each period (several groups), else the pooled ones
 	real scalar haspres				// present(): actors active at the start of a period only
@@ -18345,7 +18361,7 @@ void SaomMBReplicate(struct SaomMBCtx scalar C, real rowvector par, real scalar 
 		}
 		if (want_score) {
 			scop[pd, 1..p] = (sres.scoreNet, sres.scoreBeh)
-			scop[pd, p + pd] = sres.stepsNet / ratesNet[pd] - C.npresentPd[pd]
+			scop[pd, p + pd] = sres.stepsNet / ratesNet[pd] - (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd])
 			for (b=1; b<=nb; b++) scop[pd, p + P + (b-1)*P + pd] = sres.stepsBeh[b] / ratesBeh[b,pd] - C.npresentPd[pd]
 		}
 		dev = dev + devp[pd,.]
@@ -18385,7 +18401,7 @@ void SaomMBSimManyCB(struct SaomMBCtx scalar C, real rowvector par, real scalar 
 		for (pd=1; pd<=P; pd++) {
 			o6 = 2*p + 6*(pd-1)
 			Z[., p + pd] = out[., o6+1] :- C.targetRateNet[pd]
-			if (want_score) S[., p + pd] = out[., o6+3] / ratesNet[pd] :- C.npresentPd[pd]
+			if (want_score) S[., p + pd] = out[., o6+3] / ratesNet[pd] :- (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd])
 			Z[., p + P + pd] = out[., o6+2] :- C.targetRateBeh[1,pd]
 			if (want_score) S[., p + P + pd] = out[., o6+4] / ratesBeh[1,pd] :- C.npresentPd[pd]
 			for (b=2; b<=nb; b++) {
@@ -18492,6 +18508,8 @@ struct SaomMBCtx scalar SaomMBInit(
 		}
 	}
 	C.symtype = _SaomGofExt("__ns_mbsym", 0)
+	C.nnetPd = J(1, 0, 0)		// empty: the compensator is npresentPd (which a later step may still change, e.g. groups())
+	if (SaomStructOn() & !C.hastimed & !(C.symtype >= 1 & C.symtype <= 3)) C.nnetPd = colsum(SaomStructEligPd(C.P, C.n, C.presentPd, J(0, 0, 0)))
 	C.fntype = _SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0))
 	if (cols(C.fntype) != M.nterms | !any(C.fntype :!= 0)) C.fntype = J(1, 0, 0)
 	C.hastv = SaomModelHasTV(M)
