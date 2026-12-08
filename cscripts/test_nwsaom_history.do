@@ -5,7 +5,9 @@
 *     removes the effect, no history means no difference; the lambda-0 dynamic estimate is close to the static one;
 * (3) the settings outside the first version's scope are refused, two waves are not identified;
 * (4) historygwesp(#alpha): static = RSiena WXX(creation) for a large alpha, a toy panel by hand, dynamic behaviour;
-* (5) historybuild(#tau) and historysimweight(#w): a toy panel by hand, fixed-parameter simulations, the dynamic lambda-1 fit with tau 0.5.
+* (5) historybuild(#tau) and historysimweight(#w): a toy panel by hand, fixed-parameter simulations, the dynamic lambda-1 fit with tau 0.5;
+* (6) structural codes 10/11: targets and static estimates against RSiena, fixed dyads in the simulations, postestimation, dynamic fits;
+* (7) groups(): memory per group (= separate fits), static estimates against RSiena's sienaGroupCreate(), postestimation, groups with codes refused.
 cscript
 * The core package nwcommands is found through the environment variable NWCORE (path of the core checkout).
 local nwcore : env NWCORE
@@ -305,5 +307,189 @@ gen byte p1 = 1
 gen byte p2 = _n > 1
 gen byte p3 = 1
 capture noisily nwsaom, waves(s1 s2 s3) outdegree reciprocity history present(p1 p2 p3)
+assert _rc == 198
+* (6) structural codes 10/11 (docs/HISTORY_EFFECTS.md, "History with structural codes"): s50 with two classrooms that change across the
+*     waves (cross-class dyads 10) and six structural ones (11) per wave (dev/saom_history_codes.R writes the data). The memory treats a 10
+*     as no tie and an 11 as a tie; the targets use the end network with the dyads structural at the start set to their start value (RSiena's
+*     replaceNetwork(x_{p+1}, S_p)): 8 at lambda 0 and 4.8522 at lambda 1, as RSiena's X(creation) of the memory matrix. RSiena 1.6.14
+*     (conditional, three seeds, n3 1000): history 3.041 (SE 0.95) and 5.064 (SE 1.6).
+nwclear
+forvalues w = 1/3 {
+	import delimited "dev/saom_history_codes_w`w'.csv", clear varnames(1)
+	mkmat v1-v50, matrix(C`w')
+	nwset, mat(C`w') directed name(c`w') nooutput
+}
+global NWSAOM_TRACE 5
+nwsaom, waves(c1 c2 c3) outdegree reciprocity history historystatic seed(1)
+global NWSAOM_TRACE
+mata: st_numscalar("__ht", colsum(st_matrix("__nwsaom_tr_target"))[3])
+assert reldif(scalar(__ht), 8) < 1e-10
+assert abs(_b[history] - 3.041) < 0.3
+local b_c0 = _b[history]
+global NWSAOM_TRACE 5
+nwsaom, waves(c1 c2 c3) outdegree reciprocity history historystatic historydecay(1) seed(1)
+global NWSAOM_TRACE
+mata: st_numscalar("__ht", colsum(st_matrix("__nwsaom_tr_target"))[3])
+assert reldif(scalar(__ht), 4.8522) < 1e-4
+assert abs(_b[history] - 5.064) < 0.5
+* postestimation: the simulated networks keep the dyads fixed in the period at their start value and the dyads structural at the end take
+* their end value
+estat simulate, nsim(10) generate(hc) seed(3)
+local bad 0
+forvalues r = 1/10 {
+	nwtomata hc_`r'_p2, mat(__S)
+	mata: __A = (st_matrix("C2") :>= 10); __B = (st_matrix("C3") :>= 10) :& !__A
+	mata: st_local("b", strofreal(sum(__A :* (__S :!= (st_matrix("C2") :== 11))) + sum(__B :* (__S :!= (st_matrix("C3") :== 11)))))
+	local bad = `bad' + `b'
+}
+assert `bad' == 0
+nwdrop hc_*
+estat gof, nsim(10)
+nwsaom refit, seed(2)
+assert e(refit_runs) >= 1
+* fixed parameters with the codes (period 2, 400 simulations, same random numbers): no fixed dyad changes, the in-period re-creation
+* (dynamic distance below the static one), a large decay is the model without history exactly, w = 0 is the static version exactly
+mata:
+mata set matastrict off
+real rowvector hsimc(real scalar code, real scalar lam, real rowvector theta, real scalar rate, real scalar R, real scalar w) {
+	external class SaomModel scalar __nwsaom_last_M
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_last_Gwaves
+	pointer(class SaomTermData scalar) scalar pt
+	class SaomGraph scalar Gw
+	real scalar r, d, n, viol
+	real matrix S, c2, c3, A, B
+	pt = __nwsaom_last_M.td[3]
+	pt->levels[1] = code
+	n = rows(pt->edgecovpd)
+	for (d=0; d<cols(pt->edgecovpd)/n; d++) {
+		pt->edgecovpd[1, d*n + 1] = lam
+		pt->edgecovpd[3, d*n + 3] = w
+	}
+	c2 = st_matrix("C2")
+	c3 = st_matrix("C3")
+	A = (c2 :>= 10)
+	B = (c3 :>= 10) :& !A
+	SaomStructRestoreLast()
+	SaomStructPeriodSet(2)
+	d = 0
+	viol = 0
+	rseed(12345)
+	for (r=1; r<=R; r++) {
+		Gw = SaomGraph()
+		SaomCopyGraph(*__nwsaom_last_Gwaves[2], Gw)
+		(void) SaomGofSimNet(Gw, __nwsaom_last_M, theta, rate, 0, J(0, 0, 0), J(1, 0, 0))
+		d = d + SaomCountDiffering(*__nwsaom_last_Gwaves[2], Gw)
+		S = Gw.to_dense()
+		viol = viol + sum(A :* (S :!= (c2 :== 11))) + sum(B :* (S :!= (c3 :== 11)))
+	}
+	return((d/R, viol))
+}
+end
+nwsaom, waves(c1 c2 c3) outdegree reciprocity history historystatic seed(1) k3(50)
+mata: st_matrix("__c", (hsimc(761, 0, (-3.4, 4.1, 4), 2, 400, 1), hsimc(760, 0, (-3.4, 4.1, 4), 2, 400, 1), hsimc(760, 50, (-3.4, 4.1, 4), 2, 400, 1), hsimc(760, 0, (-3.4, 4.1, 0), 2, 400, 1), hsimc(760, 0, (-3.4, 4.1, 4), 2, 400, 0), hsimc(761, 1, (-3.4, 4.1, 4), 2, 400, 1), hsimc(760, 1, (-3.4, 4.1, 4), 2, 400, 0)))
+matrix list __c
+assert __c[1,2] + __c[1,4] + __c[1,6] + __c[1,8] + __c[1,10] + __c[1,12] + __c[1,14] == 0
+assert __c[1,3] < __c[1,1] - 3
+assert reldif(__c[1,5], __c[1,7]) < 1e-12
+assert reldif(__c[1,9], __c[1,1]) < 1e-12
+assert reldif(__c[1,13], __c[1,11]) < 1e-12
+* the dynamic version runs and converges with the codes (lambda 0 conditional; lambda 1 unconditional)
+nwsaom, waves(c1 c2 c3) outdegree reciprocity history seed(1)
+assert e(tconv_max) < 0.25
+nwsaom, waves(c1 c2 c3) outdegree reciprocity history historydecay(1) seed(1)
+assert e(conditional) == 0
+assert e(tconv_max) < 0.25
+* historygwesp and historybuild with the codes
+nwsaom, waves(c1 c2 c3) outdegree reciprocity history historygwesp(2) historystatic historybuild(1) seed(1) k3(100)
+assert colsof(e(b)) == 4
+
+* (7) groups() (docs/HISTORY_EFFECTS.md, "History with groups()"): s50 cut into three groups of 15, 20, 15 actors. Each group's memory
+*     comes from its own waves only (no memory across the joins of the chain of virtual waves). (a) The grouped targets and the period-start
+*     matrices of every group equal those of separate fits of the groups (exactly; with historybuild the durations would differ if the
+*     waves at which a group is held at its first wave counted). (b) Static against RSiena's sienaGroupCreate() (dev/saom_history_groups.R,
+*     conditional, three seeds, n3 1000): history 2.573 (SE 0.62) at lambda 0, 4.257 (SE 1.03) at lambda 1; targets 9 and 5.4588.
+nwclear
+import delimited "dev/saom_groups_actors.csv", clear
+forvalues w = 1/3 {
+	preserve
+	import delimited "dev/saom_groups_w`w'.csv", clear varnames(nonames)
+	mkmat v*, matrix(G`w')
+	restore
+	nwset, mat(G`w') name(g`w') nooutput
+}
+mata:
+real matrix __gT(real scalar h) {
+	external class SaomModel scalar __nwsaom_last_M
+	pointer(class SaomTermData scalar) scalar pt
+	real matrix E
+	if (h > 0) SaomModelSubsetBegin(__nwsaom_last_M, h)
+	pt = __nwsaom_last_M.td[3]
+	E = pt->edgecovpd
+	if (h > 0) SaomModelSubsetEnd(__nwsaom_last_M)
+	return(E)
+}
+real scalar __gtarget() {
+	external class SaomModel scalar __nwsaom_last_M
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_last_Gwaves
+	real scalar pd, t
+	t = 0
+	for (pd=1; pd<=cols(__nwsaom_last_Gwaves)-1; pd++) {
+		SaomTVSync(__nwsaom_last_M, pd)
+		t = t + __nwsaom_last_M.full_statistic(*__nwsaom_last_Gwaves[pd+1])[3]
+	}
+	return(t)
+}
+end
+mata: __gid = st_data(., "group")
+foreach opt in "historystatic" "historystatic historydecay(1) historybuild(1)" "historydecay(1) historybuild(0.5) historysimweight(0.5)" {
+	quietly nwsaom, waves(g1 g2 g3) groups(group) outdegree reciprocity history `opt' seed(1) noallowonly k3(20)
+	mata: __t = __gtarget()
+	forvalues h = 1/3 {
+		mata: __T`h' = __gT(`h')
+	}
+	mata: __ts = 0
+	mata: __md = 0
+	forvalues h = 1/3 {
+		forvalues w = 1/3 {
+			mata: st_matrix("H`w'", st_matrix("G`w'")[selectindex(__gid :== `h'), selectindex(__gid :== `h')])
+			nwset, mat(H`w') name(h`w') nooutput
+		}
+		preserve
+		quietly keep if group == `h'
+		capture quietly nwsaom, waves(h1 h2 h3) outdegree reciprocity history `opt' seed(1) k3(20)
+		restore
+		mata: __ts = __ts + __gtarget()
+		mata: __md = max((__md, max(abs(__T`h' - __gT(0)))))
+		nwdrop h1 h2 h3
+	}
+	mata: printf("groups %s: grouped target %10.6f, separate %10.6f, max |T difference| %g\n", "`opt'", __t, __ts, __md)
+	mata: st_numscalar("__ok", reldif(__t, __ts) < 1e-12 & __md == 0)
+	assert scalar(__ok) == 1
+}
+nwsaom, waves(g1 g2 g3) groups(group) outdegree reciprocity history historystatic seed(1) noallowonly
+mata: st_numscalar("__ht", __gtarget())
+assert reldif(scalar(__ht), 9) < 1e-10
+assert abs(_b[history] - 2.573) < 0.25
+estat simulate, nsim(10) seed(3)
+estat gof, nsim(10)
+nwsaom, waves(g1 g2 g3) groups(group) outdegree reciprocity history historystatic historydecay(1) seed(1) noallowonly
+mata: st_numscalar("__ht", __gtarget())
+assert reldif(scalar(__ht), 5.4588) < 1e-4
+assert abs(_b[history] - 4.257) < 0.4
+* the dynamic version with groups converges (lambda 0, conditional)
+nwsaom, waves(g1 g2 g3) groups(group) outdegree reciprocity history seed(1) noallowonly
+assert e(tconv_max) < 0.25
+estat simulate, nsim(10) seed(3)
+* a group with one period (waves 2 3) has no memory; the other groups keep theirs
+nwsaom, waves(g1 g2 g3) groups(group) gwaves(2: 2 3) outdegree reciprocity history historystatic seed(1) noallowonly k3(20)
+mata: st_numscalar("__ht", __gtarget())
+assert reldif(scalar(__ht), 9 - 2) < 1e-10
+* groups() together with structural codes is not available (P5)
+forvalues w = 1/3 {
+	matrix GC`w' = G`w'
+	matrix GC`w'[1,2] = 10
+	nwset, mat(GC`w') directed name(gc`w') nooutput
+}
+capture noisily nwsaom, waves(gc1 gc2 gc3) groups(group) outdegree reciprocity history historystatic seed(1) noallowonly
 assert _rc == 198
 di "PASS history"
