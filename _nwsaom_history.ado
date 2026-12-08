@@ -93,13 +93,11 @@ program _nwsaom_history
 	local b = $NWSAOM_HISTB
 	local sw = $NWSAOM_HISTW
 	// f: behavior(), two-mode, waves() (multi-wave), structural codes 10/11 as 0/1 digits; o: the other options outside the scope, run
-	// together (empty = none given); i: interact()
+	// together (empty = none given); i: interact(). Structural codes 10/11 (and structural(matname), converted to them) and groups() are
+	// supported (the memory comes from the wave graphs, in which a structural one is a tie and a structural zero is not; with groups() from
+	// each group's own waves, see SaomRegHistory()); groups() together with structural codes is refused by _nwsaom_structural.
 	if substr("`f'", 1, 1) == "1" | substr("`f'", 2, 1) == "1" | `"`o'"' != "" | strpos(`"`i'"', "history") {
-		di "{p 0 0 2}{err}{bf:history} is not available yet with behavior(), groups(), ml, a non-directed (symmetric) or two-mode network, composition change (present(), joinat(), leaveat()), structural(), structural codes, settings, gmm() or as a component of interact(): the first version covers one directed one-mode network, network-only, Method of Moments.{p_end}"
-		exit 198
-	}
-	if substr("`f'", 4, 1) == "1" {
-		di "{p 0 0 2}{err}{bf:history} is not available yet with structural codes 10/11 in the waves.{p_end}"
+		di "{p 0 0 2}{err}{bf:history} is not available yet with behavior(), ml, a non-directed (symmetric) or two-mode network, composition change (present(), joinat(), leaveat()), settings, gmm() or as a component of interact(): it covers one directed one-mode network, network-only, Method of Moments (also with structural codes 10/11 or groups()).{p_end}"
 		exit 198
 	}
 	if substr("`f'", 3, 1) != "1" | `w' < 3 {

@@ -5940,8 +5940,10 @@ real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar 
 	class SaomTermData scalar td, td2		// two variables: addterm() keeps a pointer to its argument
 	pointer(class SaomGraph scalar) scalar pg
 	pointer(real matrix) scalar pm
-	real matrix Lw, Kw, T, X, Xo, Tall, ties
-	real scalar pd, k, nmem
+	real matrix Lw, Kw, T, X, Xo, Tall, ties, blk
+	real colvector gcode
+	real rowvector pgrp, pidx
+	real scalar pd, k, nmem, isgrp
 	if (!SaomNativeAvailable() | SaomNativePluginVersion() < 414) {
 		errprintf("{p 0 2 2}nwsaom: history needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation of its simulation.{p_end}\n")
 		exit(198)
@@ -5954,7 +5956,28 @@ real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar 
 	Kw = J(n, n, 0)		// first wave of the run of consecutive observed waves that ends at Lw (a missing value breaks a run)
 	Tall = J(n, 0, 0)
 	nmem = 0
+	// groups(): the waves are the virtual waves of the chain (SaomGroupsWave()); period pd belongs to group pgrp[pd]. Each group's memory comes
+	// from its own waves only: it starts empty at the group's first wave (no memory across the joins of the chain, nor from the waves at which
+	// the group's block is held at its first wave before its periods), and the matrix of a period carries memory only inside the block of
+	// the period's group (the other actors are inactive; their ties are carried unchanged, encoded as present / never tied)
+	isgrp = SaomGroupsMode()
+	if (isgrp) {
+		gcode = SaomGroupsId()
+		pgrp = SaomGroupsPeriodGroup()
+		pidx = SaomGroupsPeriodIdx()
+		if (rows(gcode) != n | cols(pgrp) != W - 1) {
+			errprintf("nwsaom: history: the groups of the virtual waves do not match the waves.\n")
+			exit(498)
+		}
+	}
 	for (pd=1; pd<=W-1; pd++) {
+		if (isgrp) {
+			blk = (gcode :== pgrp[pd]) * (gcode :== pgrp[pd])'
+			if (pidx[pd] == 1) {
+				Lw = Lw :* (1 :- blk)
+				Kw = Kw :* (1 :- blk)
+			}
+		}
 		pg = findexternal("__nwsaom_last_G" + strofreal(pd))
 		if (pg == NULL) {
 			errprintf("nwsaom: history: the network of wave " + strofreal(pd) + " is not available.\n")
@@ -5976,6 +5999,7 @@ real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar 
 		//   present: 1 + r, r = pd - k + 0.5 (an imputed tie at a missing value: a new episode, r = 0.5); never tied: 0
 		T = (1 :- X) :* (Lw :> 0) :* -(((pd :- Lw) :- 0.5) :+ 4096 :* (Lw :- Kw :+ 1))
 		T = T :+ X :* (1 :+ (Xo :* (pd :- Kw :+ 0.5) :+ (1 :- Xo) :* 0.5))
+		if (isgrp) T = T :* blk :+ (1 :- blk) :* X :* 1.5
 		_diag(T, (lambda \ tau \ simw \ J(n - 3, 1, 0)))		// the plugin reads lambda, tau and w from the diagonal (shared by every effect of M)
 		nmem = nmem + sum(T :< 0)
 		Tall = (Tall, T)
@@ -9787,7 +9811,9 @@ void SaomModelSubsetBegin(class SaomModel scalar M, real scalar h) {
 	real colvector code, idx
 	real matrix wl, reg, val, tmp
 	real rowvector pg, perh
-	real scalar t, N, r, q, Pt, Ph, nT
+	real scalar t, N, r, q, Pt, Ph, nT, ishist
+	real matrix E
+	real colvector dg
 	string rowvector fld
 	pointer(class SaomTermData scalar) scalar tdp
 	real matrix nc
@@ -9823,7 +9849,23 @@ void SaomModelSubsetBegin(class SaomModel scalar M, real scalar h) {
 		else if (rows((*tdp).attr) == N) (*tdp).attr = (*tdp).attr[idx, .]
 		if (rows((*tdp).levels) == N & cols((*tdp).levels) == 1) (*tdp).levels = (*tdp).levels[idx, .]
 		if (rows((*tdp).edgecovmat) == N & cols((*tdp).edgecovmat) == N) (*tdp).edgecovmat = (*tdp).edgecovmat[idx, idx]
-		if (rows((*tdp).edgecovpd) > 0 | rows((*tdp).attrpd) > 0) {
+		ishist = 0
+		if (rows((*tdp).edgecovpd) == N & rows((*tdp).levels) >= 1) ishist = ((*tdp).levels[1] >= 760 & (*tdp).levels[1] <= 763)
+		if (ishist) {
+			// the history memory: the period-start matrices of the group's periods, cut down to its actors; the settings lambda, tau, w
+			// travel on the first three diagonal cells
+			tmp = J(rows(idx), 0, 0)
+			for (q=1; q<=cols(perh); q++) {
+				E = (*tdp).edgecovpd[., ((perh[q]-1)*N+1)..(perh[q]*N)]
+				dg = (E[1,1] \ E[2,2] \ E[3,3] \ J(max((rows(idx) - 3, 0)), 1, 0))
+				E = E[idx, idx]
+				_diag(E, dg)
+				tmp = (tmp, E)
+			}
+			(*tdp).edgecovpd = tmp
+			(*tdp).edgecovmat = tmp[., 1..rows(idx)]
+		}
+		else if (rows((*tdp).edgecovpd) > 0 | rows((*tdp).attrpd) > 0) {
 			errprintf("{p 0 2 2}nwsaom: estat after a fit with groups is not available together with changing covariates.{p_end}\n")
 			exit(198)
 		}

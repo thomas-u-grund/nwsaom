@@ -1590,7 +1590,7 @@ program nwsaom, eclass
 	_nwsaom_nx, nodes(`nodes') nwaves(`__ns_nwaves') center(`__ns_ctr') xparam(`xparam') tm(`__ns_tm') tmna(`=max(0, real("`__ns_tm_na'"))') tmne(`=max(0, real("`__ns_tm_ne'"))') netx(`netx') ownx(`ownx') dyadx(`dyadx') tvdyadcov(`tvdyadcov') tvdyadcovrecip(`tvdyadcovrecip') tvdyadx(`tvdyadx') tvnames(`__ns_tvnames')
 	local __ns_el "`__ns_el' `r(efflist)'"
 	if "`__ns_hist'" != "" {
-		_nwsaom_history reg, n(`nodes') w(`__ns_nwaves') m(`__ns_hasmissnet') u(`unconditional') f(`__ns_coev'`__ns_tm'`__ns_multi'`=`__ns_scodes'>0') o(`symmetric'`symtype'`groups'`ml'`present'`joinat'`leaveat'`structural'`settings'`gmm') i(`interact')
+		_nwsaom_history reg, n(`nodes') w(`__ns_nwaves') m(`__ns_hasmissnet') u(`unconditional') f(`__ns_coev'`__ns_tm'`__ns_multi'`=`__ns_scodes'>0') o(`symmetric'`symtype'`ml'`present'`joinat'`leaveat'`structural'`settings'`gmm') i(`interact')
 		local __ns_el "`__ns_el' `__ns_hist'"
 	}
 	foreach __dk in absdiffx egoxaltx {
