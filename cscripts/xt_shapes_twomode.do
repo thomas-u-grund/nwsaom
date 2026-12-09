@@ -78,8 +78,9 @@ foreach spec in "wave1(tm1) wave2(tm2)" "waves(tm1 tm2)" "waves(tm1 tm2 tm3)" {
 			}
 		}
 		nwdrop ts_*
+		* estat gof works after a two-mode fit (outdegree and indegree distributions); estat mems is still refused
 		capture noisily estat gof, nsim(10) seed(1)
-		assert _rc == 198
+		assert _rc == 0
 		capture noisily estat mems, effect(outdegree) macro(xt_mties) nsim(20) seed(1) nodots
 		assert _rc == 198
 		estat importance

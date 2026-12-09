@@ -209,10 +209,13 @@ local cn : colnames e(b)
 assert strpos("`cn'", "net1_x_crprod") > 0
 estat timetest
 assert r(p) < .
-foreach sub in "simulate, nsim(2)" "gof, nsim(10)" "importance" "mems, effect(net1_outdegree) macro(xt_mties) nsim(20)" {
+* estat simulate, gof and importance work after nwsaom multinet (two one-mode networks); estat mems is refused
+foreach sub in "simulate, nsim(2)" "gof, nsim(10)" "importance" {
 	capture noisily estat `sub'
-	assert _rc == 198
+	assert _rc == 0
 }
+capture noisily estat mems, effect(net1_outdegree) macro(xt_mties) nsim(20)
+assert _rc == 198
 nwsaom refit, k3(60) seed(2)
 assert e(refit_runs) == 1 & inlist(e(refit_converged), 0, 1)
 assert "`e(cmd)'" == "nwsaom_multinet"

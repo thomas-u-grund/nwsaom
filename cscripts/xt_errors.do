@@ -132,8 +132,8 @@ global XT_SIMCHK 1
 * ---------------------------------------------------------------------------------------------------------------------------
 * nwsaom.ado:280 nwunab ..., min(2) -> Stata unab: too few names
 xt_err 102 : nwsaom, waves(dn1) outdegree reciprocity k3(60)
-* nwunab -> Stata unab: name not found
-xt_err 111 : nwsaom, waves(dn1 nosuchnet dn3) outdegree reciprocity k3(60)
+* nwunab (core, since 3.52: unknown names stop at once) -> errNWsNotFound 482 (was Stata unab 111)
+xt_err 482 : nwsaom, waves(dn1 nosuchnet dn3) outdegree reciprocity k3(60)
 * _nwsyntax.ado:71 errNWsNotFound
 xt_err 482 : nwsaom, wave1(nosuchnet) wave2(dn2) outdegree reciprocity k3(60)
 * nwsaom.ado:278 wave1()/wave2() together with waves()
@@ -305,7 +305,8 @@ nwset, mat(D2) directed name(dm2) nooutput
 nwsaom, waves(tn1 tn2) outdegree k0(10) k3(60) seed(3)
 xt_esnap
 xt_dsnap
-xt_err 198 : estat gof, nsim(10)
+* estat gof works after a two-mode fit since 1.11 (outdegree and indegree distributions); only estat mems is refused
+xt_err 0 : estat gof, nsim(10)
 xt_err 198 : estat mems, effect(outdegree) macro(xt_mties) nsim(20)
 * nwsaom.ado:497 actormode() not 1 or 2; nwsaom.ado:505 an effect a two-mode network does not have
 xt_err 198 : nwsaom, waves(tn1 tn2) outdegree actormode(3) k3(60)
