@@ -96,7 +96,6 @@ The \nNotImpl{} rows that are not implemented are of these kinds.
 \item[Effects that RSiena cannot evaluate or does not offer (34 rows).] \texttt{siena07} stops or returns nothing useful for these combinations, so there is nothing to compare with and \nwsaom{} refuses them with an error message (Table below and Section~\ref{sec:cannoteval}).
 \item[Network effects of a continuous behavior whose statistic is not reproduced (5 rows).] For four effects (\texttt{sameXTransTrip}, \texttt{diffXTransTrip}, \texttt{sameXTransRecTrip}, \texttt{diffXTransRecTrip}) the counts of \texttt{siena07} with a continuous covariate differ from the exact comparison of values that every other same/different effect uses, and for \texttt{IndTies} the statistic differs from \texttt{siena07}'s; \nwsaom{} refuses them rather than report a different statistic.
 \item[Placeholders (2 rows).] \texttt{minXAlt} and \texttt{maxXAlt} in a non-directed network with unspecified variables are entries of RSiena's effects table that \texttt{siena07} does not offer.
-\item[One further effect.] \texttt{sameWXClosure} for a two-mode network with the co-evolving behavior as its covariate inside \texttt{nwsaom multinet} (a two-mode member and a behavior can be combined, but the behavior is not offered as the covariate of a cross-network effect of the two-mode member).
 \end{description}
 \noindent In addition \nNotPlanned{} rows are not implemented: the unspecified interaction effect of a continuous behavior and the changing-covariate statistics of the generalised method of moments.
 

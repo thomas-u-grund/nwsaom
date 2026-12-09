@@ -2144,6 +2144,10 @@ UPDATES = [
       set=dict(status='NOT IMPLEMENTED', nwsaom_option='', nwsaom_roles='', validated='', notes='Not implemented: RSiena reports the effect as not meaningful for a continuous variable (its statistic is always 0).')),
  dict(match=dict(shortName='totGroupEgoX', varType='one-mode network', context='continuous variable'),
       set=dict(status='NOT IMPLEMENTED', nwsaom_option='', nwsaom_roles='', validated='', notes='Not implemented: RSiena reports the effect as not meaningful for a continuous variable (its statistic is always 0).')),
+ # 2026-12-09: sameWXClosure of a two-mode member with the behavior of the actors as the covariate (nwsaom multinet, no new plugin code)
+ dict(match=dict(shortName='sameWXClosure', varType='two-mode network', context='another network + a behavior variable'),
+      set=dict(status='IMPLEMENTED (as cross1(samewxclosure:behavior))', nwsaom_option='cross1(samewxclosure:behavior) / cross2(samewxclosure:behavior)', nwsaom_roles='eval', validated='yes',
+      notes='nwsaom multinet with a two-mode member and behavior() of the actors: observed statistic 62 equals the siena07 target; estimates (density 0.29-0.30, effect -0.31 to -0.34, se 0.6-0.7) equal the mean of five siena07 seeds (0.291, -0.327, se 0.659). The other cross-network effects with the behavior as covariate are still refused together with a two-mode member.')),
 ]
 def main():
     global UPDATES
