@@ -5,6 +5,11 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-09
+
+### Fixed
+- **A fresh `net install nwsaom` lacked the helper file `_nwsaom_history.ado`** (1.12.0 only): every `nwsaom` call stopped with "command _nwsaom_history is unrecognized". The file is now in the package; the release checks compare the package file list with the files of the repository. No other change.
+
 ## [1.12.0] - 2026-12-09
 
 Summary: 1,159 of the 1,201 effects of RSiena 1.6.6 are implemented. New: the generalized method of moments beyond the directed one-mode case, many more effects of a continuous behavior (network effects, interactions, the Wiener parameter), a cross-network effect with a two-mode network, and relational-history effects (`history`, `historygwesp()`). Needs the native plugin of this release (the Linux and Windows plugins are built by the CI after the push) and the rebuilt Mata libraries.

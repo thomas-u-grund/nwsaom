@@ -4,7 +4,7 @@ d Thomas U. Grund, RWTH Aachen University, www.grund.co.uk
 d email: thomas.u.grund@gmail.com
 d GPL-3. Requires the core package nwcommands.
 d Requires nwcommands (core), version 3.52.0 or later
-d Version: 1.12.0
+d Version: 1.12.1
 d Distribution-Date: 09dec2026
 f _nwsaom_chkbin.ado
 f _nwsaom_dlgprep.ado
@@ -19,6 +19,7 @@ f _nwsaom_defparm.ado
 f _nwsaom_offset.ado
 f _nwsaom_mlmiss.ado
 f _nwsaom_gmm.ado
+f _nwsaom_history.ado
 f _nwsaom_groups.ado
 f _nwsaom_groupsml.ado
 f _nwsaom_bayesh.ado

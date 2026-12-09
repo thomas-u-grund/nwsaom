@@ -29,4 +29,8 @@ for f in sorted(glob.glob(os.path.join(root, "native", "*.c")) + glob.glob(os.pa
     rel = os.path.relpath(f, root)
     if rel not in listed:
         print("native source " + rel + " is not in nwsaom.pkg"); rc = 1
+# every command, helper and help file of the repository root must be in nwsaom.pkg (net install installs exactly these files)
+for f in sorted(glob.glob(os.path.join(root, "*.ado")) + glob.glob(os.path.join(root, "*.sthlp")) + glob.glob(os.path.join(root, "*.dlg"))):
+    if os.path.basename(f) not in listed:
+        print(os.path.basename(f) + " is not in nwsaom.pkg (a fresh net install would lack it)"); rc = 1
 sys.exit(rc)

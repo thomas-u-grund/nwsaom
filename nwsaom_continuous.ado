@@ -1,4 +1,4 @@
-*! version 1.12.0  09dec2026 nwsaom continuous: a continuous behavior variable (RSiena's sienaDependent(type = "continuous"))
+*! version 1.12.1  09dec2026 nwsaom continuous: a continuous behavior variable (RSiena's sienaDependent(type = "continuous"))
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -320,7 +320,7 @@ program define nwsaom_continuous, eclass
 	ereturn local cmd "nwsaom_continuous"
 	ereturn local estat_cmd "nwsaom_estat"
 	ereturn local cmdline `"`__ct_cmdline'"'
-	ereturn local version "1.12.0"
+	ereturn local version "1.12.1"
 	_nwsaom_postengine
 	di
 	di as text "{p 0 0 2}Network and continuous behavior (`=cond("`__gmmitems'" != "", "Generalized ", "")'Method of Moments), `nw' waves, `nodes' actors{p_end}"
