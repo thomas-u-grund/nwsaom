@@ -10959,6 +10959,7 @@ struct SaomNetFit scalar SaomRMCoreGMMg(transmorphic C, pointer(function) scalar
 	while (1) {
 		(*simfn)(C, par0, kp1, 1, Zdev, Zsco, Zp1, Sp1)
 		Dhat = SaomJacobianPerPeriod(Zp1, Sp1, cols(Zp1) / ptot, ptot)
+		if (findexternal("__nwsaom_rm_dhook") != NULL) Dhat = (*(*findexternal("__nwsaom_rm_dhook")))(C, par0, Dhat)
 		if (any(diagonal(Dhat)[F] :<= 0) & kp1 < 200) {
 			kp1 = kp1 * 2
 			continue
@@ -13951,7 +13952,7 @@ void SaomContSimManyCB(struct SaomContCtx scalar C, real rowvector par, real sca
 /* Gw: the waves of the network, Zw: the waves of the continuous behavior, M: the network model (terms that read z registered as for a co-evolving behavior),
    contcodes: the plugin codes of the SDE effects (feedback first, intercept second); theta0N / theta0C starting values (missing: data-derived) */
 struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowvector Gw, class SaomModel scalar M, pointer(real colvector) rowvector Zw,
-	real rowvector contcodes, real rowvector theta0N, real rowvector theta0C, real scalar K0, real scalar K3, real scalar firstg) {
+	real rowvector contcodes, real rowvector theta0N, real rowvector theta0C, real scalar K0, real scalar K3, real scalar firstg, | real scalar ng) {
 	struct SaomContFit scalar fit
 	struct SaomContCtx scalar C
 	struct SaomNativeConfig scalar cfg
@@ -13962,6 +13963,7 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 	real colvector allz
 	pointer(real matrix) rowvector noev
 	external pointer(function) scalar __nwsaom_rm_dhook
+	if (args() < 10) ng = 0
 	P = cols(Gw) - 1
 	if (cols(Zw) != P + 1) {
 		errprintf("{p 0 2 2}nwsaom continuous: the network and the continuous behavior need the same number of waves{p_end}\n")
@@ -13999,7 +14001,7 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 	sm = saom_similarity_mean(Zw, zmax - zmin)
 	// the starting values
 	sd0 = SaomContStart(Zw)
-	thN = (cols(theta0N) == pN & !any(theta0N :>= .) ? theta0N : J(1, pN, 0))
+	thN = (cols(theta0N) == pN - ng & !any(theta0N :>= .) ? (theta0N, J(1, ng, 0)) : (cols(theta0N) == pN & !any(theta0N :>= .) ? theta0N : J(1, pN, 0)))
 	thC = (cols(theta0C) == pC & !any(theta0C :>= .) ? theta0C : J(1, pC, 0))
 	if (!(cols(theta0C) == pC & !any(theta0C :>= .))) {
 		thC[1] = sd0[1]
@@ -14019,6 +14021,11 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 	for (pd=1; pd<=P; pd++) {
 		if (hasdyn) SaomBehSimSync(M, *Zw[pd])
 		C.target[pd, 1..pN] = M.full_statistic(*Gw[pd+1])
+		if (ng > 0) {
+			// the GMoM statistics are statistics of the END state of the behavior
+			SaomBehSimSync(M, *Zw[pd+1])
+			C.target[pd, (pN-ng+1)..pN] = M.full_statistic(*Gw[pd+1])[(pN-ng+1)..pN]
+		}
 		A = SaomContAdj(*Gw[pd])
 		for (k=1; k<=pC; k++) {
 			C.target[pd, pN + k] = sum(*Zw[pd+1] :* SaomContTContrib(contcodes[k], A, *Zw[pd], *Zw[pd+1], om))
@@ -14031,13 +14038,14 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 	par0 = (thN, thC, rN0, rC0)
 	israte = (J(1, p, 0), J(1, 2 * P, 1))
 	__nwsaom_rm_dhook = &SaomContDhook()
-	nf = SaomRMCore(C, &SaomContSimManyCB(), par0, p, israte, 1 :- israte, K0, K3, firstg)
+	if (ng > 0) nf = SaomRMCoreGMMg(C, &SaomContSimManyCB(), par0, (pN-ng+1)..pN, israte, K0, K3, firstg)
+	else nf = SaomRMCore(C, &SaomContSimManyCB(), par0, p, israte, 1 :- israte, K0, K3, firstg)
 	rmexternal("__nwsaom_rm_dhook")
 	fit.par = nf.par
 	fit.tconv = nf.tconv
 	fit.Vfull = nf.Vfull
 	fit.tconvMax = nf.tconvMax
-	fit.pN = pN; fit.pC = pC; fit.P = P
+	fit.pN = pN - ng; fit.pC = pC; fit.P = P
 	fit.target = C.target
 	SaomBatchCleanup()
 	SaomNativeCleanupFrame()

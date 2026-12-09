@@ -506,7 +506,8 @@ estimation: the rates are estimated as parameters. Needs {opt waves()}. Works wi
 dyads that are missing at either end of the period, as RSiena), with composition change ({opt present()}, {opt joinat()}, {opt leaveat()}) and with {opt groups()}, also with a co-evolving
 behavior and composition change or groups. For a non-directed relation ({opt symmetric}; checked against RSiena for the forcing and the confirmation model, the other model types run but are not
 cross-checked) RSiena has only the statistics of covariates and, with a co-evolving behavior, of the behavior as the covariate: use
-{cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} ({cmd:egox:behavior} and {cmd:simx:behavior} with {opt behavior()}) there. Not with {opt ml}, {opt fix()}, and not with a co-evolving behavior together with {opt missnet()} or {opt missbeh()}. The statistics that
+{cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} ({cmd:egox:behavior} and {cmd:simx:behavior} with {opt behavior()}) there. Not with {opt ml}, {opt fix()}, and not
+with a co-evolving behavior together with {opt missnet()} or {opt missbeh()}. The statistics that
 involve a second network are an option of {helpb nwsaom##multinet:nwsaom multinet}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the
 statistics{p_end}
 {synopt:{opt noallowonly}}Switch off RSiena's {cmd:allowOnly} rule. By default, as in RSiena (data created with {cmd:allowOnly = TRUE}), a period in which the observed network only gains ties (or only
@@ -758,7 +759,7 @@ jumpSharedIn, sameWXClosure, ..., covNetNet, homCovNetNet, ..., inPopIntnX, ...,
 {title:A continuous behavior: nwsaom continuous}
 
 {p 8 17 2}
-{cmd:nwsaom continuous,} {opt net(namelist)} {opt z(varlist)} [{opt eff:ects(effects)} {opt ze:ffects(effects)} {opt theta0(numlist)} {opt fix(namelist)}
+{cmd:nwsaom continuous,} {opt net(namelist)} {opt z(varlist)} [{opt eff:ects(effects)} {opt ze:ffects(effects)} {opt theta0(numlist)} {opt fix(namelist)} {opt gmm(statlist)}
 {opt k0(#)} {opt k3(#)} {opt firstg(#)} {opt seed(#)} {opt ci} {opt level(#)} {it:display_options}]
 
 {p 4 4 2}
@@ -783,7 +784,11 @@ recipDeg root, outInBalance, nonRecipDeg root; {it:effect1}{cmd:#}{it:effect2} a
 for example {cmd:avalt#indeg}: RSiena's unspecified interaction effect, shown as {cmd:cont_avalt_x_indeg}).
 The estimation is unconditional Method of Moments; the starting values of feedback, intercept and the scale parameters are the maximum-likelihood
 values of the model without the network, as RSiena. {opt theta0()} gives the starting values of all effects in the order of the coefficients (network effects, then {cmd:cont_feedback},
-{cmd:cont_intercept} and {opt ze:ffects()}); {opt fix()} holds the named effects (or {cmd:_all}) at those values. {cmd:e(rates)} has the estimated network rates and scale parameters with their
+{cmd:cont_intercept} and {opt ze:ffects()}); {opt fix()} holds the named effects (or {cmd:_all}) at those values. {opt gmm(egox:behavior simx:behavior)} estimates by RSiena's
+generalized method of moments with the statistics egoX_gmm and simX_gmm of the continuous behavior as the covariate (the sum over the actors of the centred end value
+times the outdegree, the sum over the
+ties of the similarity of the end values; they have no parameter; not with {opt theta0()} or {opt fix()}); the result {cmd:e(gmm)} lists them. RSiena's own estimates
+converge poorly with these statistics. {cmd:e(rates)} has the estimated network rates and scale parameters with their
 standard errors. {bf:Native plugin only.} Postestimation commands are not available after this command.
 
 
@@ -835,12 +840,14 @@ Co-evolution models start their rates from the closed form, as with {opt theta0(
 
 {pstd}
 {bf:Generalized method of moments with the second network.} {opt gmm(statlist)} estimates the two networks by RSiena's generalized method of moments ({cmd:gmm = TRUE}) with extra statistics
-that involve both networks (also when the first network is non-directed or two-mode): {cmd:crprod} ({cmd:crprod_gmm}: the number of ties of the first network that are also ties of the second network at the end of the period), {cmd:from}
+that involve both networks (also when the first network is non-directed or two-mode): {cmd:crprod} ({cmd:crprod_gmm}: the number of ties of the first network that are
+also ties of the second network at the end of the period), {cmd:from}
 ({cmd:from_gmm}: for every tie i->j of the first network the number of ties of the second network that end in j) and {cmd:to} ({cmd:to_gmm}: the number of two-paths i->h in the second
 and h->j in the first network); they are statistics of the end state of both networks and have no parameter. A statistic acts on the first network;
 {cmd:net2:}{it:name} (for example {cmd:gmm(net2:from)}) puts it on the second network. The observed values equal RSiena's targets. Without a behavior; not with
 {opt ml}, {opt theta0()}, {opt fix()} or {opt tvcov()}. The first network may be non-directed ({opt sym1}) or two-mode, the second one directed, non-directed or a one-mode network on the
-actors of a two-mode first network ({cmd:to} of the two-mode network on the one-mode network, {cmd:net2:from} of the one-mode network on the two-mode one; RSiena offers no other statistic there). Convergence statistics refer to the weighted moment conditions, see {opt gmm()} of {helpb nwsaom}.
+actors of a two-mode first network ({cmd:to} of the two-mode network on the one-mode network, {cmd:net2:from} of the one-mode network on the two-mode one; RSiena offers
+no other statistic there). Convergence statistics refer to the weighted moment conditions, see {opt gmm()} of {helpb nwsaom}.
 Example: {cmd:nwsaom multinet, net1(f1 f2 f3) net2(g1 g2 g3) eff1(outdegree reciprocity transtrip) eff2(outdegree reciprocity) gmm(crprod from)}.{p_end}
 
 {pstd}

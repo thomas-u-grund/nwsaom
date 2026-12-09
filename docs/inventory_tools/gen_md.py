@@ -72,7 +72,7 @@ a('| Rank | RSiena effect(s) | Why it matters / what nwsaom has instead |')
 a('|---:|---|---|')
 for t in top: a('| %s | %s | %s |'%t)
 a('')
-a('Other gaps not ranked: GMoM statistics of a changing covariate (`egoX_gmm`, `simX_gmm`; RSiena's own targets are not reproducible) and of a continuous variable, settings effects (`settingSizeAct` ...; no settings concept), continuous (SDE) dependent variables (NOT PLANNED), Siena Bayes / maximum likelihood (not planned, DECISIONS 49; an siena08-style meta-analysis is planned).\n')
+a('Other gaps not ranked: GMoM statistics of a changing covariate (`egoX_gmm`, `simX_gmm`; the targets of RSiena itself are not reproducible), settings effects (`settingSizeAct` ...; no settings concept), continuous (SDE) dependent variables (NOT PLANNED), Siena Bayes / maximum likelihood (not planned, DECISIONS 49; an siena08-style meta-analysis is planned).\n')
 # verification
 syn=''.join(open(DEV+'/nwsaom.ado').readlines()[190:215]).lower()
 ado=open(DEV+'/nwsaom.ado').read(); mata=open(DEV+'/unw_saom.do').read(); hlp=open(DEV+'/nwsaom.sthlp').read(); c=open(DEV+'/native/saom_sim.c').read()

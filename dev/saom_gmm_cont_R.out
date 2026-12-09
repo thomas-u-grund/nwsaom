@@ -1,0 +1,38 @@
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpO3Mtj5/Siena1aa17876e779.txt .
+This is a temporary file for this R session.
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpO3Mtj5/Siena1aa14656f6b8.txt .
+This is a temporary file for this R session.
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpO3Mtj5/Siena1aa1775fce1b.txt .
+This is a temporary file for this R session.
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpO3Mtj5/Siena1aa132d48bd7.txt .
+This is a temporary file for this R session.
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpO3Mtj5/Siena1aa12028ea53.txt .
+This is a temporary file for this R session.
+SDE init parameters:  -1.279641 1.359916 0.2276689 0.2585673 
+SDE par stand errors: 0.342069 0.3665156 0.05660985 0.06851138 
+targets (rates, outdegree, reciprocity, egoX_gmm, simX_gmm, feedback, intercept, scale 1-2; summed over periods): 40 57 381 88 44.9325 28.1366 47.2164 32.5436 8.1833 8.1709 
+theta (rates 1-2, outdegree, reciprocity, feedback, intercept, scale 1-2), mean over 5 seeds:
+[1]  1.424  2.033  0.287  0.488 -1.463  1.853  0.248  0.278
+theta sd:
+[1] 0.038 0.114 0.057 0.075 0.399 0.914 0.149 0.334
+se, mean:
+[1] 0.230 0.283 0.196 0.246 0.443 0.521 0.083 0.073
+max tconv: 10.296 3.623 2.282 1.257 33.835 

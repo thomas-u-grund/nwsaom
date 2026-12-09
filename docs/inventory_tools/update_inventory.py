@@ -2180,6 +2180,12 @@ UPDATES = [
  dict(match=dict(shortName='to_gmm', varType='gmm (two-mode network)'),
       set=dict(status='IMPLEMENTED (as nwsaom multinet gmm(net1:to))', nwsaom_option='nwsaom multinet with a two-mode net1 and a one-mode net2 on its actors, gmm(net1:to)', nwsaom_roles='gmm', validated='yes',
       notes='Observed statistic 253 equals the siena07 target (also from_gmm of the one-mode network on the two-mode one, gmm(net2:from)); estimates agree with five siena07 seeds. Two two-mode networks in one model are not available in nwsaom multinet.')),
+ dict(match=dict(shortName='egoX_gmm', varType='gmm (one-mode network)', context='continuous variable'),
+      set=dict(status='IMPLEMENTED (as gmm(egox:behavior) of nwsaom continuous)', nwsaom_option='nwsaom continuous, gmm(egox:behavior)', nwsaom_roles='gmm', validated='yes',
+      notes='Observed statistic 44.9325 equals the siena07 target; estimates agree with the means of five siena07 seeds within siena07s own Monte Carlo spread (siena07 converges poorly with these statistics: max t ratio 34).')),
+ dict(match=dict(shortName='simX_gmm', varType='gmm (one-mode network)', context='continuous variable'),
+      set=dict(status='IMPLEMENTED (as gmm(simx:behavior) of nwsaom continuous)', nwsaom_option='nwsaom continuous, gmm(simx:behavior)', nwsaom_roles='gmm', validated='yes',
+      notes='Observed statistic 28.1366 equals the siena07 target; estimates as for egoX_gmm.')),
 ]
 def main():
     global UPDATES

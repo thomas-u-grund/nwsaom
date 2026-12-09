@@ -12,14 +12,15 @@ capture mata: mata drop __nwsaom_ct_post()
 mata:
 /* nwsaom continuous: estimates the model and posts the results (the network waves are in __nwsaom_mn_Gs1, the continuous waves in __nwsaom_mn_Bw) */
 void __nwsaom_ct_post(string rowvector conteff, real rowvector theta0, real scalar K0, real scalar K3, real scalar firstg,
-	string scalar bname, string scalar Vname, string scalar ratename, string scalar tcname, string scalar ncoefname, string scalar targetname) {
+	string scalar bname, string scalar Vname, string scalar ratename, string scalar tcname, string scalar ncoefname, string scalar targetname, | string scalar gmmitems) {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1
 	external class SaomModel scalar __nwsaom_mn_M1
 	external pointer(real colvector) rowvector __nwsaom_mn_Bw
 	struct SaomContFit scalar fit
 	string rowvector nm, cn
 	real rowvector codes, t0N, t0C, allc
-	real scalar p, P, k, j, pN
+	real scalar p, P, k, j, pN, ng, pkeep
+	string rowvector gi
 	nm = SaomContNames()
 	allc = SaomContCodes()
 	codes = (allc[1], allc[2])
@@ -49,7 +50,22 @@ void __nwsaom_ct_post(string rowvector conteff, real rowvector theta0, real scal
 		for (k=1; k<=pN; k++) t0N[k] = 0
 		if (SaomHasOutdegree(__nwsaom_mn_M1)) t0N[SaomOutdegreeIdx(__nwsaom_mn_M1)] = SaomOutdegreeStart(__nwsaom_mn_Gs1, 0)
 	}
-	fit = SaomEstimateCont(__nwsaom_mn_Gs1, __nwsaom_mn_M1, __nwsaom_mn_Bw, codes, t0N, t0C, K0, K3, firstg)
+	ng = 0
+	if (args() >= 12) if (gmmitems != "") {
+		// GMoM statistics of the continuous behavior as the covariate (RSiena's egoX_gmm and simX_gmm): the terms behegox / behsim of the model, no parameter
+		gi = tokens(gmmitems)
+		pkeep = __nwsaom_mn_M1.nterms
+		for (k=1; k<=cols(gi); k++) {
+			SaomMNAddEff(__nwsaom_mn_M1, (gi[k] == "egox:behavior" ? "behegox" : "behsim"), "", (*__nwsaom_mn_Gs1[1]).n, 0)
+			__nwsaom_mn_M1.coefnames[sum(__nwsaom_mn_M1.npar[1..__nwsaom_mn_M1.nterms])] = "gmm_" + subinstr(gi[k], ":", "_")
+		}
+		ng = cols(gi)
+		pN = __nwsaom_mn_M1.nparam()
+		t0N = J(1, pN - ng, 0)
+		if (SaomHasOutdegree(__nwsaom_mn_M1)) t0N[SaomOutdegreeIdx(__nwsaom_mn_M1)] = SaomOutdegreeStart(__nwsaom_mn_Gs1, 0)
+	}
+	fit = SaomEstimateCont(__nwsaom_mn_Gs1, __nwsaom_mn_M1, __nwsaom_mn_Bw, codes, t0N, t0C, K0, K3, firstg, ng)
+	if (ng > 0) SaomGmmTrim(__nwsaom_mn_M1, pkeep)
 	p = fit.pN + fit.pC
 	P = fit.P
 	st_matrix(bname, fit.par[1..p])
@@ -74,13 +90,30 @@ program define nwsaom_continuous, eclass
 		local __ct_cmdline = trim(substr(`"`__ct_cmdline'"', 2, .))
 	}
 	local __ct_cmdline `"nwsaom continuous, `__ct_cmdline'"'
-	syntax , NET(string) Z(string) [ EFFects(string) ZEFFects(string) THETA0(numlist) FIX(string) ///
+	syntax , NET(string) Z(string) [ EFFects(string) ZEFFects(string) THETA0(numlist) FIX(string) GMM(string) ///
 		K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) * ]
 	local __ct_tabopts `"`options'"'
 	_nwsaom_tabopts __ct_t check, `__ct_tabopts'
 	if `seed' != -1 set seed `seed'
 	foreach __m in fixmask score_D score_S score_m score_fix score_par score_Zp score_Sp mn_theta0 {
 		capture mata: mata drop __nwsaom_`__m'
+	}
+	// gmm(): RSiena's generalized method of moments with the statistics of the continuous behavior as the covariate (egoX_gmm, simX_gmm)
+	local __gmmitems ""
+	if `"`gmm'"' != "" {
+		if "`theta0'`fix'" != "" {
+			di "{p 0 0 2}{err}gmm() is not available together with theta0() or fix().{p_end}"
+			error 198
+		}
+		foreach __g of local gmm {
+			local __g = lower("`__g'")
+			if !inlist("`__g'", "egox:behavior", "simx:behavior") {
+				di "{p 0 0 2}{err}gmm(): `__g' is not a GMoM statistic of a continuous behavior; the statistics are egox:behavior and simx:behavior (RSiena's egoX_gmm and simX_gmm).{p_end}"
+				error 198
+			}
+			local __gmmitems `__gmmitems' `__g'
+		}
+		local __gmmitems : list uniq __gmmitems
 	}
 	local nw : word count `net'
 	local nc : word count `z'
@@ -228,7 +261,7 @@ program define nwsaom_continuous, eclass
 	local __t0 "J(1, 0, 0)"
 	if "`theta0'" != "" local __t0 "strtoreal(tokens(`"`theta0'"'))"
 	capture mata: SaomContFlag(0)
-	capture noisily mata: __nwsaom_ct_post(tokens("`__conteff'"), `__t0', `k0', `k3', `firstg', "`b'", "`V'", "`R'", "`tc'", "__NWSAOM_CT_COEFNAMES__", "`tg'")
+	capture noisily mata: __nwsaom_ct_post(tokens("`__conteff'"), `__t0', `k0', `k3', `firstg', "`b'", "`V'", "`R'", "`tc'", "__NWSAOM_CT_COEFNAMES__", "`tg'", "`__gmmitems'")
 	local __ct_rc = _rc
 	capture mata: rmexternal("__nwsaom_rm_dhook")
 	if `__ct_rc' exit `__ct_rc'
@@ -237,7 +270,23 @@ program define nwsaom_continuous, eclass
 	matrix colnames `b' = `__cn'
 	matrix colnames `V' = `__cn'
 	matrix rownames `V' = `__cn'
-	matrix colnames `tg' = `__cn'
+	local __tgn "`__cn'"
+	if "`__gmmitems'" != "" {
+		// the target has the statistics of gmm() after those of the network, before those of the behavior
+		local __nnet : word count `__cnnet'
+		local __tgn ""
+		forvalues __k = 1/`__nnet' {
+			local __tgn `__tgn' `: word `__k' of `__cn''
+		}
+		foreach __g of local __gmmitems {
+			local __tgn `__tgn' gmm_`=subinstr("`__g'", ":", "_", 1)'
+		}
+		local __np : word count `__cn'
+		forvalues __k = `=`__nnet' + 1'/`__np' {
+			local __tgn `__tgn' `: word `__k' of `__cn''
+		}
+	}
+	matrix colnames `tg' = `__tgn'
 	ereturn post `b' `V', depname(SAOM) obs(`nodes')
 	ereturn matrix target = `tg'
 	ereturn scalar nwaves = `nw'
@@ -251,13 +300,14 @@ program define nwsaom_continuous, eclass
 	matrix `tc' = `tc'
 	ereturn matrix tconv = `tc'
 	ereturn scalar tconv_max = scalar(`tc'_max)
+	if "`__gmmitems'" != "" ereturn local gmm "`__gmmitems'"
 	ereturn local cmd "nwsaom_continuous"
 	ereturn local estat_cmd "nwsaom_estat"
 	ereturn local cmdline `"`__ct_cmdline'"'
 	ereturn local version "1.11.3"
 	_nwsaom_postengine
 	di
-	di as text "{p 0 0 2}Network and continuous behavior (Method of Moments), `nw' waves, `nodes' actors{p_end}"
+	di as text "{p 0 0 2}Network and continuous behavior (`=cond("`__gmmitems'" != "", "Generalized ", "")'Method of Moments), `nw' waves, `nodes' actors{p_end}"
 	di
 	_nwsaom_tabopts __ct_t, `__ct_tabopts'
 	ereturn display, `__ct_t'

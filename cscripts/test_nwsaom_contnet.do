@@ -112,3 +112,23 @@ assert abs(b[1, 5] + 1.72) < 0.5
 assert abs(sqrt(V[3, 3]) - 0.251) < 0.1 & abs(sqrt(V[4, 4]) - 0.061) < 0.03
 assert e(tconv_max) < 0.25
 di "PASS estimation of egoxaltx altxoutact: coefficients and standard errors equal RSiena's within Monte Carlo error"
+
+* 4. GMoM with the continuous behavior as the covariate (RSiena egoX_gmm and simX_gmm; dev/saom_gmm_cont.R, output dev/saom_gmm_cont_R.out)
+*    targets (summed over the periods) 44.9325 and 28.1366; RSiena's own convergence is poor here (max t ratio 34), the estimates are the means of five seeds:
+*    rates 1.424 2.033, outdegree 0.287 (sd 0.06), reciprocity 0.488 (0.08), feedback -1.463 (0.40), intercept 1.853 (0.91)
+quietly import delimited "dev/saom_cont_z.csv", clear
+nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity) gmm(egox:behavior simx:behavior) seed(101)
+matrix T = e(target)
+assert colsof(T) == 6 & abs(T[1, 3] + T[2, 3] - 44.9325) < 1e-3 & abs(T[1, 4] + T[2, 4] - 28.1366) < 1e-3
+assert "`e(gmm)'" == "egox:behavior simx:behavior" & colsof(e(b)) == 4
+di "PASS gmm() of a continuous behavior: the observed statistics equal RSiena's targets"
+matrix b = e(b)
+matrix R = e(rates)
+assert abs(b[1, 1] - 0.287) < 0.6 & abs(b[1, 2] - 0.488) < 0.6 & abs(b[1, 3] + 1.463) < 1.5 & abs(b[1, 4] - 1.853) < 2.5
+assert abs(R[1, 1] - 1.424) < 0.6 & abs(R[1, 2] - 2.033) < 0.8
+di "PASS gmm() of a continuous behavior: estimates agree with the means of five siena07 seeds within RSiena's own Monte Carlo spread"
+capture noisily nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity) gmm(newrecip) k3(10)
+assert _rc == 198
+capture noisily nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity) gmm(egox:behavior) theta0(0 0 0 0) k3(10)
+assert _rc == 198
+di "PASS refusals of gmm() with a continuous behavior"
