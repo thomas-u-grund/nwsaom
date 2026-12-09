@@ -1552,7 +1552,7 @@
    "section": "T."
   },
   "set": {
-   "notes": "Not implemented: continuous (stochastic differential equation) behavior variables are not planned."
+   "notes": "Not implemented: siena07 stops for this effect with a continuous dependent variable (error \"No individual covariate named z\", then a C++ exception), so there is nothing to compare with."
   }
  },
  {

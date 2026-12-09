@@ -25,6 +25,15 @@ void __nwsaom_ct_post(string rowvector conteff, real rowvector theta0, real scal
 	codes = (allc[1], allc[2])
 	cn = ("cont_feedback", "cont_intercept")
 	for (k=1; k<=cols(conteff); k++) {
+		if (strpos(conteff[k], "#")) {
+			// an interaction of two effects of the behavior (RSiena's includeInteraction on the behavior; plugin code 9100 + 20 a + b)
+			real scalar ja, jb
+			ja = selectindex(nm :== substr(conteff[k], 1, strpos(conteff[k], "#") - 1))
+			jb = selectindex(nm :== substr(conteff[k], strpos(conteff[k], "#") + 1, .))
+			codes = (codes, 9100 + 20 * (allc[ja] - 9000) + (allc[jb] - 9000))
+			cn = (cn, "cont_" + substr(conteff[k], 1, strpos(conteff[k], "#") - 1) + "_x_" + substr(conteff[k], strpos(conteff[k], "#") + 1, .))
+			continue
+		}
 		j = selectindex(nm :== conteff[k])
 		codes = (codes, allc[j])
 		cn = (cn, "cont_" + conteff[k])
@@ -129,13 +138,55 @@ program define nwsaom_continuous, eclass
 	if `"`effects'"' == "" local effects "outdegree reciprocity"
 	mata: __nwsaom_mn_M1 = SaomModel()
 	mata: __nwsaom_mn_M1.init()
+	// netbeh:<effect>: the network effects of the continuous behavior as the covariate (RSiena's effects of "a continuous dependent variable"); the
+	// start values of the period are the covariate, centred by the overall mean. Not offered: effects that siena07 cannot evaluate with a continuous
+	// variable (C++ exception), and a few whose statistics could not be reproduced.
+	local __nbok "altsqx altlthresholdx altrthresholdx egosqx egolthresholdx egorthresholdx degabsdiffx degposdiffx degnegdiffx diffx absdiffx diffsqx egodiffx"
+	local __nbok `__nbok' althigheregox higher egoplusaltsqx simrecipx simxtranstrip samex unequalx samexrecip samexoutact diffxoutact crossxoutact homxoutact
+	local __nbok `__nbok' altxoutact samexreciact diffxreciact transtripx homxtranstrip jumpxtranstrip homxtransrectrip samexcycle4 sameinxcycle4 egoxaltx egoxaltxrecip
+	local __nbno "outxmore inpopx outpopx inactx outactx samexinpop diffxinpop altdist2 totdist2 simdist2 simegodist2 sameegodist2 altindist2 totindist2 simegoindist2 sameegoindist2"
 	foreach __t of local effects {
 		gettoken __e __v : __t, parse(":")
 		local __v = subinstr("`__v'", ":", "", 1)
+		if "`__e'" == "netbeh" {
+			gettoken __nbn __nbp : __v, parse(":")
+			local __nbn = lower("`__nbn'")
+			if `: list __nbn in __nbno' {
+				di "{p 0 0 2}{err}netbeh:`__nbn' is not offered for a continuous behavior: siena07 cannot evaluate this effect with a continuous dependent variable.{p_end}"
+				error 198
+			}
+			if !`: list __nbn in __nbok' {
+				di "{p 0 0 2}{err}netbeh:`__nbn' is not an effect of a continuous behavior as covariate; available: `__nbok'.{p_end}"
+				error 198
+			}
+		}
 		mata: SaomMNAddEff(__nwsaom_mn_M1, "`__e'", "`__v'", `nodes', 0)
 	}
 	local __okc "avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg"
+	local __zplain ""
 	foreach __e of local zeffects {
+		if strpos("`__e'", "#") == 0 local __zplain `__zplain' `__e'
+	}
+	foreach __e of local zeffects {
+		if strpos("`__e'", "#") {
+			// avalt#indeg: the interaction of two effects of the behavior that are in the model (RSiena's contUnspInt)
+			local __ia = substr("`__e'", 1, strpos("`__e'", "#") - 1)
+			local __ib = substr("`__e'", strpos("`__e'", "#") + 1, .)
+			if !`: list __ia in __zplain' | !`: list __ib in __zplain' | "`__ia'" == "`__ib'" {
+				di "{err}zeffects(): `__e': an interaction takes two different effects of the behavior that are also in zeffects() (for example avalt#indeg)."
+				error 198
+			}
+			if `: list posof "`__e'" in zeffects' != `: list posof "`__ib'#`__ia'" in zeffects' & `: list posof "`__ib'#`__ia'" in zeffects' > 0 {
+				di "{err}zeffects(): `__e' and `__ib'#`__ia' are the same interaction."
+				error 198
+			}
+			mata: st_local("__pv", strofreal(SaomNativePluginVersion()))
+			if `__pv' < 415 {
+				di "{p 0 0 2}{err}zeffects(): an interaction needs the native plugin of this release; update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom).{p_end}"
+				error 198
+			}
+			continue
+		}
 		if !`: list __e in __okc' {
 			di "{err}zeffects(): `__e' is not an effect of a continuous behavior; available: `__okc' (feedback and intercept are always in the model)."
 			error 198
@@ -146,7 +197,7 @@ program define nwsaom_continuous, eclass
 	mata: st_local("__cnnet", invtokens(__nwsaom_mn_M1.coefnames))
 	local __cnall `__cnnet' cont_feedback cont_intercept
 	foreach __e of local __conteff {
-		local __cnall `__cnall' cont_`__e'
+		local __cnall `__cnall' cont_`=subinstr("`__e'", "#", "_x_", 1)'
 	}
 	local __pall : word count `__cnall'
 	if "`theta0'" != "" {

@@ -54,4 +54,18 @@ capture noisily nwsaom multinet, net1(nb1 nb2 nb3) net2(nf1 nf2 nf3) behavior(bh
 assert _rc == 198
 capture noisily nwsaom multinet, net1(nb1 nb2 nb3) net2(nf1 nf2 nf3) behavior(bh1 bh2 bh3) beheff12(ffdeg) k3(10)
 assert _rc == 198
+capture noisily nwsaom multinet, net1(nb1 nb2 nb3) net2(nf1 nf2 nf3) behavior(bh1 bh2 bh3) cross1(samewwclosure:behavior) k3(10)
+assert _rc == 198
 di as text "PASS refusals"
+
+* sameWXClosure of the two-mode network with the behavior of the actors as the covariate (RSiena 1.6.14, dev/saom_rsiena_mn2m_beh.R with includeEffects(sameWXClosure, name = "Bd", interaction1 = "Fd", interaction2 = "bA")):
+* target 62 (23 + 39 per period); five seeds of siena07: Bd density 0.291 (se 0.290), sameWXClosure -0.327 (se 0.659), Fd density -0.054, reciprocity -0.060, behavior linear 0.273, quadratic 0.327
+quietly nwsaom multinet, net1(nb1 nb2 nb3) net2(nf1 nf2 nf3) behavior(bh1 bh2 bh3) eff1(outdegree) cross1(samewxclosure:behavior) eff2(outdegree reciprocity) beheff2(linear quadratic) theta0(0 0 0 0 0 0) fix(_all) k0(10) k3(10) seed(3)
+matrix tg = e(target)
+assert abs(tg[1, 2] + tg[2, 2] - 62) < 1e-6
+nwsaom multinet, net1(nb1 nb2 nb3) net2(nf1 nf2 nf3) behavior(bh1 bh2 bh3) eff1(outdegree) cross1(samewxclosure:behavior) eff2(outdegree reciprocity) beheff2(linear quadratic) seed(3)
+matrix bb = e(b)
+assert abs(bb[1, 1] - 0.291) < 0.4 & abs(bb[1, 2] + 0.327) < 0.9 & abs(bb[1, 3] + 0.054) < 0.4 & abs(bb[1, 4] + 0.060) < 0.6 & abs(bb[1, 5] - 0.273) < 0.5 & abs(bb[1, 6] - 0.327) < 0.5
+assert e(tconv_max) < 0.25
+di as text "PASS sameWXClosure with the behavior as covariate of a two-mode member: target and estimates equal siena07"
+

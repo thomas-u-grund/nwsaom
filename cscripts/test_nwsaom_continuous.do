@@ -65,3 +65,23 @@ assert _rc == 198
 capture nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) theta0(1 2)
 assert _rc == 198
 di "PASS error messages"
+
+* 5. the interaction of two effects of the behavior (RSiena's contUnspInt; dev/saom_continuous_int.R, mean of five seeds)
+* targets avAlt 28.7438, indeg 205.7742, avAlt x indeg 167.4802; density 0.291 (se 0.190), reciprocity 0.468, feedback -1.826 (0.555), intercept 0.131, avAlt 6.36 (4.99), indeg 0.233 (0.166), interaction -0.798 (0.807)
+nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity) zeffects(avalt indeg avalt#indeg) theta0(0 0 -1 1 0 0 0) fix(_all) seed(2) k3(10)
+matrix T = e(target)
+assert abs(T[1, 5] + T[2, 5] - 28.7438) < 1e-3 & abs(T[1, 6] + T[2, 6] - 205.7742) < 1e-3 & abs(T[1, 7] + T[2, 7] - 167.4802) < 1e-3
+nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity) zeffects(avalt indeg avalt#indeg) seed(41)
+matrix b = e(b)
+matrix V = e(V)
+assert abs(b[1, 1] - 0.291) < 0.3 & abs(b[1, 2] - 0.468) < 0.3 & abs(b[1, 3] + 1.826) < 0.5 & abs(b[1, 6] - 0.233) < 0.2 & abs(b[1, 7] + 0.798) < 1.2
+assert abs(sqrt(V[7, 7]) - 0.807) < 0.4 & abs(sqrt(V[3, 3]) - 0.555) < 0.25
+assert e(tconv_max) < 0.25
+local cn : colnames e(b)
+assert "`: word 7 of `cn''" == "cont_avalt_x_indeg"
+di "PASS interaction of two effects of the behavior: targets equal RSiena's, estimates agree"
+capture nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) zeffects(avalt avalt#avalt)
+assert _rc == 198
+capture nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) zeffects(avalt avalt#indeg)
+assert _rc == 198
+di "PASS interaction error messages"

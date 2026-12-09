@@ -85,19 +85,19 @@ RSiena's effects table, as returned by \texttt{getEffects()} for twelve data con
 \begin{itemize}
 \item \nImpl{} are implemented, \nPartial{} is partly implemented;
 \item \nNotImpl{} are \emph{not implemented};
-\item \nNotPlanned{} are not planned: the network effects of a continuous (stochastic differential equation) dependent variable beyond the four that \nwsaom{} offers as covariates of \texttt{nwsaom continuous}, and statistics for which RSiena has nothing reproducible to match.
+\item \nNotPlanned{} are not planned: the changing-covariate statistics of the generalised method of moments, for which RSiena has nothing reproducible to match.
 \end{itemize}
 The counts are by \emph{rows}, not by how often an effect is used: the effects most often used in applied papers are largely covered, and the missing rows are concentrated in a few groups. The groups follow; the row-level list is at the end of the chapter.
 
 \subsection{Effects not implemented, by reason}
-The \nNotImpl{} rows that are not implemented are of four kinds.
+The \nNotImpl{} rows that are not implemented are of these kinds.
 \begin{description}[leftmargin=0pt,labelindent=0pt]
 \item[The generalised method of moments (12 rows).] RSiena's GMoM estimator uses its own statistics (the effects named like \texttt{egoX\_gmm}, \texttt{avAlt\_gmm}, \texttt{crprod\_gmm}, and related placeholders). \nwsaom{} implements the estimator with the statistics \texttt{newrecip}, \texttt{realrecip}, \texttt{persistrecip}, \texttt{realtrans} and \texttt{agreetrans} of a directed one-mode network (option \opt{gmm()}, Section~\ref{sec:gmm}); statistics of a constant covariate and of a co-evolving behavior are implemented as well (\texttt{egoX\_gmm}, \texttt{simX\_gmm}, \texttt{avAlt\_gmm}, \texttt{avSim\_gmm}, \texttt{totAlt\_gmm}, \texttt{maxAlt\_gmm}, \texttt{minAlt\_gmm}); the statistics that involve a second network (\texttt{crprod\_gmm}, \texttt{from\_gmm}, \texttt{to\_gmm}) are implemented in \texttt{nwsaom multinet}; a changing covariate (whose statistic RSiena evaluates beyond the end of its own data for the last period) and a continuous variable are not implemented; in a non-directed network \texttt{egoX\_gmm} and \texttt{simX\_gmm} of a constant covariate are implemented, the other variants for non-directed networks are not available in RSiena either, and RSiena has no two-mode variants.
-\item[Effects that RSiena cannot evaluate or does not offer (15 rows).] \texttt{siena07} stops or returns nothing useful for these combinations, so there is nothing to compare with and \nwsaom{} refuses them with an error message (Table below and Section~\ref{sec:cannoteval}).
+\item[Effects that RSiena cannot evaluate or does not offer (34 rows).] \texttt{siena07} stops or returns nothing useful for these combinations, so there is nothing to compare with and \nwsaom{} refuses them with an error message (Table below and Section~\ref{sec:cannoteval}).
+\item[Network effects of a continuous behavior whose statistic is not reproduced (5 rows).] For four effects (\texttt{sameXTransTrip}, \texttt{diffXTransTrip}, \texttt{sameXTransRecTrip}, \texttt{diffXTransRecTrip}) the counts of \texttt{siena07} with a continuous covariate differ from the exact comparison of values that every other same/different effect uses, and for \texttt{IndTies} the statistic differs from \texttt{siena07}'s; \nwsaom{} refuses them rather than report a different statistic.
 \item[Placeholders (2 rows).] \texttt{minXAlt} and \texttt{maxXAlt} in a non-directed network with unspecified variables are entries of RSiena's effects table that \texttt{siena07} does not offer.
-\item[Two further effects.] \texttt{sameWXClosure} for a two-mode network with the co-evolving behavior as its covariate inside \texttt{nwsaom multinet} (a two-mode member and a behavior can be combined, but the behavior is not offered as the covariate of a cross-network effect of the two-mode member), and \texttt{RateX} for a continuous behavior variable (continuous behavior is not yet implemented).
 \end{description}
-\noindent In addition \nNotPlanned{} rows are not implemented: the network effects of a continuous dependent variable other than the four covariate effects of \texttt{nwsaom continuous}, and the changing-covariate statistics of the generalised method of moments.
+\noindent In addition \nNotPlanned{} rows are not implemented: the changing-covariate statistics of the generalised method of moments.
 
 \subsection{Effects that RSiena cannot evaluate}\label{sec:cannoteval}
 \begin{center}\small
@@ -109,6 +109,10 @@ Effect & What \texttt{siena07} does\\
 \texttt{sameXOutAct}, \texttt{diffXOutAct}, two-mode network, with a constant covariate, a changing covariate or a behavior & the R process aborts\\
 \texttt{avGroupEgoX}, \texttt{totGroupEgoX}, two-mode network, constant covariate & reports the effect as not meaningful (available with a changing covariate)\\
 \texttt{homXOutAct2} with a behavior & reports the effect as not implemented for behavioral variables\\
+\texttt{homXOutAct2} with a continuous behavior & the R process aborts\\
+\texttt{outXMore}, \texttt{inPopX}, \texttt{outPopX}, \texttt{inActX}, \texttt{outActX}, \texttt{sameXInPop}, \texttt{diffXInPop}, \texttt{altDist2}, \texttt{totDist2}, \texttt{simDist2}, \texttt{simEgoDist2}, \texttt{sameEgoDist2}, \texttt{altInDist2}, \texttt{totInDist2}, \texttt{simEgoInDist2}, \texttt{sameEgoInDist2} with a continuous behavior as covariate & stops with a C++ exception\\
+\texttt{avGroupEgoX}, \texttt{totGroupEgoX} with a continuous behavior & reports the effect as not meaningful (the statistic is 0)\\
+\texttt{RateX} with a continuous behavior & stops with an error (no individual covariate of that name)\\
 \texttt{inRateInv}, \texttt{inRateLog}, two-mode network & stops with an error (the receivers of ties are not the actors)\\
 \texttt{susceptAvCovar}, \texttt{infectCovar} with a behavior as covariate & no such effect exists (the covariate is a constant or changing covariate)\\
 \texttt{outOutDist2AvIntn} & listed in the effects table, but there is no implementation\\
@@ -127,7 +131,7 @@ Besides effects, RSiena provides estimation and analysis tools. This is how they
 \item[Multi-group analysis (\texttt{siena08}, \texttt{sienaGroupCreate}).] Both ways are available. The meta-analysis of separate fits is \texttt{nwsaom meta} (random-effects pooling by robust IWLS, heterogeneity tests, Fisher combination, maximum-likelihood mean and between-group sd with profile intervals). RSiena's joint multi-group \emph{estimation} (one model fitted to several groups at once) is the option \opt{groups()} (Chapter~\ref{ch:groups}), by the method of moments, conditional and unconditional. After a fit with groups \texttt{estat score} and \texttt{estat timetest} work, and \texttt{estat gof}, \texttt{estat simulate} and \texttt{estat importance} run per group (in the simulations only the actors active at the start of a period act); \texttt{estat mems} is not available. Not yet implemented with groups: maximum likelihood and Bayesian estimation, \opt{structural()} and the structural codes 10/11, two-mode networks, \texttt{nwsaom multinet} and \texttt{nwsaom multiplex}, \texttt{estat} after a fit with several behaviors, and the time-varying dyadic covariates. The hierarchical Bayesian analysis of several groups is not implemented. With groups, leavers were not compared with RSiena (Section~\ref{sec:differences}).
 \item[Goodness of fit (\texttt{sienaGOF}).] Available as \texttt{estat gof} (Chapter~\ref{ch:estimation}), with the differences listed there, and not for fits with several co-evolving behaviors.
 \item[Composition change.] Available, including fractional join/leave times (\opt{joinat()}/\opt{leaveat()}) as in \opt{sienaCompositionChange()} (also with \opt{groups()}, where the times are on the scale of the waves of the actor\'s group). Composition change and missing ties are not available inside \texttt{nwsaom multinet}.
-\item[Continuous behavior.] Not implemented (out of scope).
+\item[Continuous behavior.] Available for one directed network and one continuous behavior (\texttt{nwsaom continuous}, Section~\ref{sec:continuous}); not with maximum likelihood, groups or missing data.
 \item[Simulation only, time-heterogeneity tests, score-type tests, effect importance.] Available: \texttt{nwsaom simulate}, \texttt{estat timetest}, \texttt{estat score} and \texttt{estat importance} (Chapter~\ref{ch:tools}). After \texttt{nwsaom multinet} of two one-mode networks all of them are available, with or without a behavior.
 \item[Fixing and testing individual parameters.] Available: \opt{fix()} holds an effect at its \opt{theta0()} value (RSiena's \texttt{fix}), and \texttt{estat score} tests it, also after \texttt{nwsaom multinet}.
 \item[The generalised method of moments.] Not implemented (31 statistics).

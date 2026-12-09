@@ -36,3 +36,15 @@ if (Sys.getenv("TARGETS", "0") == "1") {
 	ans <- siena07(sienaAlgorithmCreate(projname = NULL, seed = sd, n3 = 1000, nsub = 4, cond = FALSE), data = d, effects = e, batch = TRUE, silent = TRUE)
 	cat("RSIENA names", paste(ans$effects$shortName[ans$effects$include], ans$effects$name[ans$effects$include], sep = "@", collapse = " "), "\n"); cat("RSIENA seed", sd, "targets", round(ans$targets, 3), "\n est", round(c(ans$rate, ans$theta), 3), "\n se", round(sqrt(diag(ans$covtheta)), 3), "\n")
 }
+# sameWXClosure of the two-mode network Bd with the behavior bA as the covariate (nwsaom multinet cross1(samewxclosure:behavior)):
+# Rscript with SWX=1: target and the mean of five seeds
+if (Sys.getenv("SWX", "0") == "1") {
+	e <- includeEffects(getEffects(d), recip, name = "Fd")
+	e <- includeEffects(e, outAct, name = "Bd", include = FALSE)
+	e <- includeEffects(e, "sameWXClosure", name = "Bd", interaction1 = "Fd", interaction2 = "bA", character = TRUE)
+	e <- includeEffects(e, linear, quad, name = "bA")
+	ans <- siena07(sienaAlgorithmCreate(projname = NULL, seed = 1, n3 = 50, nsub = 0, cond = FALSE), data = d, effects = e, batch = TRUE, silent = TRUE)
+	cat("RSIENA sameWXClosure targets", round(ans$targets, 4), "\n")
+	res <- sapply(1:5, function(sd) { a <- siena07(sienaAlgorithmCreate(projname = NULL, seed = sd, n3 = 1000, nsub = 4, cond = FALSE, useStdInits = FALSE), data = d, effects = e, batch = TRUE, silent = TRUE); c(a$theta, a$se) })
+	k <- nrow(res) / 2; cat("mean theta", round(rowMeans(res)[1:k], 4), "\nmean se", round(rowMeans(res)[(k + 1):(2 * k)], 4), "\n")
+}

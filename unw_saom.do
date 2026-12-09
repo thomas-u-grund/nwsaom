@@ -13769,7 +13769,12 @@ real matrix SaomContAdj(class SaomGraph scalar G) {
 /* the contribution s_ik of every actor to the effect with the plugin code `code': network A (n x n, 0/1), values z, overall mean om (RSiena's ContinuousEffect::calculateChangeContribution()) */
 real colvector SaomContContrib(real scalar code, real matrix A, real colvector z, real scalar om) {
 	real colvector od, id, v, x, rc
-	real scalar n, i
+	real scalar n, i, q
+	if (code >= 9100) {
+		// contUnspInt: the interaction of two effects, the product of their contributions (plugin code 9100 + 20 a + b)
+		q = code - 9100
+		return(SaomContContrib(9000 + floor(q / 20), A, z, om) :* SaomContContrib(9000 + mod(q, 20), A, z, om))
+	}
 	n = rows(z)
 	od = rowsum(A)
 	id = colsum(A)'
@@ -13802,6 +13807,20 @@ real colvector SaomContContrib(real scalar code, real matrix A, real colvector z
 	exit(198)
 }
 
+/* the contribution of the effect with the code `code' to the moment statistic: the average-alter effect reads the end values of the alters, uncentred (RSiena); an interaction is the product of its components */
+real colvector SaomContTContrib(real scalar code, real matrix A, real colvector zs, real colvector ze, real scalar om) {
+	real colvector od
+	real scalar q
+	if (code >= 9100) {
+		q = code - 9100
+		return(SaomContTContrib(9000 + floor(q / 20), A, zs, ze, om) :* SaomContTContrib(9000 + mod(q, 20), A, zs, ze, om))
+	}
+	if (code == 9003) {
+		od = rowsum(A)
+		return((A * ze) :/ (od :+ (od :== 0)))
+	}
+	return(SaomContContrib(code, A, zs, om))
+}
 /* RSiena's starting values (getContinuousStartingVals()): the exact transition density of the SDE with Wiener parameter 1, fitted to the consecutive waves: a, intercept, tau per period */
 void SaomContLL(real scalar todo, real rowvector th, pointer(real colvector) rowvector Zw, real scalar ll, real rowvector g, real matrix H) {
 	real scalar a, b0, pd, P, tau, s
@@ -14001,8 +14020,7 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 		C.target[pd, 1..pN] = M.full_statistic(*Gw[pd+1])
 		A = SaomContAdj(*Gw[pd])
 		for (k=1; k<=pC; k++) {
-			if (contcodes[k] == 9003) C.target[pd, pN + k] = sum(*Zw[pd+1] :* ((A * *Zw[pd+1]) :/ (rowsum(A) :+ (rowsum(A) :== 0))))
-			else C.target[pd, pN + k] = sum(*Zw[pd+1] :* SaomContContrib(contcodes[k], A, *Zw[pd], om))
+			C.target[pd, pN + k] = sum(*Zw[pd+1] :* SaomContTContrib(contcodes[k], A, *Zw[pd], *Zw[pd+1], om))
 		}
 		A2 = SaomContAdj(*Gw[pd+1])
 		C.trN[pd] = sum(A :!= A2)

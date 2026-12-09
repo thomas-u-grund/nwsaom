@@ -269,7 +269,7 @@ program define nwsaom_multinet, eclass
 		}
 		if "`behavior'" != "" {
 			foreach __t in `cross1' `cross2' {
-				if strpos("`__t'", ":behavior") {
+				if strpos("`__t'", ":behavior") & !strpos("`__t'", "samewxclosure:behavior") {
 					di "{p 0 0 2}{err}`__t': the behavior is not available as the covariate of a cross-network effect together with a two-mode network.{p_end}"
 					error 198
 				}
