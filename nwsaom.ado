@@ -188,6 +188,7 @@ program nwsaom, eclass
 	}
 	// display options of the coefficient table (ci, level(), noci, nopvalues, cformat(), ...); any other option is
 	// refused here with Stata's usual message. With ml they also apply to the table of nwsaom_ml.
+	_nwsaom_history parse `options'
 	local __ns_tabopts `"`options'"'
 	_nwsaom_tabopts __ns_t check, `__ns_tabopts'
 	set more off
@@ -711,29 +712,18 @@ program nwsaom, eclass
 	// unit-166 bug (folding a role-split into a shared if/else-if
 	// baseline-resolution chain) is avoided from the start here by never
 	// building one at all.
-	foreach __ns_nec_eff in outdegree reciprocity transties cycle4 balance transtrip cycle3 transmedtrip transrectrip {
-		local __ns_nec_e = "``__ns_nec_eff'endow'"
-		local __ns_nec_c = "``__ns_nec_eff'creation'"
-		local __ns_nec_plain = "``__ns_nec_eff''"
-		if "`__ns_nec_plain'" != "" & ("`__ns_nec_e'" != "" | "`__ns_nec_c'" != "") {
-			di "{p 0 0 2}{err}specify either {bf:`__ns_nec_eff'} (evaluation-only) or {bf:`__ns_nec_eff'endow}+{bf:`__ns_nec_eff'creation} together - not both; using an effect in all three roles (evaluation, creation, endowment) is exactly collinear.{p_end}"
-			error 198
-		}
-		if ("`__ns_nec_e'" != "" & "`__ns_nec_c'" == "") | ("`__ns_nec_e'" == "" & "`__ns_nec_c'" != "") {
-			di "{p 0 0 2}{err}{bf:`__ns_nec_eff'endow} and {bf:`__ns_nec_eff'creation} must be specified together - a single non-evaluation role alone is not supported (same restriction as {bf:linearendow}/{bf:linearcreation}).{p_end}"
-			error 198
-		}
+	local __l
+	foreach __e in outdegree reciprocity transties cycle4 balance transtrip cycle3 transmedtrip transrectrip {
+		local __l "`__l' `__e':``__e''/``__e'endow'/``__e'creation'"
 	}
+	_nwsaom_precheck netec, l(`__l')
 	// outdegreeendow+outdegreecreation replace the evaluation outdegree
 	// effect. Their statistics are minus the number of lost ties and the
 	// number of gained ties, whose difference is exactly the rate's
 	// distance statistic (dyads that differ between the waves), so with
 	// the rate estimated the three parameters are not identified (RSiena:
 	// covariance matrix not positive definite, no standard errors).
-	if "`outdegreeendow'" != "" {
-		di "{p 0 0 2}{err}{bf:outdegreeendow}+{bf:outdegreecreation} cannot be estimated together with the rate: their statistics (lost and gained ties) add up to the rate's distance statistic, so the model is not identified (RSiena reports a singular covariance matrix for it too). Use {bf:outdegree}, optionally with {bf:reciprocityendow}+{bf:reciprocitycreation}.{p_end}"
-		error 198
-	}
+	// (both checks in _nwsaom_precheck netec, moved out for the size of nwsaom.ado)
 	local __ns_hasnetgate = 0
 	if "`__ns_cvec'" != "" local __ns_hasnetgate = 1
 	foreach __e in outdegree reciprocity transties cycle4 gwesp balance transtrip cycle3 transmedtrip transrectrip indegpopularity outpopularity outactivity inactivity inpop outpop inact outactsqrt {
@@ -1599,6 +1589,10 @@ program nwsaom, eclass
 	// the native-only network options (netx ownx dyadx tvdyadcov tvdyadcovrecip tvdyadx) live in _nwsaom_nx.ado (one ado program is capped at ~141 KB)
 	_nwsaom_nx, nodes(`nodes') nwaves(`__ns_nwaves') center(`__ns_ctr') xparam(`xparam') tm(`__ns_tm') tmna(`=max(0, real("`__ns_tm_na'"))') tmne(`=max(0, real("`__ns_tm_ne'"))') netx(`netx') ownx(`ownx') dyadx(`dyadx') tvdyadcov(`tvdyadcov') tvdyadcovrecip(`tvdyadcovrecip') tvdyadx(`tvdyadx') tvnames(`__ns_tvnames')
 	local __ns_el "`__ns_el' `r(efflist)'"
+	if "`__ns_hist'" != "" {
+		_nwsaom_history reg, n(`nodes') w(`__ns_nwaves') m(`__ns_hasmissnet') u(`unconditional') f(`__ns_coev'`__ns_tm'`__ns_multi'`=`__ns_scodes'>0') o(`symmetric'`symtype'`ml'`present'`joinat'`leaveat'`structural'`settings'`gmm') i(`interact')
+		local __ns_el "`__ns_el' `__ns_hist'"
+	}
 	foreach __dk in absdiffx egoxaltx {
 		if "``__dk''" != "" {
 			local __ul ""

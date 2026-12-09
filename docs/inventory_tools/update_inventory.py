@@ -1987,6 +1987,9 @@ UPDATES = [
       set=dict(notes_append='With several behaviors any behavior (netbeh:simrecipx in its effect list); second behavior validated 2026-11-13 on s50.')),
  dict(match=dict(shortName='higher', varType='one-mode network', context='a behavior variable'),
       set=dict(notes_append='With several behaviors any behavior (netbeh:higher in its effect list); target of the second behavior equals siena07 (2026-11-13).')),
+ # 2026-12-07 protocol 411: relational history (nwsaom only, docs/HISTORY_EFFECTS.md); listed in section 6 of the inventory, not counted
+ dict(match=dict(shortName='X', varType='one-mode network', context='changing dyadic covariate'),
+      set=dict(notes_append='X(creation) of the start-of-period memory matrix (former ties, value exp(-lambda x age)) is nwsaom history historystatic: targets and estimates equal siena07 1.6.14 on s50 (docs/HISTORY_EFFECTS.md).')),
 ]
 def main():
     global UPDATES

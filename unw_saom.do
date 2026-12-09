@@ -5928,6 +5928,109 @@ void SaomRegDycTV(class SaomModel scalar M, string scalar kind, real scalar code
 	}
 }
 
+/* protocol 411: relational history (docs/HISTORY_EFFECTS.md), a creation effect simulated by the plugin only (codes 760 dynamic, 761
+   historystatic). Per period pd (start wave pd) the matrix T: 0 = i->j present at the start, -a = absent and last observed present at
+   wave L < pd, a = (pd - L) - 0.5 periods ago (the tie ended at the midpoint of the unobserved interval), 1 = never observed present (and
+   the diagonal). A missing value (missMask of the wave) counts as not tied. s_ij = exp(-lambda * age) for a tie that existed, 0 otherwise.
+   Returns the number of dyads with memory (T < 0) over all periods: 0 means the effect is not identified. */
+/* protocol 411-413: registers the history effects of the memory network M (history: M on the dyad; historygwesp: GWESP over i -M-> h -x-> j with
+   alpha); dohist = 1 for history, alpha = . for no historygwesp; tau = historybuild (0: no duration weight), simw = historysimweight. Every
+   history term carries the same period-start matrices T (encoding in native/saom_sim.c, TERMCODE_HISTORY: lambda, tau, w on the diagonal). */
+real scalar SaomRegHistory(class SaomModel scalar M, real scalar n, real scalar W, real scalar lambda, real scalar isstatic, real scalar hasmiss, real scalar dohist, real scalar alpha, real scalar tau, real scalar simw) {
+	class SaomTermData scalar td, td2		// two variables: addterm() keeps a pointer to its argument
+	pointer(class SaomGraph scalar) scalar pg
+	pointer(real matrix) scalar pm
+	real matrix Lw, Kw, T, X, Xo, Tall, ties, blk
+	real colvector gcode
+	real rowvector pgrp, pidx
+	real scalar pd, k, nmem, isgrp
+	if (!SaomNativeAvailable() | SaomNativePluginVersion() < 414) {
+		errprintf("{p 0 2 2}nwsaom: history needs a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation of its simulation.{p_end}\n")
+		exit(198)
+	}
+	if (n < 3) {
+		errprintf("nwsaom: history needs at least three actors.\n")
+		exit(498)
+	}
+	Lw = J(n, n, 0)		// last wave (1-based) with an observed tie, 0 = never
+	Kw = J(n, n, 0)		// first wave of the run of consecutive observed waves that ends at Lw (a missing value breaks a run)
+	Tall = J(n, 0, 0)
+	nmem = 0
+	// groups(): the waves are the virtual waves of the chain (SaomGroupsWave()); period pd belongs to group pgrp[pd]. Each group's memory comes
+	// from its own waves only: it starts empty at the group's first wave (no memory across the joins of the chain, nor from the waves at which
+	// the group's block is held at its first wave before its periods), and the matrix of a period carries memory only inside the block of
+	// the period's group (the other actors are inactive; their ties are carried unchanged, encoded as present / never tied)
+	isgrp = SaomGroupsMode()
+	if (isgrp) {
+		gcode = SaomGroupsId()
+		pgrp = SaomGroupsPeriodGroup()
+		pidx = SaomGroupsPeriodIdx()
+		if (rows(gcode) != n | cols(pgrp) != W - 1) {
+			errprintf("nwsaom: history: the groups of the virtual waves do not match the waves.\n")
+			exit(498)
+		}
+	}
+	for (pd=1; pd<=W-1; pd++) {
+		if (isgrp) {
+			blk = (gcode :== pgrp[pd]) * (gcode :== pgrp[pd])'
+			if (pidx[pd] == 1) {
+				Lw = Lw :* (1 :- blk)
+				Kw = Kw :* (1 :- blk)
+			}
+		}
+		pg = findexternal("__nwsaom_last_G" + strofreal(pd))
+		if (pg == NULL) {
+			errprintf("nwsaom: history: the network of wave " + strofreal(pd) + " is not available.\n")
+			exit(498)
+		}
+		X = J(n, n, 0)
+		ties = (*pg).all_ties()
+		for (k=1; k<=rows(ties); k++) X[ties[k,1], ties[k,2]] = 1
+		// wave pd's observed ties (a missing dyad counts as not tied) continue a run or start one
+		Xo = X
+		if (hasmiss) {
+			pm = findexternal("__ns_missnet_w" + strofreal(pd))
+			if (pm != NULL) Xo = Xo :* (*pm :== 0)
+		}
+		Kw = Xo :* ((Lw :== pd - 1) :* (Lw :> 0) :* Kw :+ (1 :- (Lw :== pd - 1) :* (Lw :> 0)) :* pd) :+ (1 :- Xo) :* Kw
+		Lw = Lw :* (1 :- Xo) :+ pd :* Xo
+		// the period-start matrix (the start network X: the one the simulation starts from):
+		//   absent with memory: -(a + 4096 d), a = (pd - L) - 0.5, d = L - k + 1 (the last run k..L, from k - 0.5 to L + 0.5)
+		//   present: 1 + r, r = pd - k + 0.5 (an imputed tie at a missing value: a new episode, r = 0.5); never tied: 0
+		T = (1 :- X) :* (Lw :> 0) :* -(((pd :- Lw) :- 0.5) :+ 4096 :* (Lw :- Kw :+ 1))
+		T = T :+ X :* (1 :+ (Xo :* (pd :- Kw :+ 0.5) :+ (1 :- Xo) :* 0.5))
+		if (isgrp) T = T :* blk :+ (1 :- blk) :* X :* 1.5
+		_diag(T, (lambda \ tau \ simw \ J(n - 3, 1, 0)))		// the plugin reads lambda, tau and w from the diagonal (shared by every effect of M)
+		nmem = nmem + sum(T :< 0)
+		Tall = (Tall, T)
+	}
+	// the observed statistics come from the plugin (NETSTAT, stat_saom_nat() with the period's T as the dyadic matrix); no Mata implementation
+	if (dohist) {
+		td = SaomTermData()
+		td.levels = ((isstatic ? 761 : 760) \ 0)
+		td.decay = lambda
+		td.edgecovpd = Tall
+		td.edgecovmat = Tall[., 1..n]
+		M.addterm("nat_history", 1, &stat_saom_nat(), &change_saom_nat(), td, "history")
+	}
+	if (alpha < .) {
+		td2 = SaomTermData()
+		td2.levels = ((isstatic ? 763 : 762) \ 0)
+		td2.decay = alpha
+		td2.edgecovpd = Tall
+		td2.edgecovmat = Tall[., 1..n]
+		M.addterm("nat_historygwesp", 1, &stat_saom_nat(), &change_saom_nat(), td2, "historygwesp")
+	}
+	return(nmem)
+}
+/* does the model of the last fit have the history term? (nwsaom ml / bayes refuse it: their chains do not know it) */
+real scalar SaomHasHistory() {
+	external class SaomModel scalar __nwsaom_last_M
+	real scalar t
+	if (findexternal("__nwsaom_last_M") == NULL) return(0)
+	for (t=1; t<=__nwsaom_last_M.nterms; t++) if (__nwsaom_last_M.names[t] == "nat_history" | __nwsaom_last_M.names[t] == "nat_historygwesp") return(1)
+	return(0)
+}
 /* protocol 54: an own-network effect without a covariate (codes 260 + v); the term carries the average degree (over all waves) and the average reciprocal degree
    in its dummy attribute column */
 void SaomRegDg(class SaomModel scalar M, string scalar eff, real scalar v, real scalar p1, real scalar n, real scalar avDeg, real scalar avRec, | real scalar sm) {
@@ -8044,6 +8147,8 @@ struct SaomNetCtx {
 	real matrix targetRateCov	// P x K (ratecov only; K = ratecov() variables)
 	real matrix presentPd		// n x P, all ones without composition change; with timed composition change: active at the START of the period
 	real rowvector npresentPd	// active actors (timed composition change: time-integrated over the period)
+	real matrix eligPd		// structural codes 10/11 (directed, no timed composition change): n x P, 1 = the actor can act in the period (active, with a
+					// free alternative among the active actors; the plugin's saom_sf_elig()); 0 x 0 otherwise. The rate score's compensator counts these.
 	real scalar hastimed		// RSiena-style joiners/leavers at fractional times within a period (Mata externals __nwsaom_compev)
 	pointer(real matrix) rowvector compEv	// per period: rows (time, actor, type 1 join/2 leave), sorted by time
 	pointer(real matrix) rowvector missMaskPd
@@ -8507,6 +8612,8 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 	C.hasratecov = (rows(ratecovattr) > 0 ? cols(ratecovattr) : 0)
 	C.ratecovattr = ratecovattr
 	C.symtype = symtype
+	C.eligPd = J(0, 0, 0)
+	if (SaomStructOn() & !C.hastimed & !(C.symtype >= 1 & C.symtype <= 3)) C.eligPd = SaomStructEligPd(C.P, C.n, C.presentPd, C.structural)
 	C.wantper = 0
 	C.perok = 0
 	C.hastv = SaomModelHasTV(M)
@@ -9157,6 +9264,14 @@ real scalar SaomActiveRate(struct SaomNetCtx scalar C, real rowvector par, real 
 	real scalar active, K
 	real rowvector ratecoef
 	K = C.hasratecov
+	// structural codes: an actor without a free alternative has rate 0 (RSiena: NetworkVariable::canMakeChange()), so the total rate, and
+	// the compensator, count only the actors that can act (before 2026-12-08 all active actors: the expected score was not 0 when whole
+	// rows were structural, which biased the rate derivative of unconditional estimation)
+	if (rows(C.eligPd) > 0) {
+		if (!K) return(sum(C.eligPd[., pd]))
+		ratecoef = par[(C.ptot-K+1)..C.ptot]
+		return(sum(exp(C.ratecovattr * ratecoef') :* C.eligPd[., pd]))
+	}
 	if (!K) return(C.npresentPd[pd])
 	ratecoef = par[(C.ptot-K+1)..C.ptot]
 	if (C.hastimed) {
@@ -9708,7 +9823,9 @@ void SaomModelSubsetBegin(class SaomModel scalar M, real scalar h) {
 	real colvector code, idx
 	real matrix wl, reg, val, tmp
 	real rowvector pg, perh
-	real scalar t, N, r, q, Pt, Ph, nT
+	real scalar t, N, r, q, Pt, Ph, nT, ishist
+	real matrix E
+	real colvector dg
 	string rowvector fld
 	pointer(class SaomTermData scalar) scalar tdp
 	real matrix nc
@@ -9744,7 +9861,23 @@ void SaomModelSubsetBegin(class SaomModel scalar M, real scalar h) {
 		else if (rows((*tdp).attr) == N) (*tdp).attr = (*tdp).attr[idx, .]
 		if (rows((*tdp).levels) == N & cols((*tdp).levels) == 1) (*tdp).levels = (*tdp).levels[idx, .]
 		if (rows((*tdp).edgecovmat) == N & cols((*tdp).edgecovmat) == N) (*tdp).edgecovmat = (*tdp).edgecovmat[idx, idx]
-		if (rows((*tdp).edgecovpd) > 0 | rows((*tdp).attrpd) > 0) {
+		ishist = 0
+		if (rows((*tdp).edgecovpd) == N & rows((*tdp).levels) >= 1) ishist = ((*tdp).levels[1] >= 760 & (*tdp).levels[1] <= 763)
+		if (ishist) {
+			// the history memory: the period-start matrices of the group's periods, cut down to its actors; the settings lambda, tau, w
+			// travel on the first three diagonal cells
+			tmp = J(rows(idx), 0, 0)
+			for (q=1; q<=cols(perh); q++) {
+				E = (*tdp).edgecovpd[., ((perh[q]-1)*N+1)..(perh[q]*N)]
+				dg = (E[1,1] \ E[2,2] \ E[3,3] \ J(max((rows(idx) - 3, 0)), 1, 0))
+				E = E[idx, idx]
+				_diag(E, dg)
+				tmp = (tmp, E)
+			}
+			(*tdp).edgecovpd = tmp
+			(*tdp).edgecovmat = tmp[., 1..rows(idx)]
+		}
+		else if (rows((*tdp).edgecovpd) > 0 | rows((*tdp).attrpd) > 0) {
 			errprintf("{p 0 2 2}nwsaom: estat after a fit with groups is not available together with changing covariates.{p_end}\n")
 			exit(198)
 		}
@@ -14346,6 +14479,7 @@ struct SaomCoevCtx {
 	real scalar nperiods, pNet, pBeh, p, ptot, n
 	real matrix target			// nperiods x p
 	real rowvector targetRateNet, targetRateBeh, npresentPd
+	real rowvector nnetPd		// the actors whose network rate is not 0 (structural codes: SaomStructEligPd(); else npresentPd): the network rate score's compensator
 	real matrix missDyadsPd		// stacked (period, i, j)
 	real matrix missBehPd			// n x nperiods, 0/1
 	real matrix presentPd			// n x nperiods, 0/1 (timed composition change: active at the start of the period)
@@ -14507,14 +14641,14 @@ void SaomCoevReplicate(struct SaomCoevCtx scalar C, class SaomModel scalar M,
 		dev[C.p + pd] = distNet - C.targetRateNet[pd]
 		dev[C.p + P + pd] = distBeh - C.targetRateBeh[pd]
 		sco[1..C.p] = sco[1..C.p] + (sres.scoreNet, sres.scoreBeh)
-		sco[C.p + pd] = sres.stepsNet / rateNet - C.npresentPd[pd]
+		sco[C.p + pd] = sres.stepsNet / rateNet - (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd])
 		sco[C.p + P + pd] = sres.stepsBeh / rateBeh - C.npresentPd[pd]
 		if (args() >= 7) {
 			devp[pd, 1..C.p] = simstat - C.target[pd, .]
 			devp[pd, C.p + pd] = distNet - C.targetRateNet[pd]
 			devp[pd, C.p + P + pd] = distBeh - C.targetRateBeh[pd]
 			scop[pd, 1..C.p] = (sres.scoreNet, sres.scoreBeh)
-			scop[pd, C.p + pd] = sres.stepsNet / rateNet - C.npresentPd[pd]
+			scop[pd, C.p + pd] = sres.stepsNet / rateNet - (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd])
 			scop[pd, C.p + P + pd] = sres.stepsBeh / rateBeh - C.npresentPd[pd]
 		}
 	}
@@ -14556,7 +14690,7 @@ void SaomCoevSimMany(struct SaomCoevCtx scalar C, class SaomModel scalar M,
 			b = 2*p + 6*(pd-1)
 			Z[., p+pd] = out[., b+1] :- C.targetRateNet[pd]
 			Z[., p+P+pd] = out[., b+2] :- C.targetRateBeh[pd]
-			S[., p+pd] = out[., b+3] / theta[p+pd] :- (nrcT > 0 ? out[., bint + 2*pd - 1] : C.npresentPd[pd])
+			S[., p+pd] = out[., b+3] / theta[p+pd] :- (nrcT > 0 ? out[., bint + 2*pd - 1] : (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd]))
 			S[., p+P+pd] = out[., b+4] / theta[p+P+pd] :- (nrcT > 0 ? out[., bint + 2*pd] : C.npresentPd[pd])
 		}
 		for (kc=1; kc<=nrcT; kc++) {
@@ -14732,6 +14866,8 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	if (args() >= 15) C.hasnetgate = (cols(fntype) > 0) & any(fntype :!= 0)
 	C.symtype = 0
 	if (args() >= 16) C.symtype = symtype
+	C.nnetPd = J(1, 0, 0)		// empty: the compensator is npresentPd (which a later step may still change, e.g. groups())
+	if (SaomStructOn() & !C.hastimed & !(C.symtype >= 1 & C.symtype <= 3)) C.nnetPd = colsum(SaomStructEligPd(P, n, C.presentPd, J(0, 0, 0)))
 	missBehZero = J(n, 1, 0)
 	C.missBehPd = J(n, P, 0)
 	if (C.hasmiss) {
@@ -17414,6 +17550,9 @@ real scalar SaomGofSimNet(class SaomGraph scalar G, class SaomModel scalar M,
 	hasfn = any(fn :!= 0)
 	hasst = (rows(st) > 0)
 	haspr = (rows(pr) > 0)
+	// changing covariates and the history memory: the values of the period being simulated (SaomStructPeriodSet() of the caller);
+	// the single call reads the current values only, so before this postestimation used the period last synchronised (the last one)
+	if (SaomStructPeriodGet() >= 1) if (SaomModelHasTV(M)) SaomTVSync(M, SaomStructPeriodGet())
 	cfg = SaomNativeSetup(M)
 	native = cfg.eligible & SaomNativeAvailable()
 	if (native & (hasfn | hasst | cols(rccoef) > 1)) native = (SaomNativePluginVersion() >= 11)
@@ -18119,6 +18258,7 @@ struct SaomMBCtx {
 	real scalar hastimed				// composition change at fractional times (joinat()/leaveat())
 	real matrix presentPd				// n x P: active at the start of the period
 	real rowvector npresentPd			// time-integrated number of active actors
+	real rowvector nnetPd				// the actors whose network rate is not 0 (structural codes: SaomStructEligPd()): the network rate score's compensator
 	pointer(real matrix) rowvector compEv
 	real matrix overallMeanPd, simMeanPd		// nb x P: the constants of the behaviors of the group of each period (several groups), else the pooled ones
 	real scalar haspres				// present(): actors active at the start of a period only
@@ -18221,7 +18361,7 @@ void SaomMBReplicate(struct SaomMBCtx scalar C, real rowvector par, real scalar 
 		}
 		if (want_score) {
 			scop[pd, 1..p] = (sres.scoreNet, sres.scoreBeh)
-			scop[pd, p + pd] = sres.stepsNet / ratesNet[pd] - C.npresentPd[pd]
+			scop[pd, p + pd] = sres.stepsNet / ratesNet[pd] - (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd])
 			for (b=1; b<=nb; b++) scop[pd, p + P + (b-1)*P + pd] = sres.stepsBeh[b] / ratesBeh[b,pd] - C.npresentPd[pd]
 		}
 		dev = dev + devp[pd,.]
@@ -18261,7 +18401,7 @@ void SaomMBSimManyCB(struct SaomMBCtx scalar C, real rowvector par, real scalar 
 		for (pd=1; pd<=P; pd++) {
 			o6 = 2*p + 6*(pd-1)
 			Z[., p + pd] = out[., o6+1] :- C.targetRateNet[pd]
-			if (want_score) S[., p + pd] = out[., o6+3] / ratesNet[pd] :- C.npresentPd[pd]
+			if (want_score) S[., p + pd] = out[., o6+3] / ratesNet[pd] :- (cols(C.nnetPd) ? C.nnetPd[pd] : C.npresentPd[pd])
 			Z[., p + P + pd] = out[., o6+2] :- C.targetRateBeh[1,pd]
 			if (want_score) S[., p + P + pd] = out[., o6+4] / ratesBeh[1,pd] :- C.npresentPd[pd]
 			for (b=2; b<=nb; b++) {
@@ -18368,6 +18508,8 @@ struct SaomMBCtx scalar SaomMBInit(
 		}
 	}
 	C.symtype = _SaomGofExt("__ns_mbsym", 0)
+	C.nnetPd = J(1, 0, 0)		// empty: the compensator is npresentPd (which a later step may still change, e.g. groups())
+	if (SaomStructOn() & !C.hastimed & !(C.symtype >= 1 & C.symtype <= 3)) C.nnetPd = colsum(SaomStructEligPd(C.P, C.n, C.presentPd, J(0, 0, 0)))
 	C.fntype = _SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0))
 	if (cols(C.fntype) != M.nterms | !any(C.fntype :!= 0)) C.fntype = J(1, 0, 0)
 	C.hastv = SaomModelHasTV(M)

@@ -338,6 +338,36 @@ Estimates agree with siena07. {bf:Native plugin only}{p_end}
 matrices {it:stem}1 ... {it:stem}P (Stata matrices, P = waves - 1, the matrix of period p is the one of the period's start wave) for {opt dyadcov} /
 {opt dyadcovrecip} (centred by the overall mean, as RSiena) and for the {opt dyadx()} effects (raw). Directed and symmetric relations. Statistics and
 estimates agree with siena07{p_end}
+{synopt:{opt history} [{opt historydecay(#)}] [{opt historystatic}]}Relational history (nwsaom only, no RSiena effect): a creation effect for a tie
+i->j that existed before. Its value for an absent tie is exp(-{it:lambda} x age) if i->j was present earlier and 0 if never; age is the time since the tie was
+last present, in periods ({it:lambda} = {opt historydecay()}, default 0: "was tied before"; half-life ln(2)/{it:lambda}). The memory comes from the observed
+waves (a tie last observed at wave L, absent at the start wave m of the period, is taken to have ended midway between L and L + 1: age (m - L) - 0.5; a missing
+value counts as no tie) and is updated during the simulation when a ministep dissolves a tie; such a tie starts at age 0.5, as an observed ending. The statistic (the target) is the creation statistic with the
+memory at the start of the period: the sum of the values over the ties gained in the period. {opt historystatic} freezes the memory at the start of the period
+(a tie present at the start then has value 0): this is RSiena's X(creation) of the start-of-period memory matrix as a changing dyadic covariate
+(varDyadCovar, centered = FALSE), and its statistics and estimates agree with siena07. {it:lambda} is fixed; to choose it, fit a grid of values and compare
+(for example the convergence and the fit). Needs {opt waves()} with at least three waves (with two waves there is no memory: not identified). With the
+dynamic version and {opt historydecay()} > 0 the fit is unconditional (the time within the period is needed). With structural codes 10/11 in the
+waves (or {opt structural()}) a structural one counts as a tie and a structural zero as no tie in the memory; dyads fixed in a period are not
+alternatives, and the target uses the end network with the dyads that are structural at the start of the period at their start value, as RSiena.
+With {opt groups()} each group's memory comes from its own waves only (each group's first period starts without memory). One directed one-mode
+network, network-only, Method of Moments: not with {opt behavior()}, {opt ml}, {cmd:nwsaom bayes}, non-directed or two-mode networks, composition
+change, {opt settings}, {opt gmm()}, in {opt interact()}, or with {opt groups()} and structural codes together. Coefficient {cmd:history}. {bf:Native plugin only}{p_end}
+{synopt:{opt historybuild(#)} {opt historysimweight(#)}}Settings of the memory used by {opt history} and {opt historygwesp()}. {opt historybuild(#tau)},
+# >= 0, default 0, weighs the memory of a tie by the duration d of its last episode, (1 - exp(-d/{it:tau})) exp(-{it:lambda} x age): short ties leave little
+memory. An observed episode is the run of consecutive waves k..L at which the tie was observed (a missing value ends a run); with the midpoint convention it
+began at k - 0.5 and ended at L + 0.5, so d = L - k + 1. In the simulation, d is the time from the tie's creation to its dissolution; a tie present at the
+start of the period continues its observed duration. {opt historystatic} uses the observed d. {opt historysimweight(#w)}, 0 <= # <= 1, default 1,
+sets the dynamic memory to w x (the live memory, updated and ageing within the period) + (1 - w) x (the memory at the start of the period, frozen as
+with {opt historystatic}); {opt historybuild()} applies to both. w = 1 is the dynamic version, w = 0 is {opt historystatic} exactly (and is estimated
+conditionally like it). It is a fixed setting for a sensitivity analysis, not estimated: the target statistic only sees the start-of-period memory, so w
+would be weakly identified.{p_end}
+{synopt:{opt historygwesp(#)}}Relational history through third parties ("my ex's friends", nwsaom only): a creation effect for a tie i->j that weighs the
+2-paths i -> h -> j whose first leg is a former tie of i (memory value M_ih, as for {opt history}, absent now) and whose second leg h->j is a current
+tie, geometrically discounted as {opt gwesp()}: exp(# ) (1 - (1 - exp(-#))^w) with w = sum over h of M_ih x_hj; # = alpha > 0. It shares the memory
+with {opt history} ({opt historydecay()}, {opt historystatic}, the same requirements and refusals) and can be used with or without it. With
+{opt historystatic} and a large alpha (linear weight) it is RSiena's WXX(creation) of the start-of-period memory matrix, and its statistics and
+estimates agree with siena07. Coefficient {cmd:historygwesp}. {bf:Native plugin only}{p_end}
 {synopt:{opt netx(samexv:v1:v2) netx(samexvinpop:v1:v2[:#])}}RSiena's sameXV, sameXVInPop (= sameXVInPop2) for two integer category covariates (0 .. 20, uncentred); part of {opt netx()}. Estimates
 agree with siena07{p_end}
 {synopt:{opt settings}}RSiena's settings model (createSettings): universal and primary setting steps, one universal and one primary rate per period, no basic rate; network only, unconditional,

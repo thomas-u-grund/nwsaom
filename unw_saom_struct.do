@@ -376,6 +376,27 @@ void SaomStructCoevPd(struct SaomCoevCtx scalar C, class SaomModel scalar M, rea
 	}
 }
 
+/* the actors that can act in each period (n x P, 0/1), as the plugin's saom_sf_elig(): active at the start of the period (presentPd) and with
+   at least one active alter whose dyad is not fixed in the period (the dyads structural at the start wave, and those of the dense mask
+   `mask` (two-mode structure) if given). Used for the rate score's compensator (SaomActiveRate()). */
+real matrix SaomStructEligPd(real scalar P, real scalar n, real matrix presentPd, real matrix mask) {
+	real matrix raw, A, B, E, F
+	real colvector act
+	real scalar pd, k, i
+	raw = SaomStructRaw()
+	E = J(n, P, 0)
+	for (pd=1; pd<=P; pd++) {
+		act = (presentPd[., pd] :!= 0)
+		F = (rows(mask) == n ? (mask :!= 0) : J(n, n, 0))
+		SaomStructPeriod(raw, pd, n, A, B)
+		for (k=1; k<=rows(A); k++) F[A[k,1], A[k,2]] = 1
+		for (i=1; i<=n; i++) F[i,i] = 1
+		// free alternatives among the active actors
+		E[., pd] = act :* (((1 :- F) * act) :> 0)
+	}
+	return(E)
+}
+
 /* the plugin needs the batch path for the sets; version and path checks of a context that sends them */
 void SaomStructNeedBatch(real scalar use_batch) {
 	if (!SaomStructOn()) return
