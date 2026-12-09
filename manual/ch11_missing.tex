@@ -85,7 +85,7 @@ RSiena's effects table, as returned by \texttt{getEffects()} for twelve data con
 \begin{itemize}
 \item \nImpl{} are implemented, \nPartial{} is partly implemented;
 \item \nNotImpl{} are \emph{not implemented};
-\item \nNotPlanned{} are not planned: the unspecified interaction effect of a continuous behavior and the changing-covariate statistics of the generalised method of moments, for which RSiena has nothing reproducible to match.
+\item \nNotPlanned{} are not planned: the changing-covariate statistics of the generalised method of moments, for which RSiena has nothing reproducible to match.
 \end{itemize}
 The counts are by \emph{rows}, not by how often an effect is used: the effects most often used in applied papers are largely covered, and the missing rows are concentrated in a few groups. The groups follow; the row-level list is at the end of the chapter.
 
@@ -97,7 +97,7 @@ The \nNotImpl{} rows that are not implemented are of these kinds.
 \item[Network effects of a continuous behavior whose statistic is not reproduced (5 rows).] For four effects (\texttt{sameXTransTrip}, \texttt{diffXTransTrip}, \texttt{sameXTransRecTrip}, \texttt{diffXTransRecTrip}) the counts of \texttt{siena07} with a continuous covariate differ from the exact comparison of values that every other same/different effect uses, and for \texttt{IndTies} the statistic differs from \texttt{siena07}'s; \nwsaom{} refuses them rather than report a different statistic.
 \item[Placeholders (2 rows).] \texttt{minXAlt} and \texttt{maxXAlt} in a non-directed network with unspecified variables are entries of RSiena's effects table that \texttt{siena07} does not offer.
 \end{description}
-\noindent In addition \nNotPlanned{} rows are not implemented: the unspecified interaction effect of a continuous behavior and the changing-covariate statistics of the generalised method of moments.
+\noindent In addition \nNotPlanned{} rows are not implemented: the changing-covariate statistics of the generalised method of moments.
 
 \subsection{Effects that RSiena cannot evaluate}\label{sec:cannoteval}
 \begin{center}\small

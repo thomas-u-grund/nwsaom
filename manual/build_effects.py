@@ -94,5 +94,5 @@ with open("gen_missing.tex", "w") as f:
             f.write("%s & %s & %s\\\\\n" % (tt(x["RSiena_shortName"]), tex(shorten(ctx, 70)), tex(shorten(clean(x["notes"]), 160))))
         f.write("\\bottomrule\n\\end{longtable}\n\\normalsize\n\n")
     np = [x for x in rows if st(x) == "NOT PLANNED"]
-    f.write("\\subsection*{Deliberately out of scope (%d rows)}\n\\noindent The unspecified interaction effect of a continuous behavior and the generalised-method-of-moments statistics of a changing covariate (which RSiena reads beyond the last observation of the covariate) are not planned.\n\n" % len(np))
+    f.write("\\subsection*{Deliberately out of scope (%d rows)}\n\\noindent The generalised-method-of-moments statistics of a changing covariate (which RSiena reads beyond the last observation of the covariate) are not planned.\n\n" % len(np))
 print(dict(cnt), len(groups))

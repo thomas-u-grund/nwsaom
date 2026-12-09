@@ -2148,6 +2148,10 @@ UPDATES = [
  dict(match=dict(shortName='sameWXClosure', varType='two-mode network', context='another network + a behavior variable'),
       set=dict(status='IMPLEMENTED (as cross1(samewxclosure:behavior))', nwsaom_option='cross1(samewxclosure:behavior) / cross2(samewxclosure:behavior)', nwsaom_roles='eval', validated='yes',
       notes='nwsaom multinet with a two-mode member and behavior() of the actors: observed statistic 62 equals the siena07 target; estimates (density 0.29-0.30, effect -0.31 to -0.34, se 0.6-0.7) equal the mean of five siena07 seeds (0.291, -0.327, se 0.659). The other cross-network effects with the behavior as covariate are still refused together with a two-mode member.')),
+ # 2026-12-09: the interaction of two effects of the continuous behavior (zeffects(a#b) of nwsaom continuous; plugin code 9100 + 20 a + b)
+ dict(match=dict(shortName='contUnspInt', varType='continuous behavior'),
+      set=dict(status='IMPLEMENTED (as zeffects(a#b))', nwsaom_option='zeffects(avalt#indeg) of nwsaom continuous', nwsaom_roles='eval', validated='yes',
+      notes='Product of the contributions of two effects of the behavior that are also in the model. Observed statistic 167.4802 = siena07 target (avAlt x indeg on the test data); estimates equal the mean of five siena07 seeds (interaction -0.845, se 0.89 against -0.798, se 0.81). Needs the plugin of this release.')),
 ]
 def main():
     global UPDATES

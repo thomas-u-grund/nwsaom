@@ -746,7 +746,9 @@ with the continuous behavior as covariate:
 and the effect names are those of {opt netbeh()} for a discrete behavior.
 Other {cmd:netbeh} effects (those that {cmd:siena07} cannot evaluate with a continuous variable) stop with an error message); {opt ze:ffects()} the further effects of the behavior
 ({cmd:avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg}; RSiena's avAlt, maxAlt, minAlt, indeg, indeg root, outdeg, outdeg root, isolateOut,
-recipDeg root, outInBalance, nonRecipDeg root). The estimation is unconditional Method of Moments; the starting values of feedback, intercept and the scale parameters are the maximum-likelihood
+recipDeg root, outInBalance, nonRecipDeg root; {it:effect1}{cmd:#}{it:effect2} adds the interaction of two of these effects that are also listed,
+for example {cmd:avalt#indeg}: RSiena's unspecified interaction effect, shown as {cmd:cont_avalt_x_indeg}).
+The estimation is unconditional Method of Moments; the starting values of feedback, intercept and the scale parameters are the maximum-likelihood
 values of the model without the network, as RSiena. {opt theta0()} gives the starting values of all effects in the order of the coefficients (network effects, then {cmd:cont_feedback},
 {cmd:cont_intercept} and {opt ze:ffects()}); {opt fix()} holds the named effects (or {cmd:_all}) at those values. {cmd:e(rates)} has the estimated network rates and scale parameters with their
 standard errors. {bf:Native plugin only.} Postestimation commands are not available after this command.
