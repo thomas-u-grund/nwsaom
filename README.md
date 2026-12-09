@@ -2,65 +2,91 @@
 
 <!--version-->**Version 1.12.1** (released 9 December 2026)<!--/version-->
 
-`nwsaom` fits stochastic actor-oriented models (SAOM, Snijders 2001) to longitudinal network panels declared with `nwset`: network-only and network-behavior co-evolution, one-mode, two-mode and multiplex/multi-network data, covariates, rate effects, composition change, method of moments (conditional and unconditional), maximum likelihood and Bayesian estimation, meta-analysis over several groups, joint estimation of several groups (`groups()`, with a co-evolving behavior, composition change and missing data), goodness of fit and time-heterogeneity tests. The simulation and estimation engine runs in a native plugin. A manual (PDF in `manual/`, archived at Zenodo: <https://doi.org/10.5281/zenodo.23623807>, all versions) and an inventory of the RSiena effects with their status in `docs/`.
+Stochastic actor-oriented models (SAOM) for Stata, estimated in a native C plugin. Part of the [nwcommands](https://nwcommands.org) family of Stata packages for network analysis.
 
-Part of the nwcommands family of Stata packages for network analysis. nwsaom is a separate package with its
-own repository; it needs the core package nwcommands but no other model package.
+## What it does
+
+`nwsaom` fits stochastic actor-oriented models (Snijders 2001) to panels of networks observed at two or more points in time. The model describes how the ties of a network change over time as the outcome of choices by the actors, and estimates which effects (reciprocity, transitivity, the influence of covariates, selection and influence between a network and a behavior) drive the change. The panel is declared with `nwset`. `nwsaom` follows the R package RSiena (Ripley, Snijders, Boda, Voros and Preciado) and, for Bayesian estimation, multiSiena. Of the 1,201 effects of RSiena 1.6.6, 1,159 are implemented.
+
+- Network-only and network-behavior co-evolution; one-mode, two-mode and multiplex or multi-network data; covariates, rate effects, composition change and missing data.
+- Method of moments (conditional and unconditional), generalized method of moments, maximum likelihood and Bayesian estimation (`nwsaom bayes`).
+- Several groups: meta-analysis of separate fits (`nwsaom meta`) and joint estimation with `groups()`.
+- Goodness of fit (`estat gof`), score tests (`estat score`), time-heterogeneity test (`estat timetest`), relative importance (`estat importance`), simulation (`nwsaom simulate`, `estat simulate`).
+- Simulation and estimation run in a multithreaded native plugin.
 
 ## Install
 
-1. Install the core package first (Stata): `net install nwcommands, from(https://nwcommands.org/net/) replace`
-   (alternative: `from(https://raw.githubusercontent.com/thomas-u-grund/nwcommands/main/)`). Required: nwcommands (core), version 3.52.0 or later.
-2. Install this package from the core: `nwinstall, modelpkg(nwsaom)`.
-   `nwinstall, everything` installs the core and all four model packages in one step; `nwinstall, all` installs the core only and `nwinstall, models` adds the model packages to it.
+Install the core package first, then nwsaom (Stata 17 or later; Stata/BE is enough):
 
-`nwinstall` installs the latest release (the state of the main branch). Without `nwinstall`, the package can be installed directly from GitHub:
+```stata
+. net install nwcommands, from(https://nwcommands.org/net/) replace
+. net install nwsaom, from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/main/) replace
+```
 
-       net install nwsaom, from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/main/) replace
+`nwsaom` needs nwcommands (core) version 3.52.0 or later. `nwinstall, modelpkg(nwsaom)` installs it from within the core, and `nwinstall, everything` installs the core and all seven model packages. For a given release, point `from()` at its tag, for example `from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/vX.Y.Z/)` (the tags are listed under Releases). `nwsaom version` shows the package, core and plugin versions. The package ships compiled plugins for macOS, Linux and Windows, with the C source in `native/`; if a plugin or the Mata library does not load in your Stata, `nwinstall, buildplugin(nwsaom)` and `nwinstall, buildmata(nwsaom)` rebuild them.
 
-To install a specific version, point `from()` at the release tag (GitHub serves every tag under its own raw URL), for example version 1.0.10:
+## Example
 
-       net install nwsaom, from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/v1.12.1/) replace
+Friendship among 50 pupils of a Scottish school in three waves (the Glasgow data of RSiena's tutorial, `s50`; shipped with the core, loaded with `nwwebuse`). The classical first model has the outdegree (density), reciprocity and transitive triplets effects.
 
-`net describe nwsaom` shows the version and distribution date, `nwsaom version` the package, core and plugin versions, and `e(version)`
-holds the package version in the stored results. Release history: `CHANGELOG.md`; how releases are made: `RELEASING.md`.
+```stata
+. nwwebuse glasgow, nwclear
+. nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity transtrip seed(1)
+```
 
+```
+SAOM (Method of Moments, conditional), waves: glasgow1 glasgow2 glasgow3
+Actors: 50                             Periods: 2
 
-## Requirements
+-----------------------------------------------------
+        SAOM | Coefficient  Std. err.      z    P>|z|
+-------------+---------------------------------------
+   outdegree |  -2.675306   .1130571   -23.66   0.000
+ reciprocity |   2.453519   .1841138    13.33   0.000
+   transtrip |   .6151182    .075624     8.13   0.000
+-----------------------------------------------------
+Rate parameters (estimated, one per inter-wave period):
 
-* Stata 17 or later. Tested on macOS with Stata 17, 18 and 19 (Linux and Windows are not yet tested for this version; Stata/BE is enough). The Mata libraries are built with Stata 17, the oldest tested version, because a library built by a newer Stata is ignored by older ones; Stata 16 and older have not been tested and are not expected to work.
-* The core nwcommands package (see above), including its Mata library `lnwcommands.mlib`.
-* Platform plugins are shipped for macOS, Linux and Windows.
+------------------------------------
+             |   period1    period2
+-------------+----------------------
+        rate |    6.4432     5.2473
+          se |    1.0683     0.8841
+------------------------------------
+Overall maximum convergence ratio: 0.123 (criterion: below 0.25; met)
+Convergence t-ratios (criterion: all below 0.1 in absolute value): met
+```
+
+Ties are rare (negative outdegree), pupils reciprocate friendships and befriend friends of friends. Both convergence criteria are met. The fit takes a second or two; covariates are added with options such as `egox()`, `altx()`, `samex()` and `simx()`.
+
+## Compared with RSiena
+
+`nwsaom` follows RSiena 1.6.6 for the effect table (1,159 of its 1,201 effects), and was compared with RSiena 1.6.6 and 1.6.14 and with multiSiena 1.2.40: observed statistics, estimates (over at least two seeds), rate parameters, score tests, and maximum likelihood and Bayesian summaries. Both programs estimate by simulation, so results agree within simulation noise, not to the last digit. The algorithm, defaults and convergence rule are RSiena's, and `detail` prints RSiena's names of the effects. It is not a full replacement for RSiena: some combinations are not implemented, for example maximum likelihood and Bayesian estimation for non-directed networks and some designs with missing data in `nwsaom multinet`; the manual and the website list them. The page [nwsaom and RSiena](https://nwcommands.org/nwsaom/rsiena/) has a translation table from RSiena functions to `nwsaom` commands, and the page [speed compared with RSiena](https://nwcommands.org/nwsaom/speed/) the benchmark and its method. If you can use R, RSiena remains the reference.
+
+## Documentation
+
+- Manual (PDF with the worked examples): `manual/nwsaom_manual.pdf` in this repository, and archived at Zenodo, <https://doi.org/10.5281/zenodo.23623807> (all versions).
+- Help in Stata: `help nwsaom` once installed.
+- Website: <https://nwcommands.org/nwsaom/> (what it is, install, effects, tutorials, how to cite)
+- Tutorials: <https://nwcommands.org/tutorials/nwsaom/>
+- The nwcommands family of packages: <https://nwcommands.org> and the core repository <https://github.com/thomas-u-grund/nwcommands>.
+
+## How to cite
+
+See `CITATION.cff` (GitHub shows a "Cite this repository" box). Cite the manual by its all-versions DOI, <https://doi.org/10.5281/zenodo.23623807>, together with the package version printed by `nwsaom version`.
 
 ## Tests
 
-The tests run against an installed or checked-out core. Point the environment variable NWCORE to the
-directory of the nwcommands (core) package (the directory that contains `unw_core.do` and the core `.ado`
-files) and run, from the root of this repository:
+The tests are Stata do-files in `cscripts/`. Point `NWCORE` at a checkout or installed copy of the core package (the directory with `unw_core.do`) and run from the root of this repository:
 
     NWCORE=/path/to/nwcommands cscripts/run_tests.sh
 
-Each test is a do-file in `cscripts/` that prints `PASS` or `ALL OK` lines; the runner prints the number of PASS
-lines and any Stata error per test. Stata is run with `-e`. Validation scripts that compare with the R
-reference implementation are in `dev/`.
+Each test runs in its own Stata process (`-e`); the runner prints the number of `PASS` lines and any Stata error per test. Comparisons with RSiena and multiSiena (R scripts and data) are in `dev/`.
 
-## Native plugin
+## Contributing and issues
 
-The package ships a native Stata plugin (saom_sim.c) for macOS (universal), Linux and Windows (built by the GitHub Actions workflow `.github/workflows/build-plugins.yml`; the macOS build can be reproduced with `make -C native macos`). The Windows plugin passes the full test suite (Stata 19 MP, 9 November 2026), and the examples of the Stata Journal article give the same numbers on Windows as on macOS; the Linux plugin has not been tested on a Linux machine. Platform without a plugin: see the help file. The C source is part of the package (`net get nwsaom, from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/main)` copies it into the current directory, with `saom_native_readme.txt` explaining the build) and is in `native/` of this repository. If the shipped plugin does not work on your computer (missing for the platform, older than the `.ado` files, does not load), `nwinstall, buildplugin(nwsaom)` compiles it there (macOS and Linux; needs a C compiler and `make`; restart Stata afterwards).
+Bug reports, questions and suggestions are welcome as [GitHub issues](https://github.com/thomas-u-grund/nwsaom/issues). Please include the output of `nwsaom version` and a small example that reproduces the problem.
 
-## Rebuilding the Mata library
+## License and author
 
-`lib/build.do` rebuilds `lib/lnwsaom1.mlib` and `lib/lnwsaom2.mlib` from `unw_saom.do` (run it from the repository root: `NWCORE=/path/to/nwcommands StataBE -e do lib/build.do`).
-
-## Acknowledgments
-
-nwsaom follows the Siena project. The stochastic actor-oriented model is due to Tom Snijders, and RSiena (Ripley, Snijders, Boda, Voros, Preciado and contributors) and multiSiena (Snijders, Koskinen, Ripley) are the reference implementations: effect definitions, estimation algorithms, defaults and output are modeled on them, and every result is compared with them. nwsaom is not affiliated with or endorsed by the Siena project; errors in nwsaom are the author's.
-
-## License
-
-GNU General Public License version 3 (see `LICENSE`); see `NOTICE.md` for what the package is derived from and
-how to cite it.
-
-## If the Mata library does not load
-
-The Mata library (lnwsaom1.mlib and lnwsaom2.mlib) is built with Stata 17. A library built by an older Stata loads in every later Stata; one built by a newer Stata is ignored by an older one (r(3499), "too new to be run by this version of Stata"). Build it with your own Stata: `nwinstall, buildmata(nwsaom)` (or `nwinstall, buildmata(all)` for the core and every installed package). The command fetches the Mata source from this repository, compiles it, installs the library and keeps the old file as `.prev`. It clears the data and the Mata objects in memory, so save first; restart Stata afterwards. Needs nwcommands 3.14 or later.
+GNU General Public License, version 3 (see `LICENSE`; `NOTICE.md` says what the package is derived from). Author: Thomas U. Grund, RWTH Aachen University, <https://www.grund.co.uk>.
