@@ -10,7 +10,7 @@ program define _nwsaom_gmm
 			if regexm(`"`c'"', "[ ,]`o'[ (,]") | regexm(`"`c'"', "[ ,]`o'$") local bad "`bad' `o'"
 		}
 		if "`bad'" != "" {
-			di "{p 0 0 2}{err}gmm() is not available together with:`bad'. The generalized method of moments is implemented for a one-mode network estimated by the Method of Moments.{p_end}"
+			di "{p 0 0 2}{err}gmm() is not available together with:`bad'. The generalized method of moments is implemented for a network estimated by the Method of Moments.{p_end}"
 			error 198
 		}
 		if regexm(`"`c'"', "[ ,]behavior[ ]*\(") & (regexm(`"`c'"', "[ ,]missnet[ ]*\(") | regexm(`"`c'"', "[ ,]missbeh[ ]*\(")) {
@@ -88,10 +88,6 @@ program define _nwsaom_gmm
 	}
 	else if "`sub'" == "runmb" {
 		syntax, K0(integer) K3(integer) FIRSTG(real) [SYM(integer 0)]
-		if `sym' {
-			di "{p 0 0 2}{err}gmm() with a co-evolving behavior is not available for a non-directed relation; RSiena's GMoM of a non-directed network has only the statistics of covariates (egox:varname, simx:varname).{p_end}"
-			error 198
-		}
 		mata: __ns_fit_mb = SaomEstimateRMGMMB(__ns_mbGw, __nwsaom_last_M, __ns_mbBw, __ns_mbmin, __ns_mbmax, __ns_mbsim, __ns_mbover, __ns_mbMb, __nwsaom_theta0, __nwsaom_theta0beh, tokens("$NWSAOM_GMM"), `k0', `k3', `firstg')
 	}
 	else if "`sub'" == "run" {

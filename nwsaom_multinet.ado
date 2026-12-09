@@ -160,8 +160,8 @@ program define nwsaom_multinet, eclass
 		K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) ACTORmode(integer 2) * ]
 	local __gmmitems ""
 	if `"`gmm'"' != "" {
-		if "`ml'`behavior'`sym1'`sym2'`theta0'`fix'`tvcov'" != "" {
-			di "{p 0 0 2}{err}gmm() is available for two directed one-mode networks without behavior(), ml, sym1, sym2, theta0(), fix() and tvcov().{p_end}"
+		if "`ml'`behavior'`theta0'`fix'`tvcov'" != "" {
+			di "{p 0 0 2}{err}gmm() is available for two networks (one-mode, non-directed with sym1/sym2, or one two-mode) without behavior(), ml, theta0(), fix() and tvcov().{p_end}"
 			error 198
 		}
 		foreach __g of local gmm {

@@ -1,0 +1,16 @@
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpVQ3kPs/Siena13db7975c257.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpVQ3kPs/Siena13db222a1c0d.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpVQ3kPs/Siena13db7a97ab00.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpVQ3kPs/Siena13db7b5bcbe0.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpVQ3kPs/Siena13db47a61e65.txt .
+This is a temporary file for this R session.
+targets (net rates, outdegree, transTriads, egoX_gmm, simX_gmm, beh rates, linear, quad; summed over periods): 74 54 65 20 41.7778 6.3764 19 20 6.6667 68.6741 
+theta (net rates 1-2, beh rates 1-2, outdegree, transTriads, linear, quad), mean over 5 seeds:
+[1]  2.472  1.443 -1.904  0.991  1.616  1.756  0.268 -0.206
+se, mean:
+[1] 0.567 0.350 0.179 0.213 0.523 0.587 0.161 0.112
+max tconv: 0.686 0.514 0.635 0.978 0.808 

@@ -1,0 +1,18 @@
+== two-mode net on a one-mode net: to_gmm
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpAa7Z7j/Siena13dd3933b963.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpAa7Z7j/Siena13dd72d02feb.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpAa7Z7j/Siena13dd41fa2830.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpAa7Z7j/Siena13dde648927.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpAa7Z7j/Siena13dd6a6866d2.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 27 28 276 46 26 26 202 253 
+theta, mean over 5 seeds:
+[1] 0.907 0.940 3.072 0.527 0.886 0.889 1.249
+se, mean:
+[1] 0.175 0.178 4.294 0.340 0.175 0.176 0.528
+max tconv: 0.296 0.24 0.295 0.43 0.254 
+

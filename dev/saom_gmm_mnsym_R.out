@@ -1,0 +1,102 @@
+== sym net, directed second net : crprod_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e4b254fbf.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e7e96ab23.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e55bdc7c2.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e1e85bd88.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e5e5e3b5f.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 74 54 65 67 55 59 185 48 
+theta, mean over 5 seeds:
+[1]  1.790  1.278 -1.637  2.289  2.769 -0.980  0.708
+se, mean:
+[1] 0.379 0.284 0.196 0.376 0.411 0.107 0.256
+max tconv: 1.866 2.232 3.461 18.735 2.181 
+== sym net, directed second net : from_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e7c8c0a5f.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e4dfd22da.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e25fb3e36.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e11b15eb5.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e13c0c626.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 74 54 65 66 55 59 185 48 
+theta, mean over 5 seeds:
+[1]  1.957  1.314 -1.473  2.491  2.598 -1.032  0.708
+se, mean:
+[1] 0.433 0.297 0.133 0.386 0.382 0.104 0.258
+max tconv: 0.281 1.127 0.96 0.644 0.81 
+== sym net, directed second net : to_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e5510f2eb.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e4bbc4dee.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e37a06b1a.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e4d7947e.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e6555dead.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 74 54 65 85 55 59 185 48 
+theta, mean over 5 seeds:
+[1]  2.247  1.225 -1.435  2.473  2.763 -1.053  0.661
+se, mean:
+[1] 0.469 0.286 0.132 0.404 0.410 0.103 0.256
+max tconv: 1.523 2.006 3.025 2.036 2.672 
+== sym net, symmetric second net : crprod_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e688e63d4.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e5c3c28ec.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e71a2cd42.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e7751e256.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e20e2b94d.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 74 54 65 98 84 82 161 
+theta, mean over 5 seeds:
+[1]  1.662  1.452 -1.446  1.813  1.621 -0.525
+se, mean:
+[1] 0.365 0.333 0.139 0.316 0.287 0.118
+max tconv: 4.599 5.158 2.254 2.687 1.235 
+== sym net, symmetric second net : from_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e4f37f19.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150ee1d44d9.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e239309cc.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150ea684253.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e42da5c7b.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 74 54 65 176 84 82 161 
+theta, mean over 5 seeds:
+[1]  1.879  1.273 -1.480  1.775  1.660 -0.519
+se, mean:
+[1] 0.417 0.291 0.137 0.307 0.295 0.116
+max tconv: 0.412 0.365 0.47 0.55 0.363 
+== sym net, symmetric second net : to_gmm 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150ededb187.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e70221d35.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e4fabbc16.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150e13c97137.txt .
+This is a temporary file for this R session.
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//Rtmp6DvckV/Siena150ee27dc07.txt .
+This is a temporary file for this R session.
+targets (regular targets then gmm, summed over periods): 74 54 65 122 84 82 161 
+theta, mean over 5 seeds:
+[1]  1.585  1.380 -1.529  1.797  1.563 -0.491
+se, mean:
+[1] 0.350 0.317 0.144 0.308 0.279 0.118
+max tconv: 2.396 1.439 1.802 1.241 1.403 
