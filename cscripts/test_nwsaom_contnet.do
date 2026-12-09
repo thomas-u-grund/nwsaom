@@ -3,7 +3,7 @@ cscript
 * nwsaom continuous: the network effects of the continuous behavior as the covariate (effects(netbeh:name), RSiena's "continuous dependent variable" effects of the network).
 * Data and reference: dev/saom_continuous_net.R (RSiena 1.6.14, siena07 targets of every effect on its own beside density and reciprocity, and two fits of five seeds).
 * 1. the observed statistics (summed over the two periods) equal RSiena's targets for 36 effects, on the continuous z and on z rounded to halves (ties for the same/hom effects)
-* 2. the effects that siena07 cannot evaluate with a continuous variable, and those not reproduced, are refused
+* 2. the effects that siena07 cannot evaluate with a continuous variable (or returns 0 for) are refused
 * 3. two estimations agree with the mean of five siena07 runs within Monte Carlo error (coefficients and standard errors)
 local nwcore : env NWCORE
 if `"`nwcore'"' == "" {
@@ -63,10 +63,31 @@ foreach d in z zr {
 	di "PASS `d': the observed statistics of 36 effects equal RSiena's targets"
 }
 
+* 1b. sameXTransTrip, diffXTransTrip, sameXTransRecTrip, diffXTransRecTrip (RSiena truncates the difference of the centred values to an int: values less than 1 apart
+*     count as equal) and IndTies (the ego itself is not counted): siena07 targets, dev/saom_continuous_net.R (ONLY=...)
+local tq "samextranstrip diffxtranstrip samextransrectrip diffxtransrectrip indties"
+local tn ""
+foreach e of local tq {
+	local tn "`tn' netbeh:`e'"
+}
+foreach d in z zr {
+	quietly import delimited "dev/saom_cont_`d'.csv", clear
+	nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity `tn') theta0(0 0 0 0 0 0 0 -1 1) fix(_all) seed(2) k3(10)
+	matrix T = e(target)
+	matrix S = T[1, 1..colsof(T)] + T[2, 1..colsof(T)]
+	if "`d'" == "z" local rr "403 173 113 50 -28.37935"
+	else local rr "362 214 104 59 -23.13333"
+	forvalues k = 1/5 {
+		local want : word `k' of `rr'
+		assert abs(S[1, 2 + `k'] - `want') < 1e-4 * max(1, abs(`want'))
+	}
+	di "PASS `d': sameXTransTrip diffXTransTrip sameXTransRecTrip diffXTransRecTrip IndTies equal RSiena's targets"
+}
+
 * 2. refusals
 quietly import delimited "dev/saom_cont_z.csv", clear
 foreach e in outxmore inpopx outpopx inactx outactx samexinpop diffxinpop altdist2 totdist2 simdist2 simegodist2 sameegodist2 altindist2 totindist2 simegoindist2 sameegoindist2 ///
-	samextranstrip diffxtranstrip samextransrectrip diffxtransrectrip indties avgroupegox totgroupegox homxoutact2 nosuch {
+	avgroupegox totgroupegox homxoutact2 nosuch {
 	capture nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity netbeh:`e') k3(10)
 	assert _rc == 198
 }

@@ -4914,7 +4914,8 @@ real scalar _saom_cxcnt(class SaomGraph scalar G, real colvector a, real scalar 
 	c = 0
 	nb = G.neighbors_out(i)
 	if (v == 0 | v == 1) {
-		if (_saom_cxsame(a, j, i) == (v == 0)) {
+		// RSiena (SameCovariateTransitiveTripletsEffect::inequalityCondition(int)) truncates the difference to an int: with a continuous covariate (p1 = 1) values less than 1 apart count as equal
+		if ((p1 == 1 ? abs(a[j] - a[i]) < 1 : _saom_cxsame(a, j, i)) == (v == 0)) {
 			for (m=1; m<=cols(nb); m++) c = c + G.has_edge(nb[m], j)
 		}
 		return(c)
@@ -4966,7 +4967,7 @@ real scalar _saom_cxstat(real scalar v, class SaomGraph scalar G, class SaomTerm
 	real scalar k, tot, a1
 	ties = G.all_ties()
 	tot = 0
-	for (k=1; k<=rows(ties); k++) tot = tot + _saom_cxcnt(G, td.attr, ties[k,1], ties[k,2], v, (v == 2 ? td.center : 0))
+	for (k=1; k<=rows(ties); k++) tot = tot + _saom_cxcnt(G, td.attr, ties[k,1], ties[k,2], v, (v == 2 ? td.center : (v <= 1 ? td.decay : 0)))
 	return(tot)
 }
 real rowvector _saom_cxchg(string scalar nm) {
@@ -5460,7 +5461,7 @@ real rowvector stat_saom_bv_samextranstrip(class SaomGraph scalar G, class SaomT
 	class SaomTermData scalar t2
 	t2 = SaomTermData()		// a class assignment is a reference: build a fresh object
 	t2.attr = td.attr :- td.center
-	t2.decay = td.decay
+	t2.decay = 1
 	t2.levels = J(0, 1, 0)
 	return(stat_saom_samextranstrip(G, t2))
 }
@@ -5469,7 +5470,7 @@ real rowvector stat_saom_bv_diffxtranstrip(class SaomGraph scalar G, class SaomT
 	class SaomTermData scalar t2
 	t2 = SaomTermData()		// a class assignment is a reference: build a fresh object
 	t2.attr = td.attr :- td.center
-	t2.decay = td.decay
+	t2.decay = 1
 	t2.levels = J(0, 1, 0)
 	return(stat_saom_diffxtranstrip(G, t2))
 }
@@ -13054,7 +13055,7 @@ void SaomMNAddNetBeh(class SaomModel scalar M, string scalar spec) {
 		errprintf("nwsaom multinet: netbeh:" + eff + ": the behavior variable does not vary.\n")
 		exit(198)
 	}
-	if (eff == "indties") {
+	if (eff == "indties" & !SaomContFlag(.)) {
 		errprintf("nwsaom multinet: netbeh:indties is not available.\n")
 		exit(198)
 	}
@@ -13994,7 +13995,7 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 		errprintf("nwsaom continuous: all values of the continuous behavior are equal.\n")
 		exit(198)
 	}
-	om = mean(allz)
+	om = SaomContOverallMean(Zw)
 	sm = saom_similarity_mean(Zw, zmax - zmin)
 	// the starting values
 	sd0 = SaomContStart(Zw)
@@ -20764,6 +20765,25 @@ void SaomBehSetCentre(real scalar obsmean, pointer(real colvector) rowvector Bw)
 	real colvector pooled
 	pooled = SaomMBPooled(Bw)
 	__nwsaom_behcentre = (obsmean < . ? (rows(pooled), mean(pooled), obsmean) : J(1, 0, .))
+}
+/* 1 while nwsaom continuous builds its model (set by nwsaom continuous; SaomContFlag(.) reads it) */
+real scalar SaomContFlag(real scalar v) {
+	external real scalar __nwsaom_ct_flag
+	if (v < .) __nwsaom_ct_flag = v
+	if (findexternal("__nwsaom_ct_flag") == NULL) return(0)
+	return(__nwsaom_ct_flag == 1)
+}
+/* RSiena ContinuousLongitudinalData::calculateProperties(): the overall mean is the mean of the wave means, each wave mean a plain left-to-right sum / n (the last bits matter: RSiena truncates the difference of two centred values to an int in sameXTransTrip and friends, so a difference of exactly 1 can come out as 0.99999 or 1.00000) */
+real scalar SaomContOverallMean(pointer(real colvector) rowvector Zw) {
+	real scalar w, i, s, m, nn
+	m = 0
+	nn = cols(Zw)
+	for (w=1; w<=nn; w++) {
+		s = 0
+		for (i=1; i<=rows(*Zw[w]); i++) s = s + (*Zw[w])[i]
+		m = m + s / rows(*Zw[w])
+	}
+	return(m / nn)
 }
 real scalar SaomBehCentre(real colvector pooled) {
 	external real rowvector __nwsaom_behcentre

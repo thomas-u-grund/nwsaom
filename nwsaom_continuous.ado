@@ -128,6 +128,9 @@ program define nwsaom_continuous, eclass
 		confirm numeric variable `__v'
 		mata: SaomMNAddBeh("`__v'", `nodes')
 	}
+	// the centre as RSiena computes it (the last bits matter for sameXTransTrip and friends)
+	mata: st_numscalar("__nwsaom_ctf", SaomContFlag(1))
+	mata: SaomBehSetCentre(SaomContOverallMean(__nwsaom_mn_Bw), __nwsaom_mn_Bw)
 	mata: __nwsaom_mn_behmin = SaomMNBehMin(__nwsaom_mn_Bw)
 	mata: __nwsaom_mn_behmax = SaomMNBehMax(__nwsaom_mn_Bw)
 	mata: __nwsaom_last_Behwaves = __nwsaom_mn_Bw
@@ -143,7 +146,7 @@ program define nwsaom_continuous, eclass
 	// variable (C++ exception), and a few whose statistics could not be reproduced.
 	local __nbok "altsqx altlthresholdx altrthresholdx egosqx egolthresholdx egorthresholdx degabsdiffx degposdiffx degnegdiffx diffx absdiffx diffsqx egodiffx"
 	local __nbok `__nbok' althigheregox higher egoplusaltsqx simrecipx simxtranstrip samex unequalx samexrecip samexoutact diffxoutact crossxoutact homxoutact
-	local __nbok `__nbok' altxoutact samexreciact diffxreciact transtripx homxtranstrip jumpxtranstrip homxtransrectrip samexcycle4 sameinxcycle4 egoxaltx egoxaltxrecip
+	local __nbok `__nbok' altxoutact samexreciact diffxreciact transtripx homxtranstrip jumpxtranstrip homxtransrectrip samexcycle4 sameinxcycle4 egoxaltx egoxaltxrecip samextranstrip diffxtranstrip samextransrectrip diffxtransrectrip indties
 	local __nbno "outxmore inpopx outpopx inactx outactx samexinpop diffxinpop altdist2 totdist2 simdist2 simegodist2 sameegodist2 altindist2 totindist2 simegoindist2 sameegoindist2"
 	foreach __t of local effects {
 		gettoken __e __v : __t, parse(":")
@@ -224,6 +227,7 @@ program define nwsaom_continuous, eclass
 	tempname b V R tc tg
 	local __t0 "J(1, 0, 0)"
 	if "`theta0'" != "" local __t0 "strtoreal(tokens(`"`theta0'"'))"
+	capture mata: SaomContFlag(0)
 	capture noisily mata: __nwsaom_ct_post(tokens("`__conteff'"), `__t0', `k0', `k3', `firstg', "`b'", "`V'", "`R'", "`tc'", "__NWSAOM_CT_COEFNAMES__", "`tg'")
 	local __ct_rc = _rc
 	capture mata: rmexternal("__nwsaom_rm_dhook")

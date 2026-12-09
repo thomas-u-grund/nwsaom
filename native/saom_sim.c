@@ -1464,14 +1464,14 @@ static double cz_ego(graph_t *g, int v, const double *a, double p1, long i) {
 		return outd > 0 ? (double)outd : 0.0;
 	}
 }
-/* IndTies: the statistic of ego i is the sum of a over the distance-two actors (two-path, no tie), reached once */
+/* IndTies (protocol 415: with a continuous covariate the ego itself, reached back over a reciprocated tie, is not counted: the statistic siena07 reports for a continuous variable, checked on two data sets; for a behavior covariate the ego is counted): the statistic of ego i is the sum of a over the distance-two actors (two-path, no tie), reached once */
 static double cz_indties_ego(graph_t *g, const double *a, long i) {
 	long m, m2;
 	double st = 0.0;
 	unsigned char *mark = (unsigned char *)calloc((size_t)(g->n + 1), 1);
 	for (m = 0; m < g->outadj[i].len; m++) {
 		long j = g->outadj[i].nb[m];
-		for (m2 = 0; m2 < g->outadj[j].len; m2++) { long h = g->outadj[j].nb[m2]; if (!mark[h]) { mark[h] = 1; st += a[h]; } }
+		for (m2 = 0; m2 < g->outadj[j].len; m2++) { long h = g->outadj[j].nb[m2]; if (saom_cxtrunc && h == i) continue; if (!mark[h]) { mark[h] = 1; st += a[h]; } }
 	}
 	for (m = 0; m < g->outadj[i].len; m++) { long h = g->outadj[i].nb[m]; if (mark[h]) { mark[h] = 0; st -= a[h]; } }
 	free(mark);

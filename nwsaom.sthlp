@@ -772,9 +772,10 @@ with the continuous behavior as covariate:
 {cmd:altsqx altlthresholdx altrthresholdx egosqx egolthresholdx egorthresholdx degabsdiffx degposdiffx degnegdiffx diffx absdiffx diffsqx egodiffx althigheregox higher egoplusaltsqx simrecipx}
 {cmd:simxtranstrip samex unequalx samexrecip samexoutact diffxoutact crossxoutact homxoutact altxoutact samexreciact diffxreciact}
 {cmd:transtripx homxtranstrip jumpxtranstrip homxtransrectrip samexcycle4}
-{cmd:sameinxcycle4 egoxaltx egoxaltxrecip}; the covariate is the behavior at the start of the period, centred by its overall mean,
+{cmd:sameinxcycle4 egoxaltx egoxaltxrecip samextranstrip diffxtranstrip samextransrectrip diffxtransrectrip indties}; the covariate is the behavior at the start of the period, centred by its overall mean,
 and the effect names are those of {opt netbeh()} for a discrete behavior.
-Other {cmd:netbeh} effects (those that {cmd:siena07} cannot evaluate with a continuous variable) stop with an error message); {opt ze:ffects()} the further effects of the behavior
+For the same/different triplet effects values less than 1 apart count as equal, as in RSiena, which truncates the difference to an integer; {cmd:indties} does not count the actor itself.
+Other {cmd:netbeh} effects (those that {cmd:siena07} cannot evaluate with a continuous variable, and {cmd:avgroupegox}, {cmd:totgroupegox}, which are always 0 there) stop with an error message); {opt ze:ffects()} the further effects of the behavior
 ({cmd:avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg}; RSiena's avAlt, maxAlt, minAlt, indeg, indeg root, outdeg, outdeg root, isolateOut,
 recipDeg root, outInBalance, nonRecipDeg root; {it:effect1}{cmd:#}{it:effect2} adds the interaction of two of these effects that are also listed,
 for example {cmd:avalt#indeg}: RSiena's unspecified interaction effect, shown as {cmd:cont_avalt_x_indeg}).

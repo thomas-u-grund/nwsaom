@@ -17,7 +17,7 @@ mk <- function(zfile) {
   sienaDataCreate(fr, z)
 }
 if (what == "targets") {
-  effs <- c("altSqX", "altLThresholdX", "altRThresholdX", "egoSqX", "egoLThresholdX", "egoRThresholdX", "degAbsDiffX", "degPosDiffX", "degNegDiffX",
+  effs <- if (Sys.getenv("ONLY") != "") strsplit(Sys.getenv("ONLY"), ",")[[1]] else c("altSqX", "altLThresholdX", "altRThresholdX", "egoSqX", "egoLThresholdX", "egoRThresholdX", "degAbsDiffX", "degPosDiffX", "degNegDiffX",
     "diffX", "absDiffX", "diffSqX", "egoDiffX", "altHigherEgoX", "higher", "egoPlusAltSqX", "simRecipX", "simXTransTrip", "sameX", "unequalX", "sameXRecip",
     "sameXOutAct", "diffXOutAct", "crossXOutAct", "homXOutAct", "altXOutAct", "sameXReciAct", "diffXReciAct", "transTripX", "homXTransTrip", "jumpXTransTrip",
     "homXTransRecTrip", "sameXCycle4", "sameInXCycle4", "egoXaltX", "egoXaltXRecip",

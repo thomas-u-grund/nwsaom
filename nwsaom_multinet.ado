@@ -149,6 +149,7 @@ capture program drop nwsaom_multinet
 program define nwsaom_multinet, eclass
 	version 14
 	_nwsaom_libcheck
+	capture mata: SaomContFlag(0)
 	// the command as typed, stored in e(cmdline); nwsaom refit reruns it
 	local __mn_cmdline = trim(`"`0'"')
 	while substr(`"`__mn_cmdline'"', 1, 1) == "," {
