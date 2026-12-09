@@ -941,9 +941,45 @@ RSiena name & Network / context & Validated & nwsaom option\\
 \midrule
 \endhead
 \opt{altX} & one-mode network + continuous variable & siena07 & \opt{nwsaom continuous, effects(behaltx)}\\
+\opt{altSqX} & one-mode network + continuous variable & siena07 & \opt{netbeh:altsqx}\\
+\opt{altLThresholdX} & one-mode network + continuous variable & siena07 & \opt{netbeh:altlthresholdx}\\
+\opt{altRThresholdX} & one-mode network + continuous variable & siena07 & \opt{netbeh:altrthresholdx}\\
 \opt{egoX} & one-mode network + continuous variable & siena07 & \opt{nwsaom continuous, effects(behegox)}\\
+\opt{egoSqX} & one-mode network + continuous variable & siena07 & \opt{netbeh:egosqx}\\
+\opt{egoLThresholdX} & one-mode network + continuous variable & siena07 & \opt{netbeh:egolthresholdx}\\
+\opt{egoRThresholdX} & one-mode network + continuous variable & siena07 & \opt{netbeh:egorthresholdx}\\
+\opt{degAbsDiffX} & one-mode network + continuous variable & siena07 & \opt{netbeh:degabsdiffx}\\
+\opt{degPosDiffX} & one-mode network + continuous variable & siena07 & \opt{netbeh:degposdiffx}\\
+\opt{degNegDiffX} & one-mode network + continuous variable & siena07 & \opt{netbeh:degnegdiffx}\\
+\opt{diffX} & one-mode network + continuous variable & siena07 & \opt{netbeh:diffx}\\
+\opt{absDiffX} & one-mode network + continuous variable & siena07 & \opt{netbeh:absdiffx}\\
+\opt{diffSqX} & one-mode network + continuous variable & siena07 & \opt{netbeh:diffsqx}\\
+\opt{egoDiffX} & one-mode network + continuous variable & siena07 & \opt{netbeh:egodiffx}\\
 \opt{egoPlusAltX} & one-mode network + continuous variable & siena07 & \opt{nwsaom continuous, effects(behegoplusalt)}\\
+\opt{altHigherEgoX} & one-mode network + continuous variable & siena07 & \opt{netbeh:althigheregox}\\
+\opt{higher} & one-mode network + continuous variable & siena07 & \opt{netbeh:higher}\\
+\opt{egoPlusAltSqX} & one-mode network + continuous variable & siena07 & \opt{netbeh:egoplusaltsqx}\\
 \opt{simX} & one-mode network + continuous variable & siena07 & \opt{nwsaom continuous, effects(behsim)}\\
+\opt{simRecipX} & one-mode network + continuous variable & siena07 & \opt{netbeh:simrecipx}\\
+\opt{simXTransTrip} & one-mode network + continuous variable & siena07 & \opt{netbeh:simxtranstrip}\\
+\opt{sameX} & one-mode network + continuous variable & siena07 & \opt{netbeh:samex}\\
+\opt{unequalX} & one-mode network + continuous variable & siena07 & \opt{netbeh:unequalx}\\
+\opt{sameXRecip} & one-mode network + continuous variable & siena07 & \opt{netbeh:samexrecip}\\
+\opt{sameXOutAct} & one-mode network + continuous variable & siena07 & \opt{netbeh:samexoutact}\\
+\opt{diffXOutAct} & one-mode network + continuous variable & siena07 & \opt{netbeh:diffxoutact}\\
+\opt{crossXOutAct} & one-mode network + continuous variable & siena07 & \opt{netbeh:crossxoutact}\\
+\opt{homXOutAct} & one-mode network + continuous variable & siena07 & \opt{netbeh:homxoutact}\\
+\opt{altXOutAct} & one-mode network + continuous variable & siena07 & \opt{netbeh:altxoutact}\\
+\opt{sameXReciAct} & one-mode network + continuous variable & siena07 & \opt{netbeh:samexreciact}\\
+\opt{diffXReciAct} & one-mode network + continuous variable & siena07 & \opt{netbeh:diffxreciact}\\
+\opt{transTripX} & one-mode network + continuous variable & siena07 & \opt{netbeh:transtripx}\\
+\opt{homXTransTrip} & one-mode network + continuous variable & siena07 & \opt{netbeh:homxtranstrip}\\
+\opt{jumpXTransTrip} & one-mode network + continuous variable & siena07 & \opt{netbeh:jumpxtranstrip}\\
+\opt{homXTransRecTrip} & one-mode network + continuous variable & siena07 & \opt{netbeh:homxtransrectrip}\\
+\opt{sameXCycle4} & one-mode network + continuous variable & siena07 & \opt{netbeh:samexcycle4}\\
+\opt{sameInXCycle4} & one-mode network + continuous variable & siena07 & \opt{netbeh:sameinxcycle4}\\
+\opt{egoXaltX} & one-mode network + continuous variable & siena07 & \opt{netbeh:egoxaltx}\\
+\opt{egoXaltXRecip} & one-mode network + continuous variable & siena07 & \opt{netbeh:egoxaltxrecip}\\
 \bottomrule
 \end{longtable}
 \normalsize
@@ -1034,8 +1070,8 @@ RSiena name & Network / context & Validated & nwsaom option\\
 \opt{totAlt\_cc} & behavior + another network & siena07 & \opt{behnet2(totaltcc)}\\
 \opt{avRecAlt} & behavior + another network & siena07 & \opt{beheff(avrecalt)}\\
 \opt{totRecAlt} & behavior + another network & siena07 & \opt{beheff(totrecalt)}\\
-\opt{avAltPop} & behavior + another network & siena07 & \opt{beheff(avaltpop)}\\
-\opt{totAltPop} & behavior + another network & siena07 & \opt{beheff(totaltpop)}\\
+\opt{avAltPop} & behavior + another network & target only & \opt{beheff(avaltpop)}\\
+\opt{totAltPop} & behavior + another network & target only & \opt{beheff(totaltpop)}\\
 \opt{avInAlt} & behavior + another network & siena07 & \opt{beheff(avinalt)}\\
 \opt{totInAlt} & behavior + another network & siena07 & \opt{beheff(totinalt)}\\
 \opt{avAltDist2} & behavior + another network & siena07 & \opt{beheff(avaltdist2)}\\

@@ -3,6 +3,11 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **`nwsaom continuous`: 36 more network effects of the continuous behavior** (`effects(netbeh:absdiffx netbeh:egosqx ...)`, RSiena's effects of "a continuous dependent variable" of the network: squared, threshold, difference, higher/lower, same/different with reciprocity, activity, triads and four-cycles, ego-times-alter and similarity effects; the names of `netbeh()` for a discrete behavior). The covariate is the behavior at the start of the period, centred by its overall mean, and it evolves during the simulation. Effects that `siena07` cannot evaluate with a continuous variable (`outxmore`, `inpopx`, `outpopx`, `inactx`, `outactx`, `samexinpop`, `diffxinpop` and the distance-two effects) and effects whose statistic is not reproduced (`samextranstrip`, `diffxtranstrip`, `samextransrectrip`, `diffxtransrectrip`, `indties`, `avgroupegox`, `totgroupegox`) are refused with an error message. No new plugin code. The observed statistics equal the targets of RSiena 1.6.14 on the test data and on the data rounded to halves, and two estimations agree with RSiena within Monte Carlo error (`dev/saom_continuous_net.R`, `cscripts/test_nwsaom_contnet.do`).
+
 ## [1.11.3] - 2026-12-08
 
 ### Fixed

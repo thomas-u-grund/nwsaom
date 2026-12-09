@@ -64,6 +64,8 @@ def reason(x):
         return "GMoM statistics (the generalised method of moments estimator is not implemented)"
     if re.search(r"siena07 itself|siena07 crashes|RSiena reports|RSiena has no such|siena07 stops", n or ""):
         return "effects that RSiena cannot evaluate or does not offer"
+    if "could not be reproduced" in (n or "") or "differs from the siena07 target" in (n or "") or "not meaningful for a continuous" in (n or ""):
+        return "network effects of a continuous behavior whose statistic is not reproduced or not meaningful"
     if "Placeholder" in (n or ""):
         return "placeholder rows of RSiena's effects table"
     if x["section"].startswith("O."):
@@ -92,5 +94,5 @@ with open("gen_missing.tex", "w") as f:
             f.write("%s & %s & %s\\\\\n" % (tt(x["RSiena_shortName"]), tex(shorten(ctx, 70)), tex(shorten(clean(x["notes"]), 160))))
         f.write("\\bottomrule\n\\end{longtable}\n\\normalsize\n\n")
     np = [x for x in rows if st(x) == "NOT PLANNED"]
-    f.write("\\subsection*{Deliberately out of scope (%d rows)}\n\\noindent Continuous (SDE) dependent variables and their effects are not part of nwsaom (%d rows of the RSiena effects table).\n\n" % (len(np), len(np)))
+    f.write("\\subsection*{Deliberately out of scope (%d rows)}\n\\noindent The unspecified interaction effect of a continuous behavior and the generalised-method-of-moments statistics of a changing covariate (which RSiena reads beyond the last observation of the covariate) are not planned.\n\n" % len(np))
 print(dict(cnt), len(groups))

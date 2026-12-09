@@ -129,9 +129,28 @@ program define nwsaom_continuous, eclass
 	if `"`effects'"' == "" local effects "outdegree reciprocity"
 	mata: __nwsaom_mn_M1 = SaomModel()
 	mata: __nwsaom_mn_M1.init()
+	// netbeh:<effect>: the network effects of the continuous behavior as the covariate (RSiena's effects of "a continuous dependent variable"); the
+	// start values of the period are the covariate, centred by the overall mean. Not offered: effects that siena07 cannot evaluate with a continuous
+	// variable (C++ exception), and a few whose statistics could not be reproduced.
+	local __nbok "altsqx altlthresholdx altrthresholdx egosqx egolthresholdx egorthresholdx degabsdiffx degposdiffx degnegdiffx diffx absdiffx diffsqx egodiffx"
+	local __nbok `__nbok' althigheregox higher egoplusaltsqx simrecipx simxtranstrip samex unequalx samexrecip samexoutact diffxoutact crossxoutact homxoutact
+	local __nbok `__nbok' altxoutact samexreciact diffxreciact transtripx homxtranstrip jumpxtranstrip homxtransrectrip samexcycle4 sameinxcycle4 egoxaltx egoxaltxrecip
+	local __nbno "outxmore inpopx outpopx inactx outactx samexinpop diffxinpop altdist2 totdist2 simdist2 simegodist2 sameegodist2 altindist2 totindist2 simegoindist2 sameegoindist2"
 	foreach __t of local effects {
 		gettoken __e __v : __t, parse(":")
 		local __v = subinstr("`__v'", ":", "", 1)
+		if "`__e'" == "netbeh" {
+			gettoken __nbn __nbp : __v, parse(":")
+			local __nbn = lower("`__nbn'")
+			if `: list __nbn in __nbno' {
+				di "{p 0 0 2}{err}netbeh:`__nbn' is not offered for a continuous behavior: siena07 cannot evaluate this effect with a continuous dependent variable.{p_end}"
+				error 198
+			}
+			if !`: list __nbn in __nbok' {
+				di "{p 0 0 2}{err}netbeh:`__nbn' is not an effect of a continuous behavior as covariate; available: `__nbok'.{p_end}"
+				error 198
+			}
+		}
 		mata: SaomMNAddEff(__nwsaom_mn_M1, "`__e'", "`__v'", `nodes', 0)
 	}
 	local __okc "avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg"

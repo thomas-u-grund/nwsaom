@@ -737,7 +737,14 @@ network ministeps the behavior follows a stochastic differential equation, dz = 
 ministep. {opt net()} lists the waves of the network, {opt z()} the variable with the behavior of each wave (one observation per actor, in the order of the nodes of the network; the same
 number of waves, at least two). The model has the feedback effect {cmd:a} and an intercept ({cmd:cont_feedback}, {cmd:cont_intercept}; always in the model), one rate of
 the network and one scale parameter of the behavior per period. {opt eff:ects()} gives the effects of the network (default {cmd:outdegree reciprocity}; also
-{cmd:behsim behegox behaltx behegoplusalt} for the continuous behavior as covariate and the other network effects of {cmd:nwsaom}); {opt ze:ffects()} the further effects of the behavior
+{cmd:behsim behegox behaltx behegoplusalt} for the continuous behavior as covariate, and {cmd:netbeh:}{it:effect} for the further network effects of RSiena's table
+with the continuous behavior as covariate:
+{cmd:altsqx altlthresholdx altrthresholdx egosqx egolthresholdx egorthresholdx degabsdiffx degposdiffx degnegdiffx diffx absdiffx diffsqx egodiffx althigheregox higher egoplusaltsqx simrecipx}
+{cmd:simxtranstrip samex unequalx samexrecip samexoutact diffxoutact crossxoutact homxoutact altxoutact samexreciact diffxreciact}
+{cmd:transtripx homxtranstrip jumpxtranstrip homxtransrectrip samexcycle4}
+{cmd:sameinxcycle4 egoxaltx egoxaltxrecip}; the covariate is the behavior at the start of the period, centred by its overall mean,
+and the effect names are those of {opt netbeh()} for a discrete behavior.
+Other {cmd:netbeh} effects (those that {cmd:siena07} cannot evaluate with a continuous variable) stop with an error message); {opt ze:ffects()} the further effects of the behavior
 ({cmd:avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg}; RSiena's avAlt, maxAlt, minAlt, indeg, indeg root, outdeg, outdeg root, isolateOut,
 recipDeg root, outInBalance, nonRecipDeg root). The estimation is unconditional Method of Moments; the starting values of feedback, intercept and the scale parameters are the maximum-likelihood
 values of the model without the network, as RSiena. {opt theta0()} gives the starting values of all effects in the order of the coefficients (network effects, then {cmd:cont_feedback},
