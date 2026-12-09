@@ -13756,8 +13756,8 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
    Targets of the moment equations: the network statistics of the observed end networks (the network terms that read z use the start values);
    sum_i z_i(end) s_ik(start network, start z) for the SDE effects, sum_i (z_i(end) - z_i(start))^2 for tau.
    =================================================================== */
-string rowvector SaomContNames() return(("feedback", "intercept", "avalt", "maxalt", "minalt", "indeg", "indegsqrt", "outdeg", "outdegsqrt", "isolateout", "recipdeg", "outinbalance", "nonrecipdeg"))
-real rowvector SaomContCodes() return((9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 9009, 9010, 9011, 9012, 9013))
+string rowvector SaomContNames() return(("feedback", "intercept", "avalt", "maxalt", "minalt", "indeg", "indegsqrt", "outdeg", "outdegsqrt", "isolateout", "recipdeg", "outinbalance", "nonrecipdeg", "wiener"))
+real rowvector SaomContCodes() return((9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 9009, 9010, 9011, 9012, 9013, 9014))
 
 real matrix SaomContAdj(class SaomGraph scalar G) {
 	real matrix A, e
@@ -13782,6 +13782,7 @@ real colvector SaomContContrib(real scalar code, real matrix A, real colvector z
 	id = colsum(A)'
 	if (code == 9001) return(z)
 	if (code == 9002) return(J(n, 1, 1))
+	if (code == 9014) return(J(n, 1, 0))		// the wiener effect adds nothing to the mean of the step
 	if (code == 9003) return((A * (z :- om)) :/ (od :+ (od :== 0)))
 	if (code == 9004 | code == 9005) {
 		v = J(n, 1, 0)
@@ -13868,6 +13869,7 @@ real rowvector SaomContStart(pointer(real colvector) rowvector Zw) {
 
 struct SaomContCtx {
 	real scalar P, n, pN, pC, p
+	real scalar wk		// the position of the wiener effect among the behavior effects (0: none; RSiena's onePeriodSde)
 	pointer(real colvector) rowvector Zw		// the waves of the continuous behavior
 	real matrix target		// P x p
 	real rowvector trN, trC		// observed distances (network: Hamming; continuous: sum of squared differences)
@@ -13877,7 +13879,7 @@ struct SaomContCtx {
    these three parameters, analytic (Wiener parameter 1), replaces the entries of the score-based derivative matrix */
 real matrix SaomContDhook(struct SaomContCtx scalar C, real rowvector par, real matrix D) {
 	real matrix D2
-	real scalar P, p, pd, a, b, tau, n, iA, iB, iT, ea, e2
+	real scalar P, p, pd, a, b, tau, n, iA, iB, iT, ea, e2, iG, g
 	real colvector y, t1, t2, t3
 	real rowvector ids
 	P = C.P
@@ -13885,6 +13887,30 @@ real matrix SaomContDhook(struct SaomContCtx scalar C, real rowvector par, real 
 	iA = C.pN + 1
 	iB = C.pN + 2
 	D2 = D
+	if (C.wk > 0) {
+		// RSiena's onePeriodSde: the scale parameter is fixed at 1, the Wiener parameter g (the effect wiener) is estimated; one period
+		iG = C.pN + C.wk
+		ids = (iG, iA, iB)
+		D2[ids, ids] = J(3, 3, 0)
+		a = par[iA]
+		b = par[iB]
+		g = par[iG]
+		y = *C.Zw[1]
+		n = rows(y)
+		ea = exp(a)
+		e2 = exp(2 * a)
+		D2[iA, iA] = sum(y :* (ea * y :+ (1 + a * ea - ea) * b / a^2))
+		D2[iA, iB] = sum((ea - 1) / a * y)
+		D2[iB, iA] = sum(ea * y :+ (1 + a * ea - ea) * b / a^2)
+		D2[iB, iB] = n * (ea - 1) / a
+		t1 = -4 * b^2 :+ a * g^2 :- 4 * a * b * y
+		t2 = 4 * ea * (b :+ a * y) :* (b * (-2 + a) :+ a^2 * y)
+		t3 = e2 * (-4 * b^2 :+ 4 * a^3 * (y :^ 2) :+ 2 * a^2 * (g^2 :+ 4 * b * y) :- a * (g^2 :+ 4 * b * (-b :+ y)))
+		D2[iG, iA] = sum(t1 :- t2 :+ t3) / (2 * a^3)
+		D2[iG, iB] = sum(1 / a^2 * (2 * (ea - 1)^2 * (b :+ a * y)))
+		D2[iG, iG] = n * (e2 - 1) * g / a
+		return(D2)
+	}
 	ids = (iA, iB, (p + P + 1)..(p + 2 * P))
 	D2[ids, ids] = J(cols(ids), cols(ids), 0)
 	a = par[iA]
@@ -13959,7 +13985,8 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 	struct SaomNetFit scalar nf
 	real scalar P, n, pN, pC, p, pd, k, ver, zmin, zmax, om, sm, hasdyn
 	real matrix A, A2
-	real rowvector par0, israte, rN0, rC0, sd0, thC, thN
+	real rowvector par0, israte, rN0, rC0, sd0, thC, thN, fmw, fmu
+	pointer(real rowvector) scalar rmext
 	real colvector allz
 	pointer(real matrix) rowvector noev
 	external pointer(function) scalar __nwsaom_rm_dhook
@@ -13974,6 +14001,14 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 	pC = cols(contcodes)
 	p = pN + pC
 	C.P = P; C.n = n; C.pN = pN; C.pC = pC; C.p = p
+	C.wk = 0
+	if (any(contcodes :== 9014)) {
+		if (P != 1) {
+			errprintf("{p 0 2 2}nwsaom continuous: the wiener effect (RSiena's onePeriodSde) needs exactly two waves.{p_end}\n")
+			exit(198)
+		}
+		C.wk = selectindex(contcodes :== 9014)[1]
+	}
 	C.Zw = Zw
 	if (!SaomNativeAvailable()) {
 		errprintf("{p 0 2 2}nwsaom continuous needs the native plugin (there is no Mata engine for a continuous behavior).{p_end}\n")
@@ -14006,8 +14041,15 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 	if (!(cols(theta0C) == pC & !any(theta0C :>= .))) {
 		thC[1] = sd0[1]
 		thC[2] = sd0[2]
+		if (C.wk > 0) {
+			// the same likelihood in RSiena's onePeriodSde parametrization (scale 1, Wiener parameter g): a tau, b tau, sqrt(tau)
+			thC[1] = sd0[1] * sd0[3]
+			thC[2] = sd0[2] * sd0[3]
+			thC[C.wk] = sqrt(sd0[3])
+		}
 	}
 	rC0 = sd0[3..(2+P)]
+	if (C.wk > 0) rC0 = J(1, P, 1)
 	SaomSetEngine(1, "")
 	noev = J(1, P, NULL)
 	SaomSetBatchSlot(0)
@@ -14028,7 +14070,8 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 		}
 		A = SaomContAdj(*Gw[pd])
 		for (k=1; k<=pC; k++) {
-			C.target[pd, pN + k] = sum(*Zw[pd+1] :* SaomContTContrib(contcodes[k], A, *Zw[pd], *Zw[pd+1], om))
+			if (contcodes[k] == 9014) C.target[pd, pN + k] = sum((*Zw[pd+1] - *Zw[pd]) :^ 2)
+			else C.target[pd, pN + k] = sum(*Zw[pd+1] :* SaomContTContrib(contcodes[k], A, *Zw[pd], *Zw[pd+1], om))
 		}
 		A2 = SaomContAdj(*Gw[pd+1])
 		C.trN[pd] = sum(A :!= A2)
@@ -14037,6 +14080,18 @@ struct SaomContFit scalar SaomEstimateCont(pointer(class SaomGraph scalar) rowve
 	}
 	par0 = (thN, thC, rN0, rC0)
 	israte = (J(1, p, 0), J(1, 2 * P, 1))
+	if (C.wk > 0) {
+		// the scale parameter of the period is fixed at 1
+		fmw = J(1, p + 2 * P, 0)
+		if (findexternal("__nwsaom_fixmask") != NULL) {
+			fmu = *findexternal("__nwsaom_fixmask")
+			if (cols(fmu) > 0 & cols(fmu) <= p) fmw[1..cols(fmu)] = fmu
+		}
+		fmw[(p + P + 1)..(p + 2 * P)] = J(1, P, 1)
+		if (findexternal("__nwsaom_fixmask") == NULL) rmext = crexternal("__nwsaom_fixmask")
+		else rmext = findexternal("__nwsaom_fixmask")
+		*rmext = fmw
+	}
 	__nwsaom_rm_dhook = &SaomContDhook()
 	if (ng > 0) nf = SaomRMCoreGMMg(C, &SaomContSimManyCB(), par0, (pN-ng+1)..pN, israte, K0, K3, firstg)
 	else nf = SaomRMCore(C, &SaomContSimManyCB(), par0, p, israte, 1 :- israte, K0, K3, firstg)

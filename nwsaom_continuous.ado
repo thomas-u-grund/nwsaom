@@ -198,7 +198,7 @@ program define nwsaom_continuous, eclass
 		}
 		mata: SaomMNAddEff(__nwsaom_mn_M1, "`__e'", "`__v'", `nodes', 0)
 	}
-	local __okc "avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg"
+	local __okc "avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg wiener"
 	local __zplain ""
 	foreach __e of local zeffects {
 		if strpos("`__e'", "#") == 0 local __zplain `__zplain' `__e'
@@ -225,6 +225,22 @@ program define nwsaom_continuous, eclass
 		}
 		if !`: list __e in __okc' {
 			di "{err}zeffects(): `__e' is not an effect of a continuous behavior; available: `__okc' (feedback and intercept are always in the model)."
+			error 198
+		}
+	}
+	if `: list posof "wiener" in zeffects' > 0 {
+		// RSiena's wiener effect (onePeriodSde): the Wiener parameter g is estimated and the scale parameter is fixed at 1; only for two waves
+		if `nw' != 2 {
+			di "{p 0 0 2}{err}zeffects(wiener) estimates the Wiener parameter of one period and needs exactly two waves (RSiena's onePeriodSde).{p_end}"
+			error 198
+		}
+		if strpos("`zeffects'", "wiener#") | strpos("`zeffects'", "#wiener") | "`__gmmitems'" != "" {
+			di "{p 0 0 2}{err}zeffects(wiener) is not available in an interaction or together with gmm().{p_end}"
+			error 198
+		}
+		mata: st_local("__pv", strofreal(SaomNativePluginVersion()))
+		if `__pv' < 416 {
+			di "{p 0 0 2}{err}zeffects(wiener) needs the native plugin of this release; update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom).{p_end}"
 			error 198
 		}
 	}

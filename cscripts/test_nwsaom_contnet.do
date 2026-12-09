@@ -132,3 +132,19 @@ assert _rc == 198
 capture noisily nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity) gmm(egox:behavior) theta0(0 0 0 0) k3(10)
 assert _rc == 198
 di "PASS refusals of gmm() with a continuous behavior"
+
+* 5. zeffects(wiener): RSiena's onePeriodSde (two waves, Wiener parameter g estimated, scale parameter fixed at 1); dev/saom_wiener.R, output dev/saom_wiener_R.out
+*    RSiena targets 168 (outdegree), 26 (reciprocity, pairs counted twice), 23.9122 (feedback), 13.6485 (intercept), 8.1833 (wiener = scale statistic);
+*    mean of five seeds: outdegree 0.440 (se 0.326), reciprocity -0.063 (0.470), wiener 0.496 (0.081), feedback -0.209 (0.114), intercept 0.276 (0.103), rate 1.400
+nwsaom continuous, net(w1 w2) z(z1 z2) effects(outdegree reciprocity) zeffects(wiener) seed(101)
+matrix T = e(target)
+assert colsof(T) == 5 & abs(T[1, 1] - 168) < 1e-6 & abs(T[1, 3] - 23.9122) < 1e-3 & abs(T[1, 4] - 13.6485) < 1e-3 & abs(T[1, 5] - 8.1833) < 1e-3
+di "PASS zeffects(wiener): the observed statistics equal RSiena's targets"
+matrix b = e(b)
+matrix R = e(rates)
+assert abs(b[1, 1] - 0.440) < 0.2 & abs(b[1, 2] + 0.063) < 0.1 & abs(b[1, 3] + 0.209) < 0.08 & abs(b[1, 4] - 0.276) < 0.08 & abs(b[1, 5] - 0.496) < 0.08
+assert abs(R[1, 1] - 1.400) < 0.3 & R[2, 1] == 1
+di "PASS zeffects(wiener): estimates agree with the mean of five siena07 runs (rate and scale parameter: 1)"
+capture noisily nwsaom continuous, net(w1 w2 w3) z(z1 z2 z3) effects(outdegree reciprocity) zeffects(wiener) k3(10)
+assert _rc == 198
+di "PASS zeffects(wiener) needs exactly two waves"

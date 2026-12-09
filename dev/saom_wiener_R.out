@@ -1,0 +1,20 @@
+== onePeriodSde = TRUE 
+effects: basic rate parameter fr outdegree (density) reciprocity wiener (z.z) feedback from z intercept scale parameter period 1 
+targets: 40 168 26 8.1833 23.9122 13.6485 8.1833 
+theta, mean over 5 seeds:
+[1]  1.400  0.440 -0.063  0.496 -0.209  0.276  1.000
+theta sd:
+[1] 0.005 0.020 0.005 0.002 0.001 0.001 0.000
+se, mean:
+[1] 0.238 0.326 0.470 0.081 0.114 0.103    NA
+max tconv: 0.097 0.117 0.126 0.122 0.06 
+== onePeriodSde = FALSE 
+effects: basic rate parameter fr outdegree (density) reciprocity feedback from z intercept scale parameter period 1 
+targets: 40 168 26 23.9122 13.6485 8.1833 
+theta, mean over 5 seeds:
+[1]  1.402  0.426 -0.062 -0.845  1.109  0.249
+theta sd:
+[1] 0.010 0.029 0.006 0.008 0.013 0.003
+se, mean:
+[1] 0.235 0.317 0.443 0.439 0.447 0.073
+max tconv: 0.066 0.033 0.179 0.169 0.106 

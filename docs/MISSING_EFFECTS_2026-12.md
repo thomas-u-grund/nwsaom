@@ -11,7 +11,7 @@ After the branch: **1,145 implemented, 2 partial, 52 not implemented, 2 not plan
 | A. Network effects of a continuous dependent variable (section N) | 60 | nothing new: the covariate machinery of a discrete behavior (`netbeh`) already reads the live continuous behavior | 36 implemented (statistics equal siena07 on two data sets, two fits agree); 17 refused because siena07 itself throws a C++ exception / aborts; 7 refused because the statistic is not reproduced or not meaningful |
 | B. Effects siena07 cannot evaluate or does not offer (other than A) | 18 | nothing can be matched: there is no reference | stay refused (documented) |
 | C. GMoM statistics (section V) | 12 | a GMoM estimator for non-directed / two-mode / second-network / continuous cases, or a rule for statistics that RSiena reads past the last wave | open: see "left over" |
-| D. Other | 4 | see below | `sameWXClosure` (two-mode + behavior) and `contUnspInt` implemented; `unspInt` (behavior part) and `wiener` open |
+| D. Other | 4 | see below | `sameWXClosure` (two-mode + behavior) and `contUnspInt` implemented; `unspInt` (behavior part) open; `wiener` implemented |
 
 
 ## A1. Continuous dependent variable, implemented (36; model type: network, covariate = the continuous dependent variable; default parameters, evaluation function)
@@ -145,12 +145,12 @@ Difficulty: hard. Existing GMoM: directed one-mode (statistics of the end networ
 |---|---|---|---|---|---|
 | `unspInt` | <dep>: unspecified interaction effect | one-mode network | - | eval, endow, creation | PARTIAL -> **PARTIAL** |
 | `sameWXClosure` | mixed <v1> closure same <v2> | two-mode network | another network + a behavior variable | eval, endow, creation | NOT IMPLEMENTED -> **IMPLEMENTED** |
-| `wiener` | wiener (<v1>.<v1>) | continuous behavior | continuous variable | eval | PARTIAL -> **PARTIAL** |
+| `wiener` | wiener (<v1>.<v1>) | continuous behavior | continuous variable | eval | PARTIAL -> **IMPLEMENTED** |
 | `contUnspInt` | behavior <dep>: unspecified interaction | continuous behavior | - | eval | NOT PLANNED -> **IMPLEMENTED** |
 
 ## Left over and why (for the owner)
 
-1. **`wiener` (partial, fixed at 1).** The one-period SDE with a free Wiener parameter: RSiena's `wiener` effect is `include = FALSE, fix = TRUE, initialValue = 1` and the scale parameter is estimated per period; what RSiena does when `wiener` is switched on (identification with one period, whether the scale parameter is then fixed) needs a reading of RSiena's C++ and a design decision on the syntax (`zeffects(wiener)`?).
+1. **`wiener`: done** (`zeffects(wiener)`, two waves, RSiena onePeriodSde, see DECISIONS 128).
 2. **`unspInt` (partial).** Interactions of network effects work (`interact()`); interactions between behavior effects and the endowment/creation roles are not available. A design question on syntax and roles, no new RSiena evidence gathered.
 3. **GMoM rows (12).** One-mode changing covariate (2 rows, not planned: RSiena's own targets differ between runs). Non-directed: `egoX_gmm`/`simX_gmm` with a changing covariate or a behavior (4 rows; in RSiena an `includeGMoMStatistics` with a behavior covariate in a non-directed network gave no GMoM effect in a quick probe, so the reference itself must be clarified first), `from_gmm`/`to_gmm`/`crprod_gmm` (3 rows: `nwsaom multinet` has no non-directed member). Two-mode `to_gmm` (1). Continuous (2). All need a GMoM variant of the respective estimator: design decision (is GMoM wanted beyond the directed one-mode case at all?).
 4. **Continuous, not reproduced (7 rows)**: `sameXTransTrip`, `diffXTransTrip`, `sameXTransRecTrip`, `diffXTransRecTrip`, `IndTies` are now IMPLEMENTED (second round, RSiena source read: int truncation of the centred difference, mean of wave means, ego not counted in IndTies; targets equal siena07). `avGroupEgoX`, `totGroupEgoX` stay refused (RSiena returns 0).

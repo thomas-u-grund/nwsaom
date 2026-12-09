@@ -781,8 +781,10 @@ and the effect names are those of {opt netbeh()} for a discrete behavior.
 For the same/different triplet effects values less than 1 apart count as equal, as in RSiena, which truncates the difference to an integer; {cmd:indties} does not count the actor itself.
 Other {cmd:netbeh} effects (those that {cmd:siena07} cannot evaluate with a continuous variable, and {cmd:avgroupegox},
 {cmd:totgroupegox}, which are always 0 there) stop with an error message); {opt ze:ffects()} the further effects of the behavior
-({cmd:avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg}; RSiena's avAlt, maxAlt, minAlt, indeg, indeg root, outdeg, outdeg root, isolateOut,
-recipDeg root, outInBalance, nonRecipDeg root; {it:effect1}{cmd:#}{it:effect2} adds the interaction of two of these effects that are also listed,
+({cmd:avalt maxalt minalt indeg indegsqrt outdeg outdegsqrt isolateout recipdeg outinbalance nonrecipdeg wiener}; RSiena's avAlt, maxAlt, minAlt, indeg, indeg root, outdeg,
+outdeg root, isolateOut, recipDeg root, outInBalance, nonRecipDeg root, wiener (the Wiener parameter of the noise, estimated; two waves only,
+where the scale parameter is then fixed at 1, RSiena's {cmd:onePeriodSde}; without it the Wiener parameter is 1 and the scale parameter is estimated);
+{it:effect1}{cmd:#}{it:effect2} adds the interaction of two of these effects that are also listed,
 for example {cmd:avalt#indeg}: RSiena's unspecified interaction effect, shown as {cmd:cont_avalt_x_indeg}).
 The estimation is unconditional Method of Moments; the starting values of feedback, intercept and the scale parameters are the maximum-likelihood
 values of the model without the network, as RSiena. {opt theta0()} gives the starting values of all effects in the order of the coefficients (network effects, then {cmd:cont_feedback},
