@@ -1042,6 +1042,9 @@ static int cov2_isrecip(int code) { return code == TERMCODE_SAMEXRECIP || code =
 #define TERMCODE_CX0 165
 #define SAOM_CXTC(tc) ((tc) >= TERMCODE_CX0 && (tc) < TERMCODE_CX0 + 16)
 static int cx_same(const double *a, long i, long j) { return fabs(a[i] - a[j]) < 1e-6; }
+/* protocol 415: RSiena's sameXTransTrip, diffXTransTrip, sameXTransRecTrip and diffXTransRecTrip test the covariate difference with inequalityCondition(int a): the double is truncated to an int, so values count as equal when they differ by less than 1 (only visible for a continuous covariate) */
+static volatile int saom_cxtrunc = 0;
+static int cx_sametr(const double *a, long i, long j) { return saom_cxtrunc ? (fabs(a[i] - a[j]) < 1.0) : (fabs(a[i] - a[j]) < 1e-6); }
 static long cx_twopath(graph_t *g, long i, long j) {
 	long m, c = 0;
 	for (m = 0; m < g->outadj[i].len; m++) if (has_edge(g, g->outadj[i].nb[m], j)) c++;
@@ -1060,8 +1063,8 @@ static double cx_value(graph_t *g, int v, const double *a, double p1, long i, lo
 	switch (v) {
 		case 0: case 1: {
 			int same = (v == 0);
-			double t = ((cx_same(a, j, i) != 0) == same) ? (double)cx_twopath(g, i, j) : 0.0;
-			for (m = 0; m < O->len; m++) { long h = O->nb[m]; if (((cx_same(a, h, i) != 0) == same) && has_edge(g, j, h)) t += 1.0; }
+			double t = ((cx_sametr(a, j, i) != 0) == same) ? (double)cx_twopath(g, i, j) : 0.0;
+			for (m = 0; m < O->len; m++) { long h = O->nb[m]; if (((cx_sametr(a, h, i) != 0) == same) && has_edge(g, j, h)) t += 1.0; }
 			return t;
 		}
 		case 2: {
@@ -1115,7 +1118,7 @@ static double cx_tie(graph_t *g, int v, const double *a, double p1, long i, long
 	long m, c = 0;
 	adjlist_t *O = &g->outadj[i];
 	switch (v) {
-		case 0: case 1: return ((cx_same(a, j, i) != 0) == (v == 0)) ? (double)cx_twopath(g, i, j) : 0.0;
+		case 0: case 1: return ((cx_sametr(a, j, i) != 0) == (v == 0)) ? (double)cx_twopath(g, i, j) : 0.0;
 		case 2: return (1.0 - fabs(a[i] - a[j]) * saom_tl_sscale - p1) * (double)cx_twopath(g, i, j);
 		case 3:
 			if (cx_same(a, j, i)) for (m = 0; m < O->len; m++) { long h = O->nb[m]; if (cx_same(a, h, i) && has_edge(g, h, j)) c++; }
@@ -1290,11 +1293,11 @@ static double cz_value(graph_t *g, int v, const double *a, double p1, long i, lo
 		case 16: case 17: {
 			double c = 0.0;
 			int same = (v == 16);
-			if (has_edge(g, j, i) && (cx_same(a, j, i) == same)) c = (double)cx_twopath(g, i, j);
+			if (has_edge(g, j, i) && (cx_sametr(a, j, i) == same)) c = (double)cx_twopath(g, i, j);
 			for (m = 0; m < g->outadj[i].len; m++) {
 				long h = g->outadj[i].nb[m];
 				if (!has_edge(g, h, i) || h == j) continue;
-				if ((cx_same(a, h, i) == same) && has_edge(g, h, j)) c += 1.0;
+				if ((cx_sametr(a, h, i) == same) && has_edge(g, h, j)) c += 1.0;
 			}
 			return c;
 		}
@@ -1408,7 +1411,7 @@ static double cz_tie(graph_t *g, int v, const double *a, double p1, long i, long
 			for (m = 0; m < g->outadj[i].len; m++) { long h = g->outadj[i].nb[m]; if (cx_same(a, h, i) && has_edge(g, h, j)) c++; }
 			return (double)c;
 		}
-		case 16: case 17: return (has_edge(g, j, i) && (cx_same(a, j, i) == (v == 16))) ? (double)cx_twopath(g, i, j) : 0.0;
+		case 16: case 17: return (has_edge(g, j, i) && (cx_sametr(a, j, i) == (v == 16))) ? (double)cx_twopath(g, i, j) : 0.0;
 		case 18: return has_edge(g, j, i) ? a[i] * a[j] : 0.0;
 		case 1: {
 			long b = (long)floor(a[j] + 0.5), cnt = 0;
@@ -7273,6 +7276,7 @@ static ST_retcode batch_setup(char *arg) {
 	for (k = 0; k < M->nterms; k++) if (SAOM_DYNTC(M->termcodes[k])) M->has_behsim = 1;
 	for (k = 0; k < M->nbehterms; k++) if (M->behtermcodes[k] == TERMCODE_BEH_AVALT || M->behtermcodes[k] == TERMCODE_BEH_AVSIM || SAOM_BEH_NEWTC(M->behtermcodes[k]) || SAOM_BEH_XALTTC(M->behtermcodes[k]) || SAOM_BSTC(M->behtermcodes[k]) || SAOM_BQTC(M->behtermcodes[k]) || SAOM_BRTC(M->behtermcodes[k]) || SAOM_BUTC(M->behtermcodes[k]) || (M->behtermcodes[k] >= TERMCODE_BEH_GMM0 && M->behtermcodes[k] < BEHINTS2) || SAOM_BEHINTS(M->behtermcodes[k])) M->need_adj = 1;
 	for (k = 0; k < M->nbehterms; k++) if (SAOM_ISCONT(M->behtermcodes[k])) M->cont = 1;
+	saom_cxtrunc = M->cont;
 	if (M->cont) {
 		/* protocol 165: continuous behavior: every behavior term is a term of the SDE, one behavior, no ratecov, behavior rate effects or composition change */
 		int hasfb = 0;
