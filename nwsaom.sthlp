@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.11.3  08dec2026 author: Thomas Grund}{...}
+{* *! version 1.12.0  09dec2026 author: Thomas Grund}{...}
 {marker topic}
 {helpb nwtopical##analysis_statmodels:[NW-2.6.6] Statistical Estimation of Networks}
 
@@ -726,8 +726,8 @@ and of the {it:first} network on it ({cmd:linear quadratic avalt avsim} and the 
 {cmd:linear quadratic avalt}), {opt beheff2()} the behavior effects driven by the {it:second} network (for example {cmd:avalt}; they are shown
 as {cmd:beh2_}{it:effect}). The behavior can also be a covariate of the network effects: {cmd:behsim behegox behaltx behegoplusalt} in
 {opt eff1()}/{opt eff2()}, and of the cross-network effects: {it:effect}{cmd::behavior} in {opt cross1()}/{opt cross2()} (any of the covariate
-cross-network effects below, e.g. {cmd:cross1(samewwclosure:behavior)}; with a two-mode network only {cmd:samewxclosure}). Behavior effects of both networks ({opt
-beheff12()}, {opt beheff21()}), covariate and shape effects, {cmd:netbeh:} effects of
+cross-network effects below, e.g. {cmd:cross1(samewwclosure:behavior)}; with a two-mode network only {cmd:samewxclosure}). Behavior effects of both networks
+({opt beheff12()}, {opt beheff21()}), covariate and shape effects, {cmd:netbeh:} effects of
 the
 behavior on tie formation, endowment/creation, {opt behint()} and {opt missbeh()} are described in {help nwsaom_remarks##multinetbeh:the remarks}. {bf:Native plugin only}.
 
@@ -1320,4 +1320,4 @@ Then read {browse "https://nwcommands.org/nwsaom/tutorial-4-selection-influence/
 	{help nwergm}, {help nwset}, {help nwrandom}
 
 {hline}
-{pstd}{it:nwsaom version 1.11.3, 8 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.12.0, 9 December 2026}{p_end}{* nwversion}
