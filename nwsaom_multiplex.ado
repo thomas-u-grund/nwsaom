@@ -49,6 +49,7 @@ program define nwsaom_multiplex, eclass
 	_nwsaom_libcheck
 	syntax , NETAWAVE1(string) NETAWAVE2(string) NETBWAVE1(string) NETBWAVE2(string) ///
 		[ THETA01(string) THETA02(string) K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) CRPROD CRPRODB DETail * ]
+	global NWSAOM_RMOPT ""
 	// display options of the coefficient table (ci, level(), noci, nopvalues, cformat(), ...)
 	local __mp_tabopts `"`options'"'
 	_nwsaom_tabopts __mp_t check, `__mp_tabopts'

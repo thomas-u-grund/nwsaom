@@ -9441,6 +9441,19 @@ real scalar SaomTconvMaxFree(real rowvector m3, real matrix S3, real rowvector f
 	return(sqrt(max((m3[idx] * invsym(S3[idx, idx]) * m3[idx]', 0))))
 }
 
+/* SaomRMOpts(): the algorithm controls of the Robbins-Monro estimation (nwsaom's rmoptions(), RSiena's sienaAlgorithmCreate arguments), set by
+   _nwsaom_rmopts as the global NWSAOM_RMOPT: nsub, n2start (. = RSiena's default), reduceg, truncation, doubleAveraging, diagonalize, standardizeVar.
+   Without the global: RSiena's defaults 4, ., 0.5, 5, 0, 0.2, 1. */
+real rowvector SaomRMOpts() {
+	real rowvector o
+	string rowvector t
+	real scalar i
+	o = (4, ., 0.5, 5, 0, 0.2, 1)
+	t = tokens(st_global("NWSAOM_RMOPT"))
+	if (cols(t) == 7) for (i=1; i<=7; i++) o[i] = strtoreal(t[i])
+	return(o)
+}
+
 /* SaomRMCore: the three-phase Robbins-Monro algorithm (see the header
    comment above SaomNetCtx) over a parameter vector whose first `p'
    entries are effects. `simfn' simulates K replicates at a parameter
@@ -9460,9 +9473,16 @@ struct SaomNetFit scalar SaomRMCore(transmorphic C, pointer(function) scalar sim
 	real scalar nfree
 	real rowvector fx, dolby
 	real scalar attempt, diverged, kp1, trace, findiff
-	real rowvector n2minimum, n2maximum
+	real rowvector n2minimum, n2maximum, rmo
+	real scalar trunc5, davg, diagz, stdv
 
 	ptot = cols(par0)
+	// the algorithm controls of sienaAlgorithmCreate (rmoptions()): nsub, n2start, reduceg, truncation, doubleAveraging, diagonalize, standardizeVar
+	rmo = SaomRMOpts()
+	trunc5 = rmo[4]
+	davg = rmo[5]
+	diagz = rmo[6]
+	stdv = rmo[7]
 	trace = (strtoreal(st_global("NWSAOM_TRACE")) == 1)
 
 	// user-fixed parameters (the fix() option, RSiena's fix = TRUE): kept at their starting values, never updated,
@@ -9513,8 +9533,8 @@ struct SaomNetFit scalar SaomRMCore(transmorphic C, pointer(function) scalar sim
 			DhatDec[k,k] = 1
 		}
 	}
-	DinvOrig = luinv(0.8 * Dhat + 0.2 * diag(diagonal(Dhat)))		// not symmetric: luinv, not invsym
-	DinvDec = luinv(0.8 * DhatDec + 0.2 * diag(diagonal(DhatDec)))
+	DinvOrig = luinv((1 - diagz) * Dhat + diagz * diag(diagonal(Dhat)))		// not symmetric: luinv, not invsym
+	DinvDec = luinv((1 - diagz) * DhatDec + diagz * diag(diagonal(DhatDec)))
 	msf = variance(Zdev)
 	// RSiena's Dolby option (dolby = TRUE, phase1.2): in phase 2 each statistic is corrected by its regression on
 	// its own score, with the coefficients estimated from the phase-1 simulations (none after a phase 1 with
@@ -9531,12 +9551,12 @@ struct SaomNetFit scalar SaomRMCore(transmorphic C, pointer(function) scalar sim
 	par1 = par0 - par1
 
 	// --- Phase 2: multi-subphase Robbins-Monro
-	nsub = 4
-	reduceg = 0.5
+	nsub = rmo[1]
+	reduceg = rmo[3]
 	n2min0 = max((5, 7 + ptot))
 	n2minimum = J(1, nsub, 0)
 	n2maximum = J(1, nsub, 0)
-	n2minimum[1] = trunc(n2min0 * 2.52)
+	n2minimum[1] = (rmo[2] < . ? rmo[2] : trunc(n2min0 * 2.52))
 	n2maximum[1] = n2minimum[1] + 200
 	for (k=2; k<=nsub; k++) {
 		n2minimum[k] = trunc(n2minimum[k-1] * 2.52)
@@ -9564,6 +9584,7 @@ struct SaomNetFit scalar SaomRMCore(transmorphic C, pointer(function) scalar sim
 		for (k=1; k<=ptot; k++) {
 			stdcap[k] = 1 / sqrt(max((Dinv[k,.] * msf * Dinv[k,.]', 0)))
 			if (stdcap[k] > 1) stdcap[k] = 1
+			if (!stdv) stdcap[k] = 1
 		}
 		// the truncation uses the free parameters only (RSiena: sf.invcov over !fixed)
 		nfree = sum(!rmfixed)
@@ -9606,16 +9627,21 @@ struct SaomNetFit scalar SaomRMCore(transmorphic C, pointer(function) scalar sim
 				}
 				// Mahalanobis truncation
 				maxRatio = (nfree > 0 ? sqrt((dev[fx] * sfinvcov * dev[fx]') / nfree) : 1)
-				if (maxRatio > 5 & maxRatio > 0) dev = 5 * dev / maxRatio
+				if (maxRatio > trunc5 & maxRatio > 0) dev = trunc5 * dev / maxRatio
 				// double averaging: the step uses the cumulative deviation
-				if (nit == 1) changestep = dev
+				// (RSiena: the cumulative deviation is used in the subphases after the first doubleAveraging ones)
+				if (nit == 1 | subphase <= davg) changestep = dev
 				else changestep = changestep + dev
 				fchange = gain * ((changestep * Dinv') :* stdcap) :* (1 :- rmfixed)
 
 				// positivity of the rates (RSiena's posj): a step that would take a rate below 0 goes to half of its average
-				for (k=1; k<=ptot; k++) if (israte[k] & fchange[k] > thav[k] / thavn) fchange[k] = 0.5 * thav[k] / thavn
+				if (subphase > davg) {
+					for (k=1; k<=ptot; k++) if (israte[k] & fchange[k] > thav[k] / thavn) fchange[k] = 0.5 * thav[k] / thavn
+				}
+				else for (k=1; k<=ptot; k++) if (israte[k] & fchange[k] > par[k]) fchange[k] = 0.5 * par[k]
 				thprev = par
-				par = (thav / thavn) - fchange
+				if (subphase > davg) par = (thav / thavn) - fchange
+				else par = par - fchange
 				thav = thav + par
 				thavn = thavn + 1
 				if (trace) if (nit <= 3 | mod(nit, 25) == 0) {
@@ -14900,7 +14926,8 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	real scalar nsub, subphase, gain, reduceg, n2min0, maxRatio, thavn, nit, maxacor, minacor, reprun
 	real scalar nfree
 	real rowvector fx, dolby
-	real rowvector n2minimum, n2maximum
+	real rowvector n2minimum, n2maximum, rmo
+	real scalar trunc5, davg, diagz, stdv
 	real scalar kp1, findiff
 	real rowvector coevfixed, userfixc, fmc, israteC
 	real colvector allbehvals, missBehZero
@@ -15163,7 +15190,12 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 		}
 	}
 	fit.fixed = coevfixed
-	temp = 0.8 * Dhat + 0.2 * diag(diagonal(Dhat))
+	rmo = SaomRMOpts()
+	trunc5 = rmo[4]
+	davg = rmo[5]
+	diagz = rmo[6]
+	stdv = rmo[7]
+	temp = (1 - diagz) * Dhat + diagz * diag(diagonal(Dhat))
 	Dinv = luinv(temp)
 
 	msf = variance(Zdev)
@@ -15180,6 +15212,7 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	for (k=1; k<=ptot; k++) {
 		stdcap[k] = 1 / sqrt(max((Dinv[k,.] * msf * Dinv[k,.]', 0)))
 		if (stdcap[k] > 1) stdcap[k] = 1
+		if (!stdv) stdcap[k] = 1
 	}
 
 	// quasi-Newton step after phase 1 (RSiena's phase1.2, as in
@@ -15193,13 +15226,13 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	theta0 = theta0 - step1
 
 	// --- Phase 2: Robbins-Monro, same schedule as before
-	nsub = 4
-	reduceg = 0.5
+	nsub = rmo[1]
+	reduceg = rmo[3]
 	gain = firstg
 	n2min0 = max((5, 7 + ptot))
 	n2minimum = J(1, nsub, 0)
 	n2maximum = J(1, nsub, 0)
-	n2minimum[1] = trunc(n2min0 * 2.52)
+	n2minimum[1] = (rmo[2] < . ? rmo[2] : trunc(n2min0 * 2.52))
 	n2maximum[1] = n2minimum[1] + 200
 	for (k=2; k<=nsub; k++) {
 		n2minimum[k] = trunc(n2minimum[k-1] * 2.52)
@@ -15262,16 +15295,19 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 			}
 
 			maxRatio = (nfree > 0 ? sqrt((dev[fx] * sfinvcov * dev[fx]') / nfree) : 1)
-			if (maxRatio > 5 & maxRatio > 0) dev = 5 * dev / maxRatio
+			if (maxRatio > trunc5 & maxRatio > 0) dev = trunc5 * dev / maxRatio
 
-			if (nit == 1) changestep = dev
+			if (nit == 1 | subphase <= davg) changestep = dev
 			else changestep = changestep + dev
 			fchange = gain * ((changestep * Dinv') :* stdcap) :* (1 :- coevfixed)
 
 			// positivity of the rates (RSiena's posj): a step that would take a rate below 0 goes to half of its average
-			for (k=p+1; k<=p+2*P; k++) if (fchange[k] > thav[k] / thavn) fchange[k] = 0.5 * thav[k] / thavn
+			if (subphase > davg) {
+				for (k=p+1; k<=p+2*P; k++) if (fchange[k] > thav[k] / thavn) fchange[k] = 0.5 * thav[k] / thavn
+			}
+			else for (k=p+1; k<=p+2*P; k++) if (fchange[k] > theta[k]) fchange[k] = 0.5 * theta[k]
 			thprev = theta
-			theta = (thav / thavn) - fchange
+			theta = (subphase > davg ? thav / thavn : theta) - fchange
 			thav = thav + theta
 			thavn = thavn + 1
 			// RSiena's check covers every free parameter of theta, the rates and the rate-effect coefficients included (a behavior rate

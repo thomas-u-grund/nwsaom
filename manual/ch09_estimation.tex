@@ -47,11 +47,33 @@ Option & Meaning\\
 \opt{k0(\#)} & Phase-1 replicate count; default $\max(50, 7+3p)$ for $p$ estimated parameters, as in RSiena.\\
 \opt{k3(\#)} & Phase-3 replicate count (diagnostics and covariance matrix); default 1,000.\\
 \opt{firstg(\#)} & Phase-2 starting gain; default 0.2, as in RSiena.\\
+\opt{rmoptions(\emph{string})} & Further algorithm controls (below).\\
 \opt{seed(\#)} & Seeds the random-number generator.\\
 \opt{theta0(numlist)} & Starting values of the effect parameters, in the order of \texttt{e(b)}.\\
 \opt{rate0(numlist)} & Starting value(s) of the network rate(s) of an unconditional network-only fit: one value, or one per period. Default is RSiena's closed-form starting value.\\
 \opt{unconditional} & Unconditional instead of conditional estimation (network-only models).\\
 \opt{cores(\#)} & Threads of the native simulator; default 0 = all physical cores, \texttt{cores(1)} = single thread.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Algorithm arguments of RSiena.}\label{sec:rmoptions}
+The arguments of \texttt{sienaAlgorithmCreate()} that steer the Method of Moments have the following counterparts. The ones in the first block are given in \opt{rmoptions()}, for example \texttt{rmoptions(nsub(3) n2start(100) reduceg(0.4))}; each takes RSiena's name, meaning and default. The setting applies to the one fit and is not available with \opt{ml} or \opt{gmm()}.
+\begin{center}\small
+\begin{tabular}{@{}p{3.6cm}p{8.6cm}@{}}
+\toprule
+RSiena argument & \nwsaom{}\\
+\midrule
+\texttt{nsub}, \texttt{n2start}, \texttt{reduceg}, \texttt{truncation}, \texttt{doubleAveraging}, \texttt{diagonalize}, \texttt{standardizeVar} & \opt{rmoptions()}; \texttt{diagonalize = 1} (purely diagonal updates) is not offered\\
+\texttt{n3}, \texttt{firstg}, \texttt{seed} & \opt{k3()}, \opt{firstg()}, \opt{seed()}\\
+\texttt{maxlike}, \texttt{gmm} & \opt{ml}, \opt{gmm()}\\
+\texttt{cond}, \texttt{condvarno} & conditional estimation is the default of a network-only model, \opt{unconditional} switches it off; conditioning on a variable other than the first network is not offered\\
+\texttt{MaxDegree}, \texttt{Offset}, \texttt{modelType}, \texttt{behModelType} & \opt{maxdegree()}, \opt{offset()}, \opt{symtype()} (non-directed networks), \opt{behmodeltype()}\\
+\texttt{useStdInits} & the starting values are always the standard ones unless \opt{theta0()}, \opt{rate0()} or \opt{nwsaom refit} give others\\
+\texttt{findiff}, \texttt{dolby} & not options: finite differences are used where RSiena falls back to them, the Dolby correction is always on (RSiena's default)\\
+\texttt{simOnly} & \texttt{nwsaom simulate}\\
+\texttt{mult}, \texttt{prML}, \texttt{maximumPermutationLength}, \texttt{minimumPermutationLength}, \texttt{initialPermutationLength} & maximum likelihood: \opt{mloptions()} takes \texttt{mult}; the proposal probabilities and the permutation lengths are not options\\
+\texttt{returnDeps}, \texttt{returnChains}, \texttt{lessMem}, \texttt{projname}, \texttt{silent}, \texttt{sf2.byIteration}, \texttt{noAggregation}, \texttt{checktime}, \texttt{localML}, \texttt{FRANname} & no counterpart: they concern R objects, files and R's memory; the simulated statistics are available through \texttt{nwsaom estat simulate}\\
 \bottomrule
 \end{tabular}
 \end{center}

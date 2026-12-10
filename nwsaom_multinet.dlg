@@ -221,15 +221,17 @@ BEGIN
   EDIT ed_multinet_k3 450 10 610 ., nomem option(k3)
   TEXT tx_multinet_firstg 10 31 430 ., label("firstg() - initial gain (default 0.2)")
   EDIT ed_multinet_firstg 450 31 610 ., nomem option(firstg)
-  TEXT tx_multinet_seed 10 52 185 ., label("seed()")
-  EDIT ed_multinet_seed 200 52 150 ., nomem option(seed)
-  CHECKBOX cx_multinet_noallowonly 10 73 260 ., label("noallowonly - both directions always")
-  CHECKBOX cx_multinet_noconstraints 275 73 260 ., label("noconstraints")
-  TEXT tx_multinet_gmm 10 94 430 ., label("gmm() - e.g. net1:crprod net2:from")
-  EDIT ed_multinet_gmm 450 94 610 ., nomem option(gmm)
-  CHECKBOX cx_multinet_ml 10 115 260 ., label("ml - maximum likelihood estimation")
-  TEXT tx_multinet_mloptions 10 136 430 ., label("mloptions() - options of the maximum likelihood estimator")
-  EDIT ed_multinet_mloptions 450 136 610 ., nomem option(mloptions)
+  TEXT tx_multinet_rmoptions 10 52 430 ., label("rmoptions() - e.g. nsub(3) reduceg(0.4)")
+  EDIT ed_multinet_rmoptions 450 52 610 ., nomem option(rmoptions)
+  TEXT tx_multinet_seed 10 73 185 ., label("seed()")
+  EDIT ed_multinet_seed 200 73 150 ., nomem option(seed)
+  CHECKBOX cx_multinet_noallowonly 10 94 260 ., label("noallowonly - both directions always")
+  CHECKBOX cx_multinet_noconstraints 275 94 260 ., label("noconstraints")
+  TEXT tx_multinet_gmm 10 115 430 ., label("gmm() - e.g. net1:crprod net2:from")
+  EDIT ed_multinet_gmm 450 115 610 ., nomem option(gmm)
+  CHECKBOX cx_multinet_ml 10 136 260 ., label("ml - maximum likelihood estimation")
+  TEXT tx_multinet_mloptions 10 157 430 ., label("mloptions() - options of the maximum likelihood estimator")
+  EDIT ed_multinet_mloptions 450 157 610 ., nomem option(mloptions)
 END
 
 LIST netlist
@@ -1774,6 +1776,9 @@ BEGIN
 			}
 			if estimate.ed_multinet_firstg.isneq("") {
 				optionarg /asis estimate.ed_multinet_firstg
+			}
+			if estimate.ed_multinet_rmoptions.isneq("") {
+				optionarg /asis estimate.ed_multinet_rmoptions
 			}
 			if estimate.ed_multinet_seed.isneq("") {
 				optionarg /asis estimate.ed_multinet_seed
