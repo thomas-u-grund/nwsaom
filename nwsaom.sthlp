@@ -573,6 +573,13 @@ allowed for a directed or two-mode network; with {opt groups()} for a directed n
 composition change); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
 {synopt:{opt mloptions(string)}}controls of the maximum likelihood estimator: {opt n1(#)}, {opt nsub(#)}, {opt nstart2(#)}, {opt n3(#)}, {opt mult(#)}, {opt gain(#)}, {opt seed(#)}{p_end}
 {synopt:{opt firstg(real)}}Phase-2 starting gain (Robbins-Monro step size); default 0.2, matching RSiena's own default{p_end}
+{synopt:{opt rmoptions(string)}}Controls of the Robbins-Monro algorithm of the Method of Moments, with the names and meaning of RSiena's {cmd:sienaAlgorithmCreate()} arguments:
+{opt nsub(#)} number of subphases of phase 2 (4); {opt n2start(#)} minimum number of iterations in subphase 1 (default {cmd:trunc(2.52*max(5, 7+}{it:p}{cmd:))}, {it:p} parameters);
+{opt reduceg(#)} factor by which the gain is reduced in each subphase (0.5; a value of 0 or less is replaced by 0.2, as RSiena);
+{opt truncation(#)} limit of the standardised deviation in a step (5); {opt doubleaveraging(#)} the number of subphases before double averaging starts (0);
+{opt diagonalize(#)} weight of the diagonal of the derivative matrix in the update, from 0 to below 1 (0.2; RSiena's value 1, a purely diagonal update, is not offered);
+{opt standardizevar(#)} 0 or 1, whether the deviations are limited to unit variance (1). Example: {cmd:rmoptions(nsub(3) n2start(100) reduceg(0.4))}. Applies to the fit with this command only. Not with
+{opt ml} or {opt gmm()}; also available in {cmd:nwsaom multinet}{p_end}
 {synopt:{opt seed(int)}}Set the random-number seed before simulating (for reproducibility){p_end}
 {synopt:{opt cores(#)}}Number of threads the native simulator uses; default 0, all physical cores; {cmd:cores(1)} runs single-threaded. Every
 simulation draws from its own random stream derived from the seed and its position, so results for a given {opt seed()} are identical whatever the

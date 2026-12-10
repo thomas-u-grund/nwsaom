@@ -26,7 +26,7 @@ BEGIN
   TEXT tx_wave2 10 85 430 ., label("wave2() - second wave (with wave1())")
   COMBOBOX cb_wave2 450 85 610 ., dropdown contents(netlist) nomem option(wave2)
   TEXT tx_waves 10 106 430 ., label("waves() - netlist, 2+ networks in time order")
-  COMBOBOX cb_waves 450 106 610 ., dropdown contents(netlist) append nomem option(waves)
+  COMBOBOX cb_waves 450 106 610 ., dropdown contents(netlist) append nomem tooltip("native plugin only") option(waves)
   TEXT tx_tvcov 10 127 430 ., label("tvcov() - changing covariates a1 a2 a3 | s1 s2 s3")
   EDIT ed_tvcov 450 127 610 ., nomem option(tvcov)
   TEXT tx_actormode 10 148 430 ., label("actormode() - two-mode actor mode (1|2)")
@@ -385,10 +385,10 @@ BEGIN
   TEXT tx_missbeh 10 10 430 ., label("missbeh() - 0/1 variable per wave")
   VARLIST vl_missbeh 450 10 610 ., nomem option(missbeh)
   TEXT tx_structural 10 31 430 ., label("structural() - 0/1 matrix of fixed dyads")
-  EDIT ed_structural 450 31 610 ., nomem option(structural)
+  EDIT ed_structural 450 31 610 ., nomem tooltip("native plugin only") option(structural)
   TEXT tx_h4_6 10 58 1040 ., label("-- Co-evolving behavior (one variable per wave, same order as the waves; at least linear) --")
   TEXT tx_behavior 10 79 430 ., label("behavior() - variable per wave")
-  VARLIST vl_behavior 450 79 610 ., nomem option(behavior)
+  VARLIST vl_behavior 450 79 610 ., nomem tooltip("native plugin only") option(behavior)
   CHECKBOX cx_linear 10 100 260 ., label("linear") tooltip("RSiena: linear")
   CHECKBOX cx_linearendow 275 100 260 ., label("linearendow")
   CHECKBOX cx_linearcreation 540 100 260 ., label("linearcreation")
@@ -514,54 +514,56 @@ END
 
 DIALOG estimate, tabtitle("Estimate")
 BEGIN
-  TEXT tx_seed 10 10 185 ., label("seed()")
-  EDIT ed_seed 200 10 150 ., nomem option(seed)
-  TEXT tx_cores 10 31 430 ., label("cores() - threads of the plugin (default all)")
-  EDIT ed_cores 450 31 610 ., nomem option(cores)
-  TEXT tx_theta0 10 52 185 ., label("theta0() - start values")
-  EDIT ed_theta0 200 52 150 ., nomem option(theta0)
-  TEXT tx_rate0 363 52 185 ., label("rate0() - start rates")
-  EDIT ed_rate0 553 52 150 ., nomem option(rate0)
-  TEXT tx_fix 10 73 430 ., label("fix() - fixed effects (names or _all)")
-  EDIT ed_fix 450 73 610 ., nomem option(fix)
-  CHECKBOX cx_unconditional 10 94 260 ., label("unconditional estimation")
-  CHECKBOX cx_noallowonly 275 94 260 ., label("noallowonly - both directions always")
-  CHECKBOX cx_settings 540 94 260 ., label("settings - settings model")
-  TEXT tx_maxdegree 10 115 430 ., label("maxdegree() - RSiena MaxDegree (directed one-mode network)")
-  EDIT ed_maxdegree 450 115 610 ., nomem option(maxdegree)
-  TEXT tx_offset 10 136 430 ., label("offset() - RSiena Offset (symmetric symtype(confirmation))")
-  EDIT ed_offset 450 136 610 ., nomem option(offset)
-  TEXT tx_behmodeltype 10 157 430 ., label("behmodeltype() - 1 standard, 2 absorbing boundaries, per behavior")
-  EDIT ed_behmodeltype 450 157 610 ., nomem option(behmodeltype)
-  TEXT tx_gmm 10 178 430 ., label("gmm() - generalized method of moments: statistics")
-  EDIT ed_gmm 450 178 610 ., nomem option(gmm)
-  TEXT tx_uncentered 10 199 430 ., label("uncentered() - covariates kept uncentred")
-  VARLIST vl_uncentered 450 199 610 ., nomem option(uncentered)
-  TEXT tx_h23_8 10 226 1040 ., label("-- Maximum likelihood instead of the method of moments (ml; options go to mloptions()) --")
-  CHECKBOX cx_ml 10 247 260 ., label("ml - maximum likelihood estimation")
-  TEXT tx_ml_n1 10 268 430 ., label("n1() - phase 1 steps (default 50)")
-  EDIT ed_ml_n1 450 268 610 ., nomem option(n1)
-  TEXT tx_ml_nsub 10 289 430 ., label("nsub() - phase 2 subphases (default 4)")
-  EDIT ed_ml_nsub 450 289 610 ., nomem option(nsub)
-  TEXT tx_ml_nstart2 10 310 430 ., label("nstart2() - phase 2 first steps (default 100)")
-  EDIT ed_ml_nstart2 450 310 610 ., nomem option(nstart2)
-  TEXT tx_ml_n3 10 331 430 ., label("n3() - phase 3 steps (default 1000)")
-  EDIT ed_ml_n3 450 331 610 ., nomem option(n3)
-  TEXT tx_ml_mult 10 352 430 ., label("mult() - multiplier (default 5)")
-  EDIT ed_ml_mult 450 352 610 ., nomem option(mult)
-  TEXT tx_ml_nmh 10 373 430 ., label("nmh() - MH steps per ministep (default 0)")
-  EDIT ed_ml_nmh 450 373 610 ., nomem option(nmh)
-  TEXT tx_ml_gain 10 394 185 ., label("gain() - gain (default 0.2)")
-  EDIT ed_ml_gain 200 394 150 ., nomem option(gain)
-  TEXT tx_ml_mhgeom 10 415 430 ., label("mhgeom() - geometric MH (default 0)")
-  EDIT ed_ml_mhgeom 450 415 610 ., nomem option(mhgeom)
-  TEXT tx_ml_seed 10 436 185 ., label("seed() - ML seed")
-  EDIT ed_ml_seed 200 436 150 ., nomem option(seed)
-  TEXT tx_ml_theta0 363 436 185 ., label("theta0() - ML start values")
-  EDIT ed_ml_theta0 553 436 150 ., nomem option(theta0)
-  TEXT tx_ml_rate0 716 436 185 ., label("rate0() - ML start rates")
-  EDIT ed_ml_rate0 906 436 150 ., nomem option(rate0)
-  CHECKBOX cx_ml_notable 10 457 260 ., label("notable - suppress the ML table")
+  TEXT tx_rmoptions 10 10 430 ., label("rmoptions() - e.g. nsub(3) reduceg(0.4) (not with ml or gmm)")
+  EDIT ed_rmoptions 450 10 610 ., nomem option(rmoptions)
+  TEXT tx_seed 10 31 185 ., label("seed()")
+  EDIT ed_seed 200 31 150 ., nomem option(seed)
+  TEXT tx_cores 10 52 430 ., label("cores() - threads of the plugin (default all)")
+  EDIT ed_cores 450 52 610 ., nomem option(cores)
+  TEXT tx_theta0 10 73 185 ., label("theta0() - start values")
+  EDIT ed_theta0 200 73 150 ., nomem option(theta0)
+  TEXT tx_rate0 363 73 185 ., label("rate0() - start rates")
+  EDIT ed_rate0 553 73 150 ., nomem option(rate0)
+  TEXT tx_fix 10 94 430 ., label("fix() - fixed effects (names or _all)")
+  EDIT ed_fix 450 94 610 ., nomem option(fix)
+  CHECKBOX cx_unconditional 10 115 260 ., label("unconditional estimation")
+  CHECKBOX cx_noallowonly 275 115 260 ., label("noallowonly - both directions always")
+  CHECKBOX cx_settings 540 115 260 ., label("settings - settings model") tooltip("native plugin only")
+  TEXT tx_maxdegree 10 136 430 ., label("maxdegree() - RSiena MaxDegree (directed one-mode network)")
+  EDIT ed_maxdegree 450 136 610 ., nomem option(maxdegree)
+  TEXT tx_offset 10 157 430 ., label("offset() - RSiena Offset (symmetric symtype(confirmation))")
+  EDIT ed_offset 450 157 610 ., nomem option(offset)
+  TEXT tx_behmodeltype 10 178 430 ., label("behmodeltype() - 1 standard, 2 absorbing boundaries, per behavior")
+  EDIT ed_behmodeltype 450 178 610 ., nomem option(behmodeltype)
+  TEXT tx_gmm 10 199 430 ., label("gmm() - generalized method of moments: statistics")
+  EDIT ed_gmm 450 199 610 ., nomem tooltip("native plugin only") option(gmm)
+  TEXT tx_uncentered 10 220 430 ., label("uncentered() - covariates kept uncentred")
+  VARLIST vl_uncentered 450 220 610 ., nomem option(uncentered)
+  TEXT tx_h25_8 10 247 1040 ., label("-- Maximum likelihood instead of the method of moments (ml; options go to mloptions()) --")
+  CHECKBOX cx_ml 10 268 260 ., label("ml - maximum likelihood estimation") tooltip("native plugin only")
+  TEXT tx_ml_n1 10 289 430 ., label("n1() - phase 1 steps (default 50)")
+  EDIT ed_ml_n1 450 289 610 ., nomem option(n1)
+  TEXT tx_ml_nsub 10 310 430 ., label("nsub() - phase 2 subphases (default 4)")
+  EDIT ed_ml_nsub 450 310 610 ., nomem option(nsub)
+  TEXT tx_ml_nstart2 10 331 430 ., label("nstart2() - phase 2 first steps (default 100)")
+  EDIT ed_ml_nstart2 450 331 610 ., nomem option(nstart2)
+  TEXT tx_ml_n3 10 352 430 ., label("n3() - phase 3 steps (default 1000)")
+  EDIT ed_ml_n3 450 352 610 ., nomem option(n3)
+  TEXT tx_ml_mult 10 373 430 ., label("mult() - multiplier (default 5)")
+  EDIT ed_ml_mult 450 373 610 ., nomem option(mult)
+  TEXT tx_ml_nmh 10 394 430 ., label("nmh() - MH steps per ministep (default 0)")
+  EDIT ed_ml_nmh 450 394 610 ., nomem option(nmh)
+  TEXT tx_ml_gain 10 415 185 ., label("gain() - gain (default 0.2)")
+  EDIT ed_ml_gain 200 415 150 ., nomem option(gain)
+  TEXT tx_ml_mhgeom 10 436 430 ., label("mhgeom() - geometric MH (default 0)")
+  EDIT ed_ml_mhgeom 450 436 610 ., nomem option(mhgeom)
+  TEXT tx_ml_seed 10 457 185 ., label("seed() - ML seed")
+  EDIT ed_ml_seed 200 457 150 ., nomem option(seed)
+  TEXT tx_ml_theta0 363 457 185 ., label("theta0() - ML start values")
+  EDIT ed_ml_theta0 553 457 150 ., nomem option(theta0)
+  TEXT tx_ml_rate0 716 457 185 ., label("rate0() - ML start rates")
+  EDIT ed_ml_rate0 906 457 150 ., nomem option(rate0)
+  CHECKBOX cx_ml_notable 10 478 260 ., label("notable - suppress the ML table")
 END
 
 DIALOG estimate_2, tabtitle("Estimate 2")
@@ -571,7 +573,7 @@ BEGIN
   TEXT tx_n2_9 10 52 1050 ., label("To simulate without estimating, press 'Simulate...' on the Related tab (nwsaom simulate / estat simulate).")
   TEXT tx_h3_9 10 79 1040 ., label("-- Several groups estimated jointly (RSiena sienaGroupCreate): a group variable, one network series per group --")
   TEXT tx_groups 10 100 430 ., label("groups() - variable that identifies the group of each node")
-  VARLIST vl_groups 450 100 610 ., nomem option(groups)
+  VARLIST vl_groups 450 100 610 ., nomem tooltip("native plugin only") option(groups)
   TEXT tx_gwaves 10 121 430 ., label("gwaves() - number of waves of each group")
   EDIT ed_gwaves 450 121 610 ., nomem option(gwaves)
   GROUPBOX gb_related 10 156 1040 86, label("Related dialogs")
@@ -1595,6 +1597,8 @@ BEGIN
 	behavior.ed_k3.enable
 	behavior.tx_firstg.enable
 	behavior.ed_firstg.enable
+	estimate.tx_rmoptions.enable
+	estimate.ed_rmoptions.enable
 	estimate.tx_seed.enable
 	estimate.ed_seed.enable
 	estimate.tx_cores.enable
@@ -1609,12 +1613,12 @@ BEGIN
 	estimate.cx_noallowonly.enable
 	estimate.cx_settings.enable
 	estimate.tx_maxdegree.enable
-	estimate.ed_maxdegree.enable
-	estimate.tx_offset.enable
 END
 
 SCRIPT ty_auto_7
 BEGIN
+	estimate.ed_maxdegree.enable
+	estimate.tx_offset.enable
 	estimate.ed_offset.enable
 	estimate.tx_behmodeltype.enable
 	estimate.ed_behmodeltype.enable
@@ -1955,6 +1959,8 @@ BEGIN
 	behavior.ed_k3.enable
 	behavior.tx_firstg.enable
 	behavior.ed_firstg.enable
+	estimate.tx_rmoptions.enable
+	estimate.ed_rmoptions.enable
 	estimate.tx_seed.enable
 	estimate.ed_seed.enable
 	estimate.tx_cores.enable
@@ -1969,12 +1975,12 @@ BEGIN
 	estimate.cx_noallowonly.enable
 	estimate.cx_settings.enable
 	estimate.tx_maxdegree.enable
-	estimate.ed_maxdegree.enable
-	estimate.tx_offset.enable
 END
 
 SCRIPT ty_d_7
 BEGIN
+	estimate.ed_maxdegree.enable
+	estimate.tx_offset.enable
 	estimate.ed_offset.enable
 	estimate.tx_behmodeltype.enable
 	estimate.ed_behmodeltype.enable
@@ -2315,6 +2321,8 @@ BEGIN
 	behavior.ed_k3.enable
 	behavior.tx_firstg.enable
 	behavior.ed_firstg.enable
+	estimate.tx_rmoptions.enable
+	estimate.ed_rmoptions.enable
 	estimate.tx_seed.enable
 	estimate.ed_seed.enable
 	estimate.tx_cores.enable
@@ -2329,17 +2337,17 @@ BEGIN
 	estimate.cx_noallowonly.enable
 	estimate.cx_settings.enable
 	estimate.tx_maxdegree.enable
-	estimate.ed_maxdegree.enable
-	estimate.tx_offset.enable
 END
 
 SCRIPT ty_u_7
 BEGIN
+	estimate.ed_maxdegree.enable
+	estimate.tx_offset.enable
 	estimate.ed_offset.enable
 	estimate.tx_behmodeltype.enable
 	estimate.ed_behmodeltype.enable
-	estimate.tx_gmm.enable
-	estimate.ed_gmm.enable
+	estimate.tx_gmm.disable
+	estimate.ed_gmm.disable
 	estimate.tx_uncentered.enable
 	estimate.vl_uncentered.enable
 	estimate.cx_ml.enable
@@ -2675,6 +2683,8 @@ BEGIN
 	behavior.ed_k3.enable
 	behavior.tx_firstg.enable
 	behavior.ed_firstg.enable
+	estimate.tx_rmoptions.enable
+	estimate.ed_rmoptions.enable
 	estimate.tx_seed.enable
 	estimate.ed_seed.enable
 	estimate.tx_cores.enable
@@ -2689,17 +2699,17 @@ BEGIN
 	estimate.cx_noallowonly.enable
 	estimate.cx_settings.enable
 	estimate.tx_maxdegree.enable
-	estimate.ed_maxdegree.enable
-	estimate.tx_offset.enable
 END
 
 SCRIPT ty_b_7
 BEGIN
+	estimate.ed_maxdegree.enable
+	estimate.tx_offset.enable
 	estimate.ed_offset.enable
 	estimate.tx_behmodeltype.enable
 	estimate.ed_behmodeltype.enable
-	estimate.tx_gmm.enable
-	estimate.ed_gmm.enable
+	estimate.tx_gmm.disable
+	estimate.ed_gmm.disable
 	estimate.tx_uncentered.enable
 	estimate.vl_uncentered.enable
 	estimate.cx_ml.enable
@@ -3971,6 +3981,9 @@ BEGIN
 			}
 			if behavior.ed_firstg.isneq("") {
 				optionarg /asis behavior.ed_firstg
+			}
+			if estimate.ed_rmoptions.isneq("") {
+				optionarg /asis estimate.ed_rmoptions
 			}
 			if estimate.ed_seed.isneq("") {
 				optionarg /asis estimate.ed_seed

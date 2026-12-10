@@ -161,7 +161,7 @@ program nwsaom, eclass
 	// the command as typed, stored in e(cmdline); nwsaom refit reruns it
 	local __ns_cmdline = trim(`"`0'"')
 	local __ns_cmdline `"nwsaom`=cond(substr(`"`__ns_cmdline'"', 1, 1) == ",", "", " ")'`__ns_cmdline'"'
-	syntax [, GMM(string) NOALLOWonly MAXDEGree(integer 0) OFFSET(real 0) BEHMODELtype(string) ML MLOPTIONS(string) WAVE1(string) WAVE2(string) WAVES(string) OUTDEGREE DEGREE DENSITY RECIPROCITY NODEMATCH(string) ///
+	syntax [, GMM(string) NOALLOWonly MAXDEGree(integer 0) OFFSET(real 0) BEHMODELtype(string) ML MLOPTIONS(string) RMOPTIONS(string) WAVE1(string) WAVE2(string) WAVES(string) OUTDEGREE DEGREE DENSITY RECIPROCITY NODEMATCH(string) ///
 		OUTDEGREEENDOW OUTDEGREECREATION RECIPROCITYENDOW RECIPROCITYCREATION TRANSTIESENDOW TRANSTIESCREATION ///
 		NODECOV(string) NODEICOV(string) NODEOCOV(string) ///
 		GWESPFB(string) GWESPBF(string) GWESPBB(string) GWESPRR(string) SQRTCYCLE4 DBLNBRDIST2 NBRDIST2 GWDSPFF(string) GWDSPFB(string) BETWEEN RECIPOP RECIPOPSQRT RECIACT RECIACTSQRT OUTTRUNC(numlist >=1) OUTMORE(numlist >=1) OUTTHRESHOLD(numlist >=1) OUTINV(numlist >=1) OUTSQINV(numlist >=1) INDEGPOPULARITY OUTACTIVITY TRANSTRIP TRANSMEDTRIP CYCLE3 CYCLE4 OUTPOPULARITY INACTIVITY INPOP OUTPOP INACT OUTACTSQRT SIMCOV(string) ///
@@ -178,6 +178,7 @@ program nwsaom, eclass
 		ENDOW(string) CREATION(string) ACTORMODE(integer 0) TVCOV(string) DETail GROUPS(string) GWAVES(string) * ]
 	// algorithm options as globals for the plugin calls (allowOnly, MaxDegree, Offset): _nwsaom_offset.ado
 	_nwsaom_offset, offset(`offset') settings(`settings') symtype(`symtype') symmetric(`symmetric') ml(`ml') gmm(`gmm') groups(`groups') maxdegree(`maxdegree') noallowonly(`noallowonly') behmodeltype(`behmodeltype') behavior(`behavior')
+	_nwsaom_rmopts, opts(`rmoptions') ml(`ml') gmm(`gmm')
 	global NWSAOM_SETTINGS "`settings'"
 	// RSiena's settings model (createSettings): the helper checks the options and turns wave1()/wave2() into waves()
 	if "`settings'" != "" {

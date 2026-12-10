@@ -174,6 +174,7 @@ Composition change implies unconditional estimation. Data preparation (coding of
 \opt{k0(\#)} & Number of phase-1 replicates; default, as in RSiena, $\max(50, 7+3p)$ for $p$ estimated parameters. \\
 \opt{k3(\#)} & Number of phase-3 replicates, default 1\,000. \\
 \opt{firstg(\#)} & Initial gain of phase 2, default 0.2. \\
+\opt{rmoptions(\emph{string})} & Further controls of the Robbins--Monro algorithm with the names of RSiena's \texttt{sienaAlgorithmCreate()}: \opt{nsub(\#)}, \opt{n2start(\#)}, \opt{reduceg(\#)}, \opt{truncation(\#)}, \opt{doubleaveraging(\#)}, \opt{diagonalize(\#)}, \opt{standardizevar(\#)} (Section~\ref{sec:rmoptions}). Not with \opt{ml} or \opt{gmm()}. \\
 \opt{seed(\#)} & Random-number seed. \\
 \opt{cores(\#)} & Threads of the native simulator; 0 (default) is all physical cores, 1 is single-threaded. Results for a given seed do not depend on it. \\
 \bottomrule

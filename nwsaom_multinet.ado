@@ -156,8 +156,9 @@ program define nwsaom_multinet, eclass
 		local __mn_cmdline = trim(substr(`"`__mn_cmdline'"', 2, .))
 	}
 	local __mn_cmdline `"nwsaom multinet, `__mn_cmdline'"'
-	syntax , NET1(string) NET2(string) [ GMM(string) ML MLOPTIONS(string) NOCONSTRaints NOALLOWonly EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
+	syntax , NET1(string) NET2(string) [ GMM(string) ML MLOPTIONS(string) RMOPTIONS(string) NOCONSTRaints NOALLOWonly EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
 		K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) ACTORmode(integer 2) * ]
+	_nwsaom_rmopts, opts(`rmoptions') ml(`ml') gmm(`gmm')
 	local __gmmitems ""
 	if `"`gmm'"' != "" {
 		if "`ml'`behavior'`theta0'`fix'`tvcov'" != "" {

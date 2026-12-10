@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **`rmoptions()`: the algorithm controls of RSiena's `sienaAlgorithmCreate()` for the Method of Moments** (also in `nwsaom multinet`): `nsub(#)`, `n2start(#)`, `reduceg(#)`, `truncation(#)`, `doubleaveraging(#)`, `diagonalize(#)` and `standardizevar(#)`, with RSiena's names, meaning and defaults (for example `rmoptions(nsub(3) n2start(100) reduceg(0.4))`). Without the option nothing changes (the numbers are identical for the same seed). Not with `ml` or `gmm()`; `diagonalize(1)` is not offered. The manual lists every `sienaAlgorithmCreate()` argument with its counterpart.
+
 ## [1.12.2] - 2026-12-10
 
 ### Fixed
