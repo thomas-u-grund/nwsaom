@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.12.2  10dec2026 author: Thomas Grund}{...}
+{* *! version 1.13.0  10dec2026 author: Thomas Grund}{...}
 
 
 {title:Title}
@@ -1257,4 +1257,4 @@ See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual
     {help nwsaom}, {help nwsaom_estat}, {help nwergm}
 
 {hline}
-{pstd}{it:nwsaom version 1.12.2, 10 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.13.0, 10 December 2026}{p_end}{* nwversion}
