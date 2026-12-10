@@ -35,7 +35,7 @@ Most tests print no PASS marker: failure is an `r()` error and a missing log is 
 
 ## Plugin
 
-`native/saom_sim.c` (+ `saom_ml.c`, `saom_bayes.c`, `saom_bayesh.c`, `saom_struct.c`) builds `saom_sim` for macOS, Windows and Linux; the workflow "Build native plugins" commits the three binaries to `lib/plugins/` on `main` after a push that touches `native/`.
+`native/saom_sim.c` (+ `saom_ml.c`, `saom_bayes.c`, `saom_bayesh.c`, `saom_struct.c`) builds `saom_sim` for macOS, Windows and Linux; the workflow "Build native plugins" commits the three binaries to `lib/plugins/` on `main` after a push that touches `native/`. The Linux plugin is built on `ubuntu-22.04` (not `ubuntu-latest`) and the workflow fails when it needs a glibc newer than 2.34; the shipped plugin needs at most glibc 2.14. The macOS runner (`macos-15`) is sometimes unavailable: rerun the failed jobs; the bot commits only when all three platform jobs succeed.
 `pull --rebase` and tag after the bot commit. The plugin reports its protocol number (`SAOM_NATIVE_VERSION`, scalar `__saom_native_version`); new effects are native-only and stop with a clear message on an older plugin. Protocol numbers never appear in user-facing text.
 Never copy a rebuilt plugin over a loaded one (`rm` first); test through a scratch `adopath`.
 
