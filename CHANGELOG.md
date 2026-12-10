@@ -5,6 +5,12 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-10
+
+### Fixed
+- **The Linux plugin did not load on Ubuntu 22.04** (and other systems with a C library older than 2.38): it was built against a newer C library than those systems have, so every fit fell back to the slow Mata engine (or stopped for effects without a Mata implementation). The Linux plugin is now built on Ubuntu 22.04 and the build checks that it needs no C library newer than 2.34; it loads on glibc 2.34 or newer.
+- **A plugin that exists but cannot be loaded is no longer reported as "plugin too old for this model".** The warning and `e(engine_why)` now quote the system's own load error (for example the missing C library version), say that the model runs in the slow Mata fallback meanwhile, and point to `nwinstall, buildplugin(nwsaom)` (needs a C compiler: gcc and make on Linux) and the installation page https://nwcommands.org/nwsaom/install/. The message for a missing plugin file gives the same advice. "Plugin too old" stays for a true version mismatch.
+
 ## [1.12.1] - 2026-12-09
 
 ### Fixed

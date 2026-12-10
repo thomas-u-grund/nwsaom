@@ -1,6 +1,6 @@
 # nwsaom
 
-<!--version-->**Version 1.12.1** (released 9 December 2026)<!--/version-->
+<!--version-->**Version 1.12.2** (released 10 December 2026)<!--/version-->
 
 Stochastic actor-oriented models (SAOM) for Stata, estimated in a native C plugin. Part of the [nwcommands](https://nwcommands.org) family of Stata packages for network analysis.
 

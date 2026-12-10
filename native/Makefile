@@ -28,7 +28,7 @@ macos-saom_sim:
 
 unix-saom_sim:
 	mkdir -p ../lib/plugins/unix
-	gcc -shared -fPIC -DSYSTEM=OPUNIX $(CFLAGS) -o ../lib/plugins/unix/saom_sim_unix.plugin \
+	gcc -shared -fPIC -std=gnu11 -DSYSTEM=OPUNIX $(CFLAGS) -o ../lib/plugins/unix/saom_sim_unix.plugin \
 		saom_sim.c spi/stplugin.c -ldl
 	@echo "Built ../lib/plugins/unix/saom_sim_unix.plugin"
 

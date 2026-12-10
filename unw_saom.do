@@ -6893,7 +6893,8 @@ void SaomCheckThetaBound(real rowvector theta, real scalar thetaBound) {
 void SaomSlowWarn(string scalar reason) {
 	string scalar why
 	if (strtoreal(st_global("NWSAOM_NONATIVE")) == 1) why = "the global NWSAOM_NONATIVE is set"
-	else if (reason == "no native plugin for this platform") why = "the plugin file " + SaomNativePluginFilename() + " was not found; reinstall the package with {bf:net install nwsaom, replace}"
+	else if (reason == "no native plugin for this platform") why = "the plugin file " + SaomNativePluginFilename() + " was not found; reinstall the package with {bf:net install nwsaom, replace} or compile it on this computer with {cmd:nwinstall, buildplugin(nwsaom)} (needs a C compiler: gcc and make on Linux; see https://nwcommands.org/nwsaom/install/); the model runs meanwhile in the slow Mata fallback"
+	else if (strpos(reason, "could not be loaded") > 0) why = "the plugin file " + SaomNativePluginFilename() + " exists but cannot be loaded on this computer (" + reason + "); compile it on this computer with {cmd:nwinstall, buildplugin(nwsaom)} (needs a C compiler: gcc and make on Linux; see https://nwcommands.org/nwsaom/install/); the model runs meanwhile in the slow Mata fallback"
 	else if (strpos(reason, "too old") > 0) why = "the installed plugin is older than this model needs; update it with {bf:net install nwsaom, replace}"
 	else why = "the model is outside the capacity of the plugin: " + reason
 	displayas("txt")
@@ -8689,7 +8690,7 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 	why = ""
 	if (!SaomNativeAvailable()) why = "no native plugin for this platform"
 	else if (!C.cfg.eligible) why = C.cfg.whynot
-	else why = "native plugin too old for this model"
+	else why = SaomPluginWhy()
 	SaomSetEngine(C.use_native, why)
 	if (SaomStructOn() & ver < 150) {
 		errprintf("{p 0 2 2}nwsaom: structural zeros and ones (the codes 10 and 11) need the native plugin of this release (update nwsaom: net install ... replace, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
@@ -14476,7 +14477,7 @@ struct SaomCoevNetNetFit scalar SaomEstimateRMCoevNetNet(
 	why = ""
 	if (!SaomNativeAvailable()) why = "no native plugin for this platform"
 	else if (!C.nncfg.eligible) why = "an effect without a native implementation"
-	else why = "native plugin too old for this model"
+	else why = SaomPluginWhy()
 	SaomSetEngine(C.use_native, why)
 	if (C.use_native) C.nnframe = SaomSetupNNFrame(G1obs_start, G2obs_start)
 
@@ -15006,7 +15007,7 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	if (!SaomNativeAvailable()) why = "no native plugin for this platform"
 	else if (!C.cfg.eligible) why = C.cfg.whynot
 	else if (!C.cfgBeh.eligible) why = "a behavior effect without a native implementation (e.g. an endowment/creation split)"
-	else why = "native plugin too old for this model"
+	else why = SaomPluginWhy()
 	SaomSetEngine(C.use_native, why)
 	if (C.symtype != 0 & !C.use_batch) {
 		errprintf("{p 0 2 2}nwsaom: co-evolution of a non-directed (symmetric) relation needs the native (C) plugin with the threaded batch path (a newer native plugin may be needed: update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)), which is not available for this model/platform.{p_end}\n")
@@ -17710,6 +17711,41 @@ real scalar SaomGofSimCoev(class SaomGraph scalar G, class SaomModel scalar M, r
 	return(0)
 }
 
+/* The system's message when the plugin file cannot be loaded (Stata prints it, e.g. "libc.so.6: version `GLIBC_2.38' not found"):
+   the load is repeated with output into a scratch log. Returns "" when nothing could be read. */
+string scalar SaomPluginLoadMsg(string scalar plugin)
+{
+	string scalar f, line, msg
+	real scalar fh
+	f = st_tempfilename()
+	stata("capture log close __nwsaom_pl")
+	stata("capture quietly log using " + char(34) + f + char(34) + ", text replace name(__nwsaom_pl)")
+	stata("capture noisily program saomnativesim, plugin using(" + char(34) + plugin + char(34) + ")")
+	stata("capture log close __nwsaom_pl")
+	msg = ""
+	if (fileexists(f)) {
+		fh = fopen(f, "r")
+		while ((line = fget(fh)) != J(0, 0, "")) {
+			line = strtrim(line)
+			if (line == "" | substr(line, 1, 3) == "***" | strpos(line, "log:") == 1) continue
+			if (strpos(line, "program saomnativesim") > 0 | strpos(line, "capture") == 1 | strpos(line, "name:") == 1 | strpos(line, "opened on:") > 0) continue
+			msg = msg + (msg == "" ? "" : " ") + line
+		}
+		fclose(fh)
+		unlink(f)
+	}
+	if (strlen(msg) > 300) msg = substr(msg, 1, 300)
+	return(subinstr(subinstr(msg, "{", "("), "}", ")"))
+}
+
+/* Why the native engine is not used although the plugin file exists: the load failure or a true version mismatch. */
+string scalar SaomPluginWhy()
+{
+	external string scalar __saom_load_msg
+	if (rows(__saom_load_msg) == 1) if (__saom_load_msg != "") return("native plugin could not be loaded: " + __saom_load_msg)
+	return("native plugin too old for this model")
+}
+
 /* SaomNativePluginVersion(): the saom_sim plugin's protocol version
    (native/saom_sim.c's SAOM_NATIVE_VERSION), obtained from one trivial
    probe call (2 actors, rate 0, so no ministep runs). 0 when the plugin is
@@ -17722,6 +17758,7 @@ real scalar SaomGofSimCoev(class SaomGraph scalar G, class SaomModel scalar M, r
 real scalar SaomNativePluginVersion(){
 	external string scalar __saom_ver_path
 	external real scalar __saom_ver_val
+	external string scalar __saom_load_msg
 	string scalar origframe, pth
 	real scalar v, __junk
 
@@ -17738,6 +17775,16 @@ real scalar SaomNativePluginVersion(){
 	__junk = st_addvar("double", ("v1", "v2"))
 	stata("capture scalar drop __saom_native_version")
 	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	// a plugin file that exists but cannot be loaded (e.g. built against a newer C library than the system has): keep the system's message
+	__saom_load_msg = ""
+	if (st_numscalar("c(rc)") != 0 & st_numscalar("c(rc)") != 110) {
+		__saom_load_msg = SaomPluginLoadMsg(SaomNativePluginPath())
+		st_framecurrent(origframe)
+		stata("capture frame drop __saom_native_probe")
+		__saom_ver_path = pth
+		__saom_ver_val = 0
+		return(0)
+	}
 	// n directed nties rate seed nattr nterms [tc ai p1] theta want_score
 	// nbehterms condmode target hasmiss nmiss haspresent symtype hasratecov
 	stata("capture plugin call saomnativesim v1 v2, " + char(34) + "2 1 0 0 1 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0" + char(34))

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.12.1  09dec2026 author: Thomas Grund}{...}
+{* *! version 1.12.2  10dec2026 author: Thomas Grund}{...}
 
 
 {title:Title}
@@ -940,7 +940,7 @@ covariate arrays; Stata/BE has 2,048 variables altogether). Bring larger network
 {pstd}
 {bf:Check which engine ran.} If the compiled plugin cannot be used, {cmd:nwsaom} runs the slow Mata engine instead and says so: one warning line is printed before the estimation starts
 ({cmd:(Warning: the compiled plugin is not used for this fit (...); the Mata fallback is much slower, possibly hours.)}), and a note follows the output. The reason in the brackets is one of:
-the plugin file for your platform was not found (reinstall with {cmd:net install nwsaom, replace}); the installed plugin is older than the model needs (update the same way); the model contains an
+the plugin file for your platform was not found (reinstall with {cmd:net install nwsaom, replace}); the plugin file exists but cannot be loaded (the message then quotes the system's own error, for example that the C library of the computer is too old; compile the plugin on your computer with {cmd:nwinstall, buildplugin(nwsaom)}, which needs a C compiler such as gcc and make on Linux, see {browse "https://nwcommands.org/nwsaom/install/":the installation page}); the installed plugin is older than the model needs (update the same way); the model contains an
 effect or
 option that the plugin does not cover (it lies outside the capacity of the plugin); or the global macro {cmd:NWSAOM_NONATIVE} is set to 1 (a testing switch). The fit then gives the same results but is
 orders of magnitude slower.
@@ -1257,4 +1257,4 @@ See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual
     {help nwsaom}, {help nwsaom_estat}, {help nwergm}
 
 {hline}
-{pstd}{it:nwsaom version 1.12.1, 9 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.12.2, 10 December 2026}{p_end}{* nwversion}
