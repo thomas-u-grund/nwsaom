@@ -1,4 +1,4 @@
-*! version 1.13.0  10dec2026 nwcommands: estat convergence after nwsaom (convergence t-ratios of the estimation, with a plot)
+*! version 1.13.1  11dec2026 nwcommands: estat convergence after nwsaom (convergence t-ratios of the estimation, with a plot)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -14,6 +14,10 @@ capture program drop nwsaom_estat_convergence
 program define nwsaom_estat_convergence, rclass
 	syntax [, PLOT NAME(string) SAVing(string) EXPort(string asis) *]
 	local __gopts `"`options'"'
+	if `"`e(cmd)'"' == "nwsaom_multinet" {
+		di as err "estat convergence is not available after nwsaom multinet."
+		exit 198
+	}
 	if `"`e(cmd)'"' != "nwsaom" {
 		di as err "last nwsaom estimates not found"
 		exit 301

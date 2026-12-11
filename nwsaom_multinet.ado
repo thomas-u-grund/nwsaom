@@ -1,4 +1,4 @@
-*! version 1.13.0  10dec2026 nwsaom multinet (split out of nwsaom.ado, see nwsaom_multiplex.ado)
+*! version 1.13.1  11dec2026 nwsaom multinet (split out of nwsaom.ado, see nwsaom_multiplex.ado)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -288,6 +288,15 @@ program define nwsaom_multinet, eclass
 			}
 		}
 		if "`behavior'" != "" {
+			// a behavior that is given for the event nodes only (no value for any actor) is refused: the behavior always belongs to the actors
+			local __am = cond(`actormode' == 0, 2, `actormode')
+			foreach __v of local behavior {
+				capture mata: md = st_sdata(., "_nwmode"); st_local("__nact", strofreal(sum((st_data(., "`__v'") :< .) :& (md :== "`__am'")))); st_local("__nev", strofreal(sum((st_data(., "`__v'") :< .) :& (md :!= "`__am'"))))
+				if _rc == 0 & real("`__nact'") == 0 & real("`__nev'") > 0 {
+					di "{p 0 0 2}{err}behavior variable `__v' has values for the event nodes only: with a two-mode network the behavior belongs to the actors (the mode given by actormode()); a behavior of the events is not available.{p_end}"
+					error 198
+				}
+			}
 			// the behavior effects driven by a two-mode member: only those that read the actor's own ties or the degrees of the events
 			forvalues __s = 1/2 {
 				if `__tm`__s'' {
@@ -569,7 +578,7 @@ program define nwsaom_multinet, eclass
 	if "`__gmmitems'" != "" ereturn local gmm "`__gmmitems'"
 	ereturn local cmd "nwsaom_multinet"
 	ereturn local cmdline `"`__mn_cmdline'"'
-	ereturn local version "1.13.0"
+	ereturn local version "1.13.1"
 	_nwsaom_postengine
 	di
 	if `__tmany' di as text "{p 0 0 2}Several co-evolving networks (Method of Moments), `nw1' waves, `__nA1' actors and `=`nodes'-`__nA1'' events (network " cond(`__tm1', "1", "2") " is two-mode){p_end}"

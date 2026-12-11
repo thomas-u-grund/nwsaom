@@ -133,10 +133,10 @@ nwsaom multinet, net1(g1 g2 g3) net2(h1 h2 h3) cross1(crprod) k0(5) k3(20) seed(
 nwsaom bayes, `bay'
 nwsaom multinet, net1(g1 g2 g3) net2(h1 h2 h3) cross1(crprod) k0(5) k3(20) seed(1)
 estat timetest
-foreach e in "estat mems, effect(outdegree) macro(outdegree) nsim(5)" "estat convergence" {
-	capture `e'
-	assert _rc != 0
-}
+capture estat mems, effect(outdegree) macro(outdegree) nsim(5)
+assert _rc == 198
+capture estat convergence
+assert _rc == 198
 display "PASS: multinet stops at missing ties and has no composition change"
 
 * ---- gmm() with a changing covariate
@@ -199,5 +199,25 @@ capture nwsaom bayes, `bay'
 assert _rc == 198
 capture nwsaom multinet, net1(nbm1 nbm2 nbm3) net2(nf1 nf2 nf3) cross1(inactintn) k0(5) k3(20) seed(1)
 assert _rc == 416
+* groups() with a two-mode network: refused with its own message; a behavior given for the events only: refused
+gen grp = 1 + (_n > 21)
+capture nwsaom, waves(nb1 nb2 nb3) groups(grp) outdegree `o'
+assert _rc == 198
+forvalues w = 1/3 {
+	gen double ev`w' = .
+	gen double ac`w' = .
+}
+mata:
+md = st_sdata(., "_nwmode")
+ie = selectindex(md :== "1")
+ia = selectindex(md :== "2")
+for (w = 1; w <= 3; w++) {
+	st_store(ie, "ev" + strofreal(w), 1 :+ floor(3 :* runiform(12, 1)))
+	st_store(ia, "ac" + strofreal(w), 1 :+ floor(3 :* runiform(30, 1)))
+}
+end
+capture nwsaom multinet, net1(nb1 nb2 nb3) net2(nf1 nf2 nf3) behavior(ev1 ev2 ev3) beheff1(outdeg) beheff2(linear quadratic) k0(5) k3(20) seed(1)
+assert _rc == 198
+nwsaom multinet, net1(nb1 nb2 nb3) net2(nf1 nf2 nf3) behavior(ac1 ac2 ac3) beheff1(outdeg) beheff2(linear quadratic) k0(5) k3(20) seed(1)
 display "PASS: two-mode networks: ml, bayes, estat and multinet limits"
 display "test_nwsaom_limits: ALL PASSED"

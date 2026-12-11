@@ -1,4 +1,4 @@
-*! version 1.13.0  10dec2026 _nwsaom_automiss - missing values of the data are treated as missing (as RSiena treats NA)
+*! version 1.13.1  11dec2026 _nwsaom_automiss - missing values of the data are treated as missing (as RSiena treats NA)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General

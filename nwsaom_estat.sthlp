@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.13.0  10dec2026 author: Thomas Grund}{...}
+{* *! version 1.13.1  11dec2026 author: Thomas Grund}{...}
 
 
 {title:Title}
@@ -35,7 +35,7 @@ All but {cmd:estat convergence} stop with an error after a fit with time-varying
 {opt ratecov()}, {opt behratecov()} or {opt behrate()}. After a fit with several behaviors in {opt behavior()} all but {cmd:estat mems}
 are available (together with {opt groups()} only {cmd:estat convergence} is: the others stop with r(198)); they need the native plugin. After {cmd:nwsaom multinet} {cmd:estat score},
 {cmd:estat timetest} and (two one-mode networks, with or without a
-behavior) {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat importance} are available ({cmd:estat mems} and {cmd:estat convergence} are not), {cmd:estat gof} with {opt stats()} {bf:outdegree},
+behavior) {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat importance} are available ({cmd:estat mems} and {cmd:estat convergence} are not: r(198)), {cmd:estat gof} with {opt stats()} {bf:outdegree},
 {bf:indegree} and {bf:geodesic} of both networks and, with
 a behavior, {bf:behavior}; after a fit of the settings model ({opt settings}) {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat importance} are available (the importance is that of the ordinary
 choice of an actor over all alters with the fitted coefficients, as RSiena's {cmd:sienaRI} computes it for such a fit; the rates do not enter); after {cmd:nwsaom continuous} {cmd:estat gof} (network
@@ -482,4 +482,4 @@ See {help nwsaom##plugin:compiled plugin and Mata library}, {help nwsaom##manual
 	{help nwsaom}
 
 {hline}
-{pstd}{it:nwsaom version 1.13.0, 10 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.13.1, 11 December 2026}{p_end}{* nwversion}

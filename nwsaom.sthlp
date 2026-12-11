@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.13.0  10dec2026 author: Thomas Grund}{...}
+{* *! version 1.13.1  11dec2026 author: Thomas Grund}{...}
 {marker topic}
 {helpb nwtopical##analysis_statmodels:[NW-2.6.6] Statistical Estimation of Networks}
 
@@ -73,8 +73,10 @@ patterns ({cmd:waves(glasgow*)}, {cmd:waves(w1-w3)}), which expand in the order 
 spelling{p_end}
 {synopt:{opt groups(varname)}}Joint estimation of several groups (RSiena's {cmd:sienaGroupCreate()} + {cmd:siena07()}): the actors of all groups are the observations of the data set, {it:varname}
 gives the group of each actor, and every wave network has no ties between groups. The effects are shared by all groups, every period of every group has its own rate (also of a behavior). Works with
-actor and dyadic covariates, changing covariates, a behavior, composition change, missing data and interactions; {opt ml} and {cmd:nwsaom bayes} for a directed network without a behavior. Stops with r(198):
-{opt ml}/{cmd:nwsaom bayes} with a behavior or composition change, structural zeros and ones, two-mode networks, {cmd:nwsaom multinet}, {cmd:tvdyadcov()}. See {help nwsaom_remarks##groups:Several groups}{p_end}
+actor and dyadic covariates, changing covariates, a behavior, composition change, missing data and interactions; {opt ml} and {cmd:nwsaom bayes} for a directed network without a behavior. Stops with
+r(198):
+{opt ml}/{cmd:nwsaom bayes} with a behavior or composition change, structural zeros and ones, two-mode networks, {cmd:nwsaom multinet}, {cmd:tvdyadcov()}. See
+{help nwsaom_remarks##groups:Several groups}{p_end}
 {synopt:{opt gwaves(spec)}}With {opt groups()}: the waves of the groups when they differ, e.g. {cmd:gwaves(2: 1 2 | 3: 2 3)} (group value, colon, indices into {opt waves()}); a group not named has all
 waves{p_end}
 {synopt:{opt tvcov(groups)}}Time-varying covariates (RSiena's {cmd:varCovar}): {cmd:tvcov(a1 a2 a3 | s1 s2 s3)} declares covariates with one variable per wave ('|' separates
@@ -570,8 +572,10 @@ parameters{p_end}
 {synopt:{opt k3(int)}}Phase-3 replicate count (convergence diagnostics and the covariance matrix e(V)); default 1,000{p_end}
 {synopt:{opt ml}}estimate by maximum likelihood (Robbins-Monro on the likelihood of the augmented data) instead of the method of moments (one directed network with at most one behavior, one
 non-directed network of the forcing model, one two-mode network (no behavior), or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior
-values are allowed for a directed network (not for a non-directed or a two-mode network: r(198); {cmd:multinet} stops at missing ties: r(416)); with {opt groups()} for a directed network without behavior, also with missing
-ties: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change, the other non-directed model types, endowment/creation effects, rate covariates,
+values are allowed for a directed network (not for a non-directed or a two-mode network: r(198); {cmd:multinet} stops at missing ties: r(416)); with {opt groups()} for a directed network without
+behavior, also with missing
+ties: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change, the other non-directed model types, endowment/creation effects, rate
+covariates,
 structural zeros and ones); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
 {synopt:{opt mloptions(string)}}controls of the maximum likelihood estimator: {opt n1(#)}, {opt nsub(#)}, {opt nstart2(#)}, {opt n3(#)}, {opt mult(#)}, {opt gain(#)}, {opt seed(#)}{p_end}
 {synopt:{opt firstg(real)}}Phase-2 starting gain (Robbins-Monro step size); default 0.2, matching RSiena's own default{p_end}
@@ -580,7 +584,8 @@ structural zeros and ones); see {help nwsaom_remarks##ml:Maximum likelihood}{p_e
 {opt reduceg(#)} factor by which the gain is reduced in each subphase (0.5; a value of 0 or less is replaced by 0.2, as RSiena);
 {opt truncation(#)} limit of the standardised deviation in a step (5); {opt doubleaveraging(#)} the number of subphases before double averaging starts (0);
 {opt diagonalize(#)} weight of the diagonal of the derivative matrix in the update, from 0 to below 1 (0.2; RSiena's value 1, a purely diagonal update, is not offered);
-{opt standardizevar(#)} 0 or 1, whether the deviations are limited to unit variance (1). Example: {cmd:rmoptions(nsub(3) n2start(100) reduceg(0.4))}. Applies to the fit with this command only. Not with
+{opt standardizevar(#)} 0 or 1, whether the deviations are limited to unit variance (1). Example: {cmd:rmoptions(nsub(3) n2start(100) reduceg(0.4))}. Applies to the fit with this command only. Not
+with
 {opt ml} or {opt gmm()}; also available in {cmd:nwsaom multinet}{p_end}
 {synopt:{opt seed(int)}}Set the random-number seed before simulating (for reproducibility){p_end}
 {synopt:{opt cores(#)}}Number of threads the native simulator uses; default 0, all physical cores; {cmd:cores(1)} runs single-threaded. Every
@@ -723,7 +728,8 @@ siena07.
 {bf:A two-mode network.} One of the two networks may be two-mode ({cmd:nwset, bipartite}, detected from the data): its actors (the mode given by {opt actormode()}, default 2 = the rows)
 choose among the events, and the other network is a one-mode network among the same actors. See {help nwsaom_remarks##twomode:the remarks on two-mode networks}.
 {bf:A two-mode network and a behavior.} With {opt behavior()} the behavior belongs to the actors (RSiena: a behavior on the node set of the actors; a behavior of the events has no
-network effects in RSiena and is not offered). The events never change a behavior value and do not enter its mean, range or similarity constants. Of the two-mode network the
+network effects in RSiena and is not offered: a behavior variable with values for the event nodes only stops with r(198)). The events never change a behavior value and do not enter its mean, range or
+similarity constants. Of the two-mode network the
 behavior effects {cmd:outdeg outisolate popalt totpopalt} (RSiena's {cmd:outdeg}, {cmd:outIsolate}, {cmd:popAlt}, {cmd:totPopAlt} with the two-mode network as the interaction
 variable) can be listed in {opt beheff1()} / {opt beheff2()}, and {cmd:behegox} in {opt eff1()} / {opt eff2()}; the other behavior effects of the one-mode network work as without a
 two-mode network. Not with {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} or the {cmd:estat} commands other than score and timetest.
@@ -1329,4 +1335,4 @@ Then read {browse "https://nwcommands.org/nwsaom/tutorial-4-selection-influence/
 	{help nwergm}, {help nwset}, {help nwrandom}
 
 {hline}
-{pstd}{it:nwsaom version 1.13.0, 10 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.13.1, 11 December 2026}{p_end}{* nwversion}

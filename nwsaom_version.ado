@@ -1,11 +1,11 @@
-*! version 1.13.0  10dec2026 nwsaom version: shows the package, core, plugin and reference versions
+*! version 1.13.1  11dec2026 nwsaom version: shows the package, core, plugin and reference versions
 * Copyright (C) 2026 Thomas U. Grund
 * nwsaom is free software under the GNU General Public License, version 3 (file LICENSE).
 capture program drop nwsaom_version
 program nwsaom_version, rclass
 	version 14
-	local __pkgver "1.13.0"
-	local __pkgdate "10dec2026"
+	local __pkgver "1.13.1"
+	local __pkgdate "11dec2026"
 	// the core package: its distribution date from Stata's package list (net install writes it to stata.trk)
 	local __core "not found"
 	local __coredate ""

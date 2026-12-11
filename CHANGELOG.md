@@ -5,8 +5,11 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed (documentation only, no change of behaviour)
-- The help files, the manual and the website state what `ml`, `nwsaom bayes`, `groups()`, `nwsaom multinet`, `estat` and `gmm()` do and refuse, as measured: `ml` and `nwsaom bayes` work with `groups()` for a directed network without a behavior (also with missing ties) and stop with a behavior or composition change; missing data are covered for a directed network, not for a non-directed, a two-mode or a `multinet` fit; the structural codes are refused with `groups()`, `ml` and `nwsaom bayes`; `estat` after `multinet`, after a two-mode fit and after `tvcov()`; outdated "only one group" and "not yet" wording removed. New test `test_nwsaom_limits` asserts the refusals.
+## [1.13.1] - 2026-12-11
+
+### Changed
+- **Clearer refusals.** `groups()` with a two-mode network says that two-mode networks are not available with `groups()` (it said "combinable with: structural"). A behavior given for the event nodes only in `nwsaom multinet` with a two-mode network stops with r(198) (it was read as an all-missing behavior of the actors). `estat convergence` after `nwsaom multinet` stops with r(198) and a message (it said "last nwsaom estimates not found", r(301)).
+- **Documentation corrected.** The help files, the manual and the website state what `ml`, `nwsaom bayes`, `groups()`, `nwsaom multinet`, `estat` and `gmm()` do and refuse, as measured: `ml` and `nwsaom bayes` work with `groups()` for a directed network without a behavior (also with missing ties) and stop with a behavior or composition change; missing data are covered for a directed network, not for a non-directed, a two-mode or a `multinet` fit; the structural codes are refused with `groups()`, `ml` and `nwsaom bayes`; `estat` after `multinet`, after a two-mode fit and after `tvcov()`; outdated "only one group" and "not yet" wording removed. New test `test_nwsaom_limits` asserts the refusals.
 
 ## [1.13.0] - 2026-12-10
 

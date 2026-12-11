@@ -1,4 +1,4 @@
-*! version 1.13.0  10dec2026 _nwsaom_groups: helpers of nwsaom for the joint estimation of several groups (groups() option; kept out of nwsaom.ado, whose size is at Stata's limit)
+*! version 1.13.1  11dec2026 _nwsaom_groups: helpers of nwsaom for the joint estimation of several groups (groups() option; kept out of nwsaom.ado, whose size is at Stata's limit)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -14,6 +14,10 @@ program define _nwsaom_groups, rclass
 	gettoken sub 0 : 0, parse(" ,")
 	if "`sub'" == "build" {
 		syntax , GROUPS(string) NODES(integer) NWAVES(integer) MULTI(integer) TM(integer) COEV(integer) HASPRES(integer) HASMISSNET(integer) [GWAVES(string) BAD(string) TVCOV(string) JOINAT(string) LEAVEAT(string)]
+		if `tm' {
+			di "{err}groups() is not available with a two-mode network (one-mode directed or non-directed networks only)."
+			error 198
+		}
 		if "`bad'" != "" {
 			di "{err}groups() is not yet combinable with: {bf:`bad'}."
 			error 198
