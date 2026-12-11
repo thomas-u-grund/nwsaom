@@ -13782,6 +13782,7 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	real colvector allb, zero
 	real matrix missPd
 	pointer(real matrix) rowvector noev
+	pointer(class SaomGraph scalar) rowvector Gm1, Gm2
 	P = cols(G1) - 1
 	if (cols(G2) - 1 != P | cols(Behwaves) != P + 1) {
 		errprintf("{p 0 2 2}nwsaom multinet: both networks and the behavior need the same number of waves{p_end}\n")
@@ -13792,11 +13793,7 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	p2 = M2.nparam()
 	pb = Mbeh.nparam()
 	C.P = P; C.n = n; C.p1 = p1; C.p2 = p2; C.pb = pb; C.p = p1 + p2 + pb
-	C.npres = J(1, P, n)
-	if (SaomMNHasExtra()) {
-		errprintf("{p 0 2 2}nwsaom multinet with a behavior does not yet treat missing ties or composition change.{p_end}\n")
-		exit(198)
-	}
+	C.npres = SaomMNNPres(n, P)
 	if (!SaomNativeAvailable()) {
 		errprintf("{p 0 2 2}nwsaom multinet needs the native plugin (there is no Mata engine for several networks).{p_end}\n")
 		exit(198)
@@ -13811,6 +13808,10 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	cfgB = SaomBehaviorNativeSetup(Mbeh)
 	if ((any(cfg1.termcodes :== 3200) | any(cfg2.termcodes :== 3200)) & ver < 130) {
 		errprintf("{p 0 2 2}nwsaom multinet: tou needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	if (SaomMNHasExtra() & ver < 430) {
+		errprintf("{p 0 2 2}nwsaom multinet with missing ties or composition change needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
 	}
 	if (SaomMNnA(n) < n & ver < 410) {
@@ -13883,22 +13884,29 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	C.trb = J(1, P, 0)
 	C.target = (C.target, J(P, pb, 0))
 	rateb0 = J(1, P, 0)
+	// missing tie values: the behavior statistics read the start network without the dyads missing at either end of the period (RSiena's pNetworkLessMissing)
+	Gm1 = G1
+	Gm2 = G2
+	for (pd=1; pd<=P; pd++) {
+		if (cols(SaomMNMasks(1)) == P) Gm1[pd] = &(SaomBuildMaskedGraph(*G1[pd], *(SaomMNMasks(1)[pd])))
+		if (cols(SaomMNMasks(2)) == P) Gm2[pd] = &(SaomBuildMaskedGraph(*G2[pd], *(SaomMNMasks(2)[pd])))
+	}
 	for (pd=1; pd<=P; pd++) {
 		Bend = SaomBehavior()
 		Bend.init(*Behwaves[pd+1], behmin, behmax, overallMean, Mbeh.simMean)
-		tb1 = SaomCoevStatBeh(Bend, *G1[pd], Mbeh, missPd[., pd])
-		tb2 = SaomCoevStatBeh(Bend, *G2[pd], Mbeh, missPd[., pd])
+		tb1 = SaomCoevStatBeh(Bend, *Gm1[pd], Mbeh, missPd[., pd])
+		tb2 = SaomCoevStatBeh(Bend, *Gm2[pd], Mbeh, missPd[., pd])
 		for (k=1; k<=pb; k++) C.target[pd, p1 + p2 + k] = (net2flag[k] ? tb2[k] : tb1[k])
 		for (k=1; k<=pb; k++) if (cfgB.termcodes[k] >= 30000 & cfgB.termcodes[k] < 40000 | cfgB.termcodes[k] >= 1000000) {
-			C.target[pd, p1 + p2 + k] = SaomMNIntStat(*Behwaves[pd+1] :* (missPd[., pd] :== 0) :+ overallMean :* (missPd[., pd] :!= 0), *G1[pd], *G2[pd], cfgB.termcodes, net2flag, k, overallMean, behmax - behmin, Mbeh.simMean)
+			C.target[pd, p1 + p2 + k] = SaomMNIntStat(*Behwaves[pd+1] :* (missPd[., pd] :== 0) :+ overallMean :* (missPd[., pd] :!= 0), *Gm1[pd], *Gm2[pd], cfgB.termcodes, net2flag, k, overallMean, behmax - behmin, Mbeh.simMean)
 		}
 		if (any(cfgB.fntype :!= 0) | any(cfgB.termcodes :== 2200)) {
 			// endowment / creation (and RSiena's constant effect): RSiena's statistics from the decreases / increases of the period, on the starting network of the term
-			tb1 = SaomBehaviorPatchEndowCreation(Mbeh, tb1, 0, *Behwaves[pd], *Behwaves[pd+1], G1[pd], overallMean, missPd[., pd])
-			tb2 = SaomBehaviorPatchEndowCreation(Mbeh, tb2, 0, *Behwaves[pd], *Behwaves[pd+1], G2[pd], overallMean, missPd[., pd])
+			tb1 = SaomBehaviorPatchEndowCreation(Mbeh, tb1, 0, *Behwaves[pd], *Behwaves[pd+1], Gm1[pd], overallMean, missPd[., pd])
+			tb2 = SaomBehaviorPatchEndowCreation(Mbeh, tb2, 0, *Behwaves[pd], *Behwaves[pd+1], Gm2[pd], overallMean, missPd[., pd])
 			for (k=1; k<=pb; k++) if (cfgB.fntype[k] != 0 | cfgB.termcodes[k] == 2200) C.target[pd, p1 + p2 + k] = (net2flag[k] ? tb2[k] : tb1[k])
 		}
-		for (k=1; k<=pb; k++) if (cfgB.termcodes[k] >= 20000 & cfgB.termcodes[k] < 30000) C.target[pd, p1 + p2 + k] = SaomMNBothStat(*Behwaves[pd+1] :* (missPd[., pd] :== 0) :+ overallMean :* (missPd[., pd] :!= 0), *G1[pd], *G2[pd], cfgB.termcodes[k], overallMean)
+		for (k=1; k<=pb; k++) if (cfgB.termcodes[k] >= 20000 & cfgB.termcodes[k] < 30000) C.target[pd, p1 + p2 + k] = SaomMNBothStat(*Behwaves[pd+1] :* (missPd[., pd] :== 0) :+ overallMean :* (missPd[., pd] :!= 0), *Gm1[pd], *Gm2[pd], cfgB.termcodes[k], overallMean)
 		C.trb[pd] = sum(abs(*Behwaves[pd+1] - *Behwaves[pd]) :* (missPd[., pd] :== 0))
 		rateb0[pd] = (hasmissb ? SaomBehaviorRateStartMasked(*Behwaves[pd], *Behwaves[pd+1], missPd[., pd]) : SaomBehaviorRateStart(*Behwaves[pd], *Behwaves[pd+1]))
 	}
@@ -13907,6 +13915,10 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	for (pd=1; pd<=P; pd++) {
 		rate10[pd] = n * (0.2 + 2 * C.tr1[pd]) / (nfree1 + 1)
 		rate20[pd] = n * (0.2 + 2 * C.tr2[pd]) / (nfree2 + 1)
+		if (C.npres[pd] < n) {
+			rate10[pd] = SaomRateStart(C.npres[pd], C.tr1[pd])
+			rate20[pd] = SaomRateStart(C.npres[pd], C.tr2[pd])
+		}
 	}
 	par0 = (theta01, theta02, thetab0, rate10, rate20, rateb0)
 	israte = (J(1, C.p, 0), J(1, 3 * P, 1))

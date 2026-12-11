@@ -264,6 +264,6 @@ A dash means the combination is not determined.
   \item Conditional estimation is not possible with composition change.
   \item The user must code absent actors' tie data consistently (see above); \nwsaom{} neither derives nor checks it.
   \end{itemize}
-\item \textbf{Multinet and two-mode.} \texttt{nwsaom multinet} has no composition change and no missing ties; two-mode networks with composition change are untested.
+\item \textbf{Multinet and two-mode.} \texttt{nwsaom multinet} treats missing ties and composition change (\opt{present()}, \opt{joinat()}, \opt{leaveat()}) for directed one-mode networks, with or without a behavior, by the Method of Moments; two-mode networks with composition change are not available there.
 \end{itemize}
 \endgroup

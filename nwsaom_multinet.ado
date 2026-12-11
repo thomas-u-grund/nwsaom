@@ -244,11 +244,7 @@ program define nwsaom_multinet, eclass
 	}
 	if "`present'`joinat'`leaveat'" != "" {
 		if "`ml'" != "" {
-			di "{p 0 0 2}{err}maximum likelihood estimation does not cover present()/joinat()/leaveat().{p_end}"
-			error 198
-		}
-		if "`behavior'" != "" {
-			di "{p 0 0 2}{err}nwsaom multinet does not yet combine present()/joinat()/leaveat() with behavior().{p_end}"
+			di "{p 0 0 2}{err}Not possible to use maximum likelihood estimation with composition change.{p_end}"
 			error 198
 		}
 		foreach __o in joinat leaveat {
@@ -265,7 +261,7 @@ program define nwsaom_multinet, eclass
 			local __mnsc_`__s'_`__w' = r(nstruct)
 			local __mnsc = `__mnsc' + r(nstruct)
 			local __wtm = ("`mn`__s'_`__w'is2mode'" == "true")
-			if `__wtm' | "`sym`__s''" != "" | "`behavior'" != "" | "`ml'" != "" {
+			if `__wtm' | "`sym`__s''" != "" {
 				_nwsaom_nomiss, netobj(`mn`__s'_`__w'netobj') name(`__wname') cmd(nwsaom multinet) tm(`__wtm') actormode(`=cond(`actormode' == 0, 2, `actormode')')
 			}
 			else {

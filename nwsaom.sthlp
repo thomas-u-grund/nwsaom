@@ -572,7 +572,7 @@ parameters{p_end}
 {synopt:{opt k3(int)}}Phase-3 replicate count (convergence diagnostics and the covariance matrix e(V)); default 1,000{p_end}
 {synopt:{opt ml}}estimate by maximum likelihood (Robbins-Monro on the likelihood of the augmented data) instead of the method of moments (one directed network with at most one behavior, one
 non-directed network of the forcing model, one two-mode network (no behavior), or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior
-values are allowed for a directed network (not for a non-directed or a two-mode network: r(198); {cmd:multinet} stops at missing ties: r(416)); with {opt groups()} for a directed network without
+values are allowed for a directed network, also in {cmd:nwsaom multinet} (not for a non-directed or a two-mode network: r(198)); with {opt groups()} for a directed network without
 behavior, also with missing
 ties: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change, the other non-directed model types, endowment/creation effects, rate
 covariates,

@@ -5,6 +5,10 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **`nwsaom multinet`: missing tie values.** Ties with a missing value in the waves of either network are imputed for the simulation and left out of the statistics, as RSiena does (Method of Moments); with `ml` and `nwsaom bayes` the missing values are part of the augmented data. Also with a co-evolving behavior (missing behavior values under `ml` and `nwsaom bayes` after `nwsaom multinet` with a behavior).
+- **`nwsaom multinet`: composition change** with `present()`, `joinat()` and `leaveat()` (Method of Moments, also with a behavior); `ml` and `nwsaom bayes` after such a fit stop with r(198), as RSiena does not offer composition change with maximum likelihood.
+
 ## [1.13.1] - 2026-12-11
 
 ### Changed
