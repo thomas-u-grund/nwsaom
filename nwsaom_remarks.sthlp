@@ -1016,7 +1016,7 @@ their number per wave. To treat missing ties as no tie, set them to 0 before the
 {opt missnet(matlist)}/{opt missbeh(varlist)} mark further dyads and actors as missing; what they mark
 is added to the missing values of the data. This is RSiena's missing-data treatment (manual,
 Section 5.3.2). {cmd:nwsaom multinet} treats missing tie and behavior values in the same way for directed one-mode networks (it stops with r(416) at missing ties of a two-mode or non-directed network),
-{cmd:nwsaom multiplex} stops with r(416) when a network has missing ties; {opt missnet()} and {opt missbeh()} are not options of {cmd:nwsaom multinet}. A two-mode network with missing ties is treated as RSiena does
+{cmd:nwsaom multiplex} does the same (it is forwarded to {cmd:nwsaom multinet}; with start values given it stops with r(416) at missing ties); {opt missnet()} and {opt missbeh()} are not options of {cmd:nwsaom multinet}. A two-mode network with missing ties is treated as RSiena does
 (a missing cell is a dyad that is neither counted in the statistics nor changed by the simulation), also with {opt ml}; several co-evolving behaviors and the other cases that cannot be combined with
 {opt missnet()} or {opt missbeh()} stop with r(198). Maximum likelihood and Bayesian estimation cover missing
 data for a directed network, a two-mode network (missing ties), two directed networks of {cmd:nwsaom multinet} and the groups of {opt groups()}, see {help nwsaom_remarks##ml:Maximum likelihood}. {cmd:nwsaom describe} reports

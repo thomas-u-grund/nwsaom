@@ -81,10 +81,13 @@ nwsaom, waves(g1 g2 g3) groups(grp) outdegree reciprocity present(p1 p2 p3) `o'
 display "PASS: groups with ml, bayes, hierarchical, missing ties, symmetric, present"
 
 * ---- groups(): what stops
+* ml and bayes with groups() and one behavior work; the hierarchical analysis with a behavior and several behaviors stop
 capture nwsaom, waves(g1 g2 g3) groups(grp) outdegree reciprocity behavior(b1 b2 b3) linear `o' `ml'
-assert _rc == 198
+assert _rc == 0
 nwsaom, waves(g1 g2 g3) groups(grp) outdegree reciprocity behavior(b1 b2 b3) linear `o'
 capture nwsaom bayes, `bay'
+assert _rc == 0
+capture nwsaom bayes, hierarchical random(outdegree) `bay'
 assert _rc == 198
 capture nwsaom, waves(g1 g2 g3) groups(grp) outdegree reciprocity present(p1 p2 p3) `o' `ml'
 assert _rc == 198

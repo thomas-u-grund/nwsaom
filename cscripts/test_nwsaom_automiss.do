@@ -116,10 +116,12 @@ assert !missing(e(V)[1, 1])
 di "PASS missing behavior values are missing without missbeh()"
 
 * ---- 7 commands and models that cannot treat missing values stop
-capture noisily nwsaom multinet, net1(g1 g2) net2(`w1' `w2') eff1(outdegree) eff2(outdegree) seed(1)
-assert _rc == 416
-capture noisily nwsaom multiplex, netawave1(g1) netawave2(g2) netbwave1(`w1') netbwave2(`w2') seed(1)
-assert _rc == 416
+* nwsaom multinet with missing ties is fitted (see test_nwsaom_mnmiss)
+capture noisily nwsaom multinet, net1(g1 g2) net2(`w1' `w2') eff1(outdegree) eff2(outdegree) seed(1) k3(50)
+assert _rc == 0
+* nwsaom multiplex without start values is forwarded to nwsaom multinet and so fits; with theta01() its own engine stops at missing ties
+capture noisily nwsaom multiplex, netawave1(g1) netawave2(g2) netbwave1(`w1') netbwave2(`w2') seed(1) k3(50)
+assert _rc == 0
 unab smo : smoke*
 local s1 : word 1 of `smo'
 local s2 : word 2 of `smo'
