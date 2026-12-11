@@ -1,4 +1,4 @@
-*! version 1.13.1  11dec2026 _nwsaom_offset - the algorithm options noallowonly, maxdegree(), behmodeltype() and RSiena's Offset (offset(#)): checks and globals
+*! version 1.14.0  11dec2026 _nwsaom_offset - the algorithm options noallowonly, maxdegree(), behmodeltype() and RSiena's Offset (offset(#)): checks and globals
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General

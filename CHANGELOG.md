@@ -5,6 +5,8 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-11
+
 ### Added
 - **`gmm()` with a changing covariate (`tvcov()`).** The generalized method of moments takes the statistics of a covariate of `tvcov()` (`egox:name`, `simx:name`; RSiena's `egoX_gmm`, `simX_gmm` of a `varCovar`), also with `groups()`, a non-directed network, a behavior and composition change, and a covariate of `tvcov()` can be an effect of the model in the same fit. RSiena evaluates the statistic with the covariate of the next period; for the last period (of each group) it reads past the end of the covariate's data (its own targets differ between runs), where nwsaom takes the covariate of the period itself. Test `test_nwsaom_gmm_tv`.
 - **`ml` and `nwsaom bayes` with `groups()` and a co-evolving behavior.** One likelihood over all groups with the behavior ministeps and the behavior rates of every period of every group, as RSiena's `siena07(maxlike = TRUE)` on a group object; the constants RSiena keeps per group (mean of the behavior, its variance, the similarity mean) are those of the group of the period. Needs the new native plugin (older plugins stop with a message). The mean score of the chain agrees with the exact score by enumeration for two groups with different behavior means, and the estimates agree with RSiena 1.6.14's `maxlike` on three groups. Composition change with `groups()` and `ml`/`bayes` stops with RSiena's message "Not possible to use maximum likelihood estimation with composition change".

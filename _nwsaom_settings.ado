@@ -1,4 +1,4 @@
-*! version 1.13.1  11dec2026 _nwsaom_settings - option checks of the settings model (nwsaom, settings)
+*! version 1.14.0  11dec2026 _nwsaom_settings - option checks of the settings model (nwsaom, settings)
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P.).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
