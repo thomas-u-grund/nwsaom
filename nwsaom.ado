@@ -3566,6 +3566,7 @@ program nwsaom, eclass
 	if `__ns_tm' {
 		ereturn scalar n_actors = `__ns_tm_na'
 		ereturn scalar n_events = `__ns_tm_ne'
+		ereturn scalar behevents = `__ns_tmbehB'
 	}
 	ereturn scalar nwaves = `__ns_nwaves'
 	_nwsaom_epost

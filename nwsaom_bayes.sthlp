@@ -23,10 +23,10 @@ The fitted model must be one directed one-mode network, with or without one co-e
 2), or two directed one-mode
 networks fitted with {helpb nwsaom_multinet:nwsaom multinet} (with or without one co-evolving behavior; the effects of each network, the cross-network effects, the constraints {cmd:higher},
 {cmd:disjoint}, {cmd:atLeastOne} and {cmd:allowOnly} are part of the chain; the draws of the rates of the second
-network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). A two-mode network (without a behavior) is also covered. The model has no endowment/creation effects,
+network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). A two-mode network (without a behavior of the actors or of the events) is also covered. The model has no endowment/creation effects,
 rate covariates, structural zeros or composition-change options; the native plugin must be installed. Missing tie and behavior values ({opt missnet()}, {opt missbeh()} or Stata missing values in the
-data) are covered for a directed or a two-mode network (and for the groups of {opt groups()}); the missing start values are part of the sampled sequence. Missing data in a non-directed or a
-{cmd:multinet} fit, the other non-directed model types (RSiena's maxlike does not evaluate them as such) and one-mode networks among the actors of a two-mode network are refused with an error message
+data) are covered for a directed or a two-mode network, for two directed networks of {cmd:nwsaom multinet} and for the groups of {opt groups()}; the missing start values are part of the sampled sequence. Missing data in a non-directed network, a
+{cmd:multinet} fit with a two-mode or non-directed network, a behavior of the events of a two-mode network, the other non-directed model types (RSiena's maxlike does not evaluate them as such) and one-mode networks among the actors of a two-mode network are refused with an error message
 (r(198)). A fit with {opt groups()} (one directed or non-directed network, at most one behavior, composition change refused; missing ties are covered)
 gives one posterior for all groups with the same effects, one rate per period of each group (variables {cmd:rate_period}{it:#} in RSiena's numbering of the periods; the groups need not have the same
 number of waves); the hierarchical analysis of the groups is described under {opt hierarchical}.

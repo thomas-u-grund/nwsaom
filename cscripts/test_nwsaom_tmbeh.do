@@ -73,4 +73,21 @@ mata: st_matrix("TG2", st1 + st2)
 assert TG2[1,1] == 87 & abs(TG2[1,2] - 2) < 1e-6 & abs(TG2[1,3] - 9.95) < 0.01
 assert abs(el(e(b), 1, 1) - (-1.93)) < 0.4 & abs(el(e(b), 1, 3) - 0.47) < 0.5
 di "PASS actormode(1): the roles swap"
+* 4 a behavior of the events: ml, nwsaom bayes, estat gof and estat simulate stop with a message of their own (r(198))
+assert e(behevents) == 1
+capture nwsaom_ml
+assert _rc == 198
+capture nwsaom bayes, nprewarm(2) nwarm(2) nmain(5) nrunmh(1) seed(1) notable
+assert _rc == 198
+capture estat gof, stats(outdegree)
+assert _rc == 198
+capture estat simulate, nsim(2)
+assert _rc == 198
+capture noisily nwsaom, waves(tu1 tu2 tu3) outdegree cycle4 behaltx behavior(zc1 zc2 zc3 : linear quadratic) actormode(1) k0(10) k3(20) seed(1) ml
+assert _rc == 198
+* a fit without a behavior of the events keeps e(behevents) at 0 and the estat commands work
+quietly nwsaom, waves(tu1 tu2 tu3) outdegree cycle4 k0(30) k3(100) seed(1)
+assert e(behevents) == 0
+quietly estat simulate, nsim(2) seed(1)
+di "PASS a behavior of the events: ml, bayes, estat gof and estat simulate refuse it"
 exit

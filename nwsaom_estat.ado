@@ -247,6 +247,10 @@ program define nwsaom_estat_run, rclass
 		// the universal and primary setting rates of every period: the simulations of estat gof and estat simulate use them (SaomSettingsSend1())
 		mata: __nwsaom_gof_setrates = st_matrix("e(rates)")
 	}
+	if e(behevents) == 1 & inlist("`subcmd'", "gof", "simulate") {
+		di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit with a behavior of the events of a two-mode network (the second node set).{p_end}"
+		exit 198
+	}
 	if "`e(tvcov)'" != "" {
 		di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit with time-varying covariates ({bf:tvcov()}).{p_end}"
 		exit 198

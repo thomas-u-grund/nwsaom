@@ -71,6 +71,10 @@ program nwsaom_ml, eclass
 			exit 198
 		}
 	}
+	if !`mn' & e(behevents) == 1 {
+		di as err "{p 0 0 2}maximum likelihood estimation is not implemented for a behavior of the events of a two-mode network (the second node set); it is available for a two-mode network without a behavior.{p_end}"
+		exit 198
+	}
 	if !`mn' & ((e(twomode) == 1 & e(has_behavior) == 1) | `"`e(ratecov)'"' != "") {
 		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network, one non-directed network of the forcing model or one two-mode network, with at most one co-evolving behavior (not for a two-mode network), without rate covariates.{p_end}"
 		exit 198
