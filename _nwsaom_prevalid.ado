@@ -11,7 +11,7 @@
 */
 capture program drop _nwsaom_prevalid
 program define _nwsaom_prevalid
-	syntax , NODES(integer) CORES(integer) [PRESENT(string) MISSNET(string) GWAVES(string) GROUPS(string) HASTIMED(integer 0)]
+	syntax , NODES(integer) CORES(integer) [PRESENT(string) MISSNET(string) GWAVES(string) GROUPS(string) HASTIMED(integer 0) TMNA(integer 0) TMNE(integer 0)]
 	if `cores' < 0 {
 		di "{err}option {bf:cores()} must be 0 (all physical cores) or a positive number of threads."
 		exit 198
@@ -31,7 +31,11 @@ program define _nwsaom_prevalid
 	foreach m of local missnet {
 		if "`m'" == "_nwdata" continue
 		confirm matrix `m'
-		if rowsof(`m') != `nodes' | colsof(`m') != `nodes' {
+		if `tmna' > 0 & (rowsof(`m') != `tmna' | colsof(`m') != `tmne') {
+			di "{p 0 0 2}{err}option {bf:missnet()}: for a two-mode network matrix {bf:`m'} must be `tmna' x `tmne' (one row per actor, one column per event).{p_end}"
+			exit 198
+		}
+		if `tmna' == 0 & (rowsof(`m') != `nodes' | colsof(`m') != `nodes') {
 			di "{p 0 0 2}{err}option {bf:missnet()} matrices must be `nodes' x `nodes' (one row/column per actor) - `m' is not.{p_end}"
 			exit 198
 		}

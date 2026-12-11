@@ -92,7 +92,8 @@ ignored): {cmd:egosqx()} (actors), {cmd:altsqx()} (events),
 {cmd:netx(altindist2 totindist2 simegoindist2 sameegoindist2 crossxoutact samexcycle4 avgroupegox totgroupegox:}{it:var}{cmd:)} on the actor mode,
 {cmd:netx(sameinxcycle4 homxoutact2:}{it:var}{cmd:)} on the event mode ({cmd:homxoutact2} needs {cmd:xparam(3)} for RSiena's default); a {cmd:tvcov()} covariate works in all of
 them ({cmd:avgroupegox/totgroupegox} only with {cmd:tvcov()}, as in RSiena). RSiena's {cmd:sameXOutAct}/{cmd:diffXOutAct} cannot be evaluated by siena07 in a two-mode network and
-are not offered. See {help nwsaom_remarks##twomode:Two-mode networks}{p_end}
+are not offered. Missing ties of a two-mode network (a Stata missing value in the affiliation matrix, or a 0/1 {it:na} x {it:ne} matrix per wave in {opt missnet()}, one row per actor and one column per event) are treated as RSiena treats them: imputed for the simulation, left out of the statistics; also with {opt ml} and {cmd:nwsaom bayes}.
+See {help nwsaom_remarks##twomode:Two-mode networks}{p_end}
 
 {syntab:Baseline network effects}
 {synopt:{opt endow(effects)}}Endowment role (RSiena effect type "endow": the effect counts only for tie/value withdrawals). {it:effects} is a list of
@@ -460,7 +461,7 @@ starts at its last wave). Optional - omitting it means every actor is present th
 to {opt leaveat()}; a missing value means from the first wave / to the last wave; one interval per actor, and every interval must contain a wave. Alternative to {opt present()}
 (which is the special case of whole-period presence). Works with {opt behavior()} (one or several behaviors; not with behsim or endowment/creation effects). Works with
 {opt symmetric} (not together with {opt ratecov()}). Not with {opt endow()}/{opt creation()}. See {help nwsaom_remarks##compchange:Composition change} in nwsaom_remarks{p_end}
-{synopt:{opt missnet(matlist)}}Missing tie data: one 0/1 n x n MATRIX name per wave, marking dyads as missing at that wave. Ties with a missing value in the networks are missing without it. See
+{synopt:{opt missnet(matlist)}}Missing tie data: one 0/1 n x n MATRIX name per wave (n x n actors; for a two-mode network the number of actors x the number of events), marking dyads as missing at that wave. Ties with a missing value in the networks are missing without it. See
 {help nwsaom_remarks##missingdata:Missing data} in nwsaom_remarks{p_end}
 {synopt:{opth missbeh(varlist)}}Missing behavior data: one 0/1 variable per wave, same "one variable per wave" convention as {opt present()}, marking
 actors whose behavior value is missing at that wave. Requires {opt behavior()}. Missing values of the behavior variables are missing without it.
@@ -572,7 +573,7 @@ parameters{p_end}
 {synopt:{opt k3(int)}}Phase-3 replicate count (convergence diagnostics and the covariance matrix e(V)); default 1,000{p_end}
 {synopt:{opt ml}}estimate by maximum likelihood (Robbins-Monro on the likelihood of the augmented data) instead of the method of moments (one directed network with at most one behavior, one
 non-directed network of the forcing model, one two-mode network (no behavior), or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior
-values are allowed for a directed network (not for a non-directed or a two-mode network: r(198); {cmd:multinet} stops at missing ties: r(416)); with {opt groups()} for a directed network without
+values are allowed for a directed or a two-mode network (not for a non-directed network: r(198); {cmd:multinet} stops at missing ties: r(416)); with {opt groups()} for a directed network without
 behavior, also with missing
 ties: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change, the other non-directed model types, endowment/creation effects, rate
 covariates,

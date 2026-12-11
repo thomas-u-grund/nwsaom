@@ -173,7 +173,7 @@ program define nwsaom_describe, rclass
 	}
 	di as txt "{hline 13}{c BT}{hline 52}"
 	if `anymiss' {
-		di as txt "{p 0 0 0 66}Missing tie values (ordered pairs of a directed network). Density leaves them out; Kept, Created, Dissolved, Jaccard and Hamming of a period leave out the pairs missing at either end.{p_end}"
+		di as txt "{p 0 0 0 66}Missing tie values (ordered pairs of a directed network, cells of the actors-by-events matrix of a two-mode network). Density leaves them out; Kept, Created, Dissolved, Jaccard and Hamming of a period leave out the pairs missing at either end.{p_end}"
 		forvalues w = 1/`nw' {
 			di as txt "  Wave `w': " as res `Mn'[`w', 1] as txt " missing"
 		}

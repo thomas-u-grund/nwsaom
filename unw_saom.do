@@ -14882,8 +14882,51 @@ real colvector SaomTmBeh(real colvector x) {
 	if (pa == NULL) return(x)
 	ia = *pa
 	if (cols(ia) != rows(x)) return(x)
+	// the behavior of the second node set (the events): the roles swap, the actors carry the mean of the events
+	if (findexternal("__nwsaom_tm_behB") != NULL) ia = 1 :- ia
 	out = x :* ia' :+ mean(select(x, ia')) :* (1 :- ia')
 	return(out)
+}
+/* a two-mode network with a behavior of the second node set: marks the behavior egos (the events) by 2 in the presence matrix (the actors, who act on the
+   network, stay 1); the native plugin reads the two codes (protocol 430) */
+void SaomTmBehPres() {
+	pointer(real matrix) scalar pp
+	pointer(real rowvector) scalar pa
+	real rowvector ia
+	if (findexternal("__nwsaom_tm_behB") == NULL) return
+	pp = findexternal("__nwsaom_presentmat")
+	pa = findexternal("__nwsaom_tm_isactor")
+	if (pp == NULL | pa == NULL) return
+	ia = *pa
+	if (cols(ia) != rows(*pp)) return
+	(*pp)[selectindex(1 :- ia'), .] = J(sum(1 :- ia), cols(*pp), 2)
+}
+/* 1 when the behavior given for a two-mode network belongs to the second node set (the events): the values of the first wave are missing for every actor and
+   not for every event. vars: the behavior variables of the waves; the rows are the nodes. */
+real scalar SaomTmBehDetect(pointer(class nw_def scalar) scalar netobj, real scalar actormode, string rowvector vars, real scalar nodes) {
+	real colvector isactor, x
+	real scalar k
+	isactor = vec(netobj->get_modes() :== strofreal(actormode))
+	if (rows(isactor) != nodes) return(0)
+	for (k=1; k<=cols(vars); k++) {
+		x = st_data(1::nodes, vars[k])
+		if (any(select(x, isactor) :< .)) return(0)
+		if (!any(select(x, 1 :- isactor) :< .)) return(0)
+	}
+	return(1)
+}
+/* the values of the actors of such a behavior are placeholders: they take the mean of the events' values of the wave (missing event values stay missing) */
+void SaomTmBehFill(pointer(class nw_def scalar) scalar netobj, real scalar actormode, string rowvector vars, string rowvector newvars, real scalar nodes) {
+	real colvector isactor, x
+	real scalar k, m
+	isactor = vec(netobj->get_modes() :== strofreal(actormode))
+	for (k=1; k<=cols(vars); k++) {
+		x = st_data(1::nodes, vars[k])
+		m = mean(select(x, 1 :- isactor))
+		x = x :* (1 :- isactor) :+ m :* isactor
+		(void) st_addvar("double", newvars[k])
+		st_store(1::nodes, newvars[k], x)
+	}
 }
 /* protocol 62: structural (fixed) dyads of a two-mode network with a co-evolving behavior: the mask is the external __nwsaom_coev_struct (1 = fixed), set by nwsaom.ado */
 /* no structural dyads in this fit: also drop the mask of an earlier two-mode fit (it would be applied to the next co-evolution fit) */
@@ -14908,7 +14951,7 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	pointer(real matrix) rowvector missMaskNetPd, pointer(real colvector) rowvector missMaskBehPd,
 	real rowvector fntype, real scalar symtype, real matrix ratecovattr, real rowvector ratecoef0) {
 	string scalar why
-	real scalar m1, rho, d, nrcT, kc
+	real scalar m1, rho, d, nrcT, kc, nn
 
 	struct SaomCoevMultiFit scalar fit
 	struct SaomCoevCtx scalar C
@@ -14978,6 +15021,11 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	if (args() >= 16) C.symtype = symtype
 	C.nnetPd = J(1, 0, 0)		// empty: the compensator is npresentPd (which a later step may still change, e.g. groups())
 	if (SaomStructOn() & !C.hastimed & !(C.symtype >= 1 & C.symtype <= 3)) C.nnetPd = colsum(SaomStructEligPd(P, n, C.presentPd, J(0, 0, 0)))
+	// the behavior of the second node set of a two-mode network (protocol 430): present 1 = an actor (acts on the network), 2 = an event (acts on the behavior)
+	if (any(C.presentPd :== 2)) {
+		C.nnetPd = colsum(C.presentPd :== 1)
+		C.npresentPd = colsum(C.presentPd :== 2)
+	}
 	missBehZero = J(n, 1, 0)
 	C.missBehPd = J(n, P, 0)
 	if (C.hasmiss) {
@@ -15036,6 +15084,16 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 	else if (!C.cfgBeh.eligible) why = "a behavior effect without a native implementation (e.g. an endowment/creation split)"
 	else why = SaomPluginWhy()
 	SaomSetEngine(C.use_native, why)
+	if (any(C.presentPd :== 2)) {
+		if (!C.use_native | SaomNativePluginVersion() < 430) {
+			errprintf("{p 0 2 2}nwsaom: a behavior of the second node set of a two-mode network needs the native (C) plugin of this release (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+			exit(198)
+		}
+		if (nrcT > 0 | SaomRCBehCount() > 0) {
+			errprintf("{p 0 2 2}nwsaom: rate effects are not available for a behavior of the second node set of a two-mode network.{p_end}\n")
+			exit(198)
+		}
+	}
 	if (C.symtype != 0 & !C.use_batch) {
 		errprintf("{p 0 2 2}nwsaom: co-evolution of a non-directed (symmetric) relation needs the native (C) plugin with the threaded batch path (a newer native plugin may be needed: update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)), which is not available for this model/platform.{p_end}\n")
 		exit(198)
@@ -15104,7 +15162,8 @@ struct SaomCoevMultiFit scalar SaomEstimateRMCoevMulti(
 		if (SaomStructOn()) SaomStructCoevPd(C, M, pd, (args() >= 15 ? fntype : J(1, 0, 0)))
 		C.targetRateBeh[pd] = sum(abs((*Behwaves[pd+1] - *Behwaves[pd]) :* (1 :- C.missBehPd[.,pd])))
 
-		ratesNet0[pd] = C.npresentPd[pd] * (0.2 + 2*C.targetRateNet[pd]) / (C.npresentPd[pd]*(C.npresentPd[pd]-1) + 1)
+		nn = (any(C.presentPd[., pd] :== 2) ? C.nnetPd[pd] : C.npresentPd[pd])
+		ratesNet0[pd] = nn * (0.2 + 2*C.targetRateNet[pd]) / (nn*(nn-1) + 1)
 		if (C.hasmiss) ratesBeh0[pd] = SaomBehaviorRateStartMasked(*Behwaves[pd], *Behwaves[pd+1], C.missBehPd[.,pd])
 		else if (round(behmaxval - behminval) == 2) ratesBeh0[pd] = SaomBehRateStartRange2(*Behwaves[pd], *Behwaves[pd+1], behminval, behmaxval)
 		else ratesBeh0[pd] = SaomBehaviorRateStart(*Behwaves[pd], *Behwaves[pd+1])
@@ -21204,6 +21263,29 @@ void __nwsaom_libcheck() {
 	d = nw_def()
 	__nwsaom_libcheck_use(&d)
 }
+/* SaomMissNetMat: a user's missnet() matrix as the n x n mask of the fit; for a two-mode network (tm = 1) the matrix has one row per actor and one column per event and is
+   placed in the rows of the actors and the columns of the events (only actor -> event dyads are free). */
+real matrix SaomMissNetMat(string scalar name, real scalar n, real scalar tm) {
+	real matrix X, E
+	real colvector ai, ei
+	X = st_matrix(name)
+	if (!tm) {
+		if (rows(X) != n | cols(X) != n) {
+			errprintf("{p 0 2 2}option {bf:missnet()} matrices must be " + strofreal(n) + " x " + strofreal(n) + " (one row/column per actor) - " + name + " is not.{p_end}\n")
+			exit(198)
+		}
+		return(X)
+	}
+	ai = *findexternal("__nwsaom_tm_actidx")
+	ei = *findexternal("__nwsaom_tm_evidx")
+	if (rows(X) != rows(ai) | cols(X) != rows(ei)) {
+		errprintf("{p 0 2 2}option {bf:missnet()}: for a two-mode network matrix {bf:" + name + "} must be " + strofreal(rows(ai)) + " x " + strofreal(rows(ei)) + " (one row per actor, one column per event).{p_end}\n")
+		exit(198)
+	}
+	E = J(n, n, 0)
+	E[ai, ei] = X
+	return(E)
+}
 /* SaomDataMiss: the dyads of a wave network whose value is missing, as a 0/1 n x n matrix with zero diagonal; for a
    two-mode network (tm = 1) only the actor -> event dyads count (actormode = the mode of the actors). */
 real matrix SaomDataMiss(pointer(class nw_def scalar) scalar netobj, real scalar tm, real scalar actormode) {
@@ -21443,7 +21525,8 @@ void SaomChainMiss(pointer(class SaomGraph scalar) rowvector Gall, real scalar P
 {
 	real matrix X, Ms, Me, A, t
 	real colvector bs, be, bv, fr
-	real scalar n, pd, i, j, nm, ties, vv
+	real scalar n, pd, i, j, nm, ties, vv, ndy
+	real matrix Sfix
 	pointer(real matrix) scalar pm
 	string scalar origframe
 	string rowvector vn
@@ -21454,6 +21537,17 @@ void SaomChainMiss(pointer(class SaomGraph scalar) rowvector Gall, real scalar P
 	}
 	n = (*Gall[1]).n
 	X = J(0, 6, 0)
+	// the dyads of the observed density that is the prior of the missing start values: RSiena's NetworkLongitudinalData::calculateProperties() counts n * n
+	// minus the missing ones for a one-mode network and (senders * receivers - senders) minus the missing ones for a two-mode network
+	ndy = n * n
+	if (st_global("NWSAOM_MLTM") == "1" & findexternal("__nwsaom_last_struct") != NULL) {
+		Sfix = *findexternal("__nwsaom_last_struct")
+		if (rows(Sfix) == n) {
+			Sfix = (Sfix :== 0)
+			_diag(Sfix, 0)
+			ndy = sum(Sfix) - sum(rowsum(Sfix) :> 0)
+		}
+	}
 	for (pd=1; pd<=P; pd++) {
 		pm = findexternal("__ns_missnet_w" + strofreal(pd))
 		Ms = (pm == NULL ? J(n, n, 0) : *pm)
@@ -21466,7 +21560,7 @@ void SaomChainMiss(pointer(class SaomGraph scalar) rowvector Gall, real scalar P
 		for (i=1; i<=rows(t); i++) A[t[i,1], t[i,2]] = 1
 		nm = sum(Ms)
 		ties = sum(A :* (Ms :== 0))
-		X = X \ (4, pd, 0, (n*n - nm > 0 ? ties / (n*n - nm) : 0), 0, 0)
+		X = X \ (4, pd, 0, (ndy - nm > 0 ? ties / (ndy - nm) : 0), 0, 0)
 		for (i=1; i<=n; i++) for (j=1; j<=n; j++) {
 			if (Ms[i,j] == 1) X = X \ (0, pd, 0, i, j, A[i,j])
 			if (Me[i,j] == 1) X = X \ (1, pd, 0, i, j, 0)
