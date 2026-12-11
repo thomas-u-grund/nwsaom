@@ -27,7 +27,7 @@ network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd
 rate covariates, structural zeros or composition-change options; the native plugin must be installed. Missing tie and behavior values ({opt missnet()}, {opt missbeh()} or Stata missing values in the
 data) are covered for a directed network (and for the groups of {opt groups()}); the missing start values are part of the sampled sequence. Missing data in a non-directed, a two-mode or a
 {cmd:multinet} fit, the other non-directed model types (RSiena's maxlike does not evaluate them as such) and one-mode networks among the actors of a two-mode network are refused with an error message
-(r(198)). A fit with {opt groups()} (one directed network, no behavior, composition change refused; missing ties are covered)
+(r(198)). A fit with {opt groups()} (one directed or non-directed network, at most one behavior, composition change refused; missing ties are covered)
 gives one posterior for all groups with the same effects, one rate per period of each group (variables {cmd:rate_period}{it:#} in RSiena's numbering of the periods; the groups need not have the same
 number of waves); the hierarchical analysis of the groups is described under {opt hierarchical}.
 The estimates of the {cmd:nwsaom} fit are the starting values and its covariance matrix gives the proposal distribution for the effects.

@@ -40,6 +40,7 @@ typedef struct {
 typedef struct {
 	graph_t g[MAXNETS];		/* the network of every dependent network variable (one for a single network) */
 	double *bv, *behc;		/* the behavior (1..n) and the centred behavior; NULL without a behavior */
+	double bom;			/* the overall mean of the behavior of this period (RSiena keeps it per group: protocol 417) */
 } bstate_t;
 
 /* missing data (protocol 350): per period the options (network dyads, behavior actors) missing at the start and at the end of the period. The start
@@ -198,7 +199,7 @@ static void bset_period(bctx_t *B, long pd) {
 		saom_tl_beh0 = PD->beh0;
 	}
 	saom_tl_behscale = (M->behrange > 0.0) ? 1.0 / M->behrange : 1.0;
-	saom_tl_behvar = M->behVariance;
+	saom_tl_behvar = B->Mp[0]->behVariance;		/* per group with groups() */
 	saom_tl_g0 = NULL;
 	if (B->nnet > 1) saom_behsim_range = (M->behrange > 0.0) ? M->behrange : 1.0;
 }
@@ -255,7 +256,7 @@ static double beval_net(bctx_t *B, bstate_t *st, int net, long actor) {
 }
 /* the behavior alternatives of `actor': fills B->chgD/chgU/hasD/hasU and returns log(1 + exp(uD) + exp(uU)) (available alternatives), uD/uU in *uD, *uU */
 static double beval_beh(bctx_t *B, bstate_t *st, long actor, double *uD, double *uU) {
-	const model_t *M = B->M;
+	const model_t *M = B->Mp[0];		/* the model of the period: the behavior constants (mean, similarity mean, variance) are per group */
 	double cur = st->bv[actor], maxu = 0.0, s;
 	long k;
 	B->hasD = (cur > M->behminval) && B->Mp[0]->behud != 1; B->hasU = (cur < M->behmaxval) && B->Mp[0]->behud != 2;		/* allowOnly of the behavior in this period */
@@ -304,7 +305,7 @@ static double bstep_lp(bctx_t *B, bstate_t *st, int k, long i, long j) {
 /* ---- the persistent state of a period -------------------------------------------------- */
 static void bapply(bctx_t *B, bstate_t *st, int k, long i, long j) {		/* toggling / adding is its own inverse for the network; sign via j for the behavior */
 	if (k < B->nnet) { if (i != j) { toggle(&st->g[k], i, j); if (B->Pn[k].symtype == 4) toggle(&st->g[k], j, i); } }		/* a non-directed network (the forcing model of RSiena, modelType 2): the chosen tie changes in both directions */
-	else if (j != 0) { st->bv[i] += (double)j; st->behc[i] = st->bv[i] - B->M->behOverallMean; }
+	else if (j != 0) { st->bv[i] += (double)j; st->behc[i] = st->bv[i] - st->bom; }
 }
 static void bunapply(bctx_t *B, bstate_t *st, int k, long i, long j) { if (k < B->nnet) bapply(B, st, k, i, j); else bapply(B, st, k, i, -j); }
 
@@ -318,11 +319,12 @@ static void bbuild_state(bctx_t *B, long pd, bstate_t *st) {
 		if (B->grp) st->g[net].grpn = B->Mp[net]->grpn;		/* groups: the statistics that contain the number of actors use the size of the actor's group */
 		for (r = 0; r < PDn->nties; r++) toggle(&st->g[net], PDn->ti[r], PDn->tj[r]);
 	}
+	st->bom = bbs(B, 0)->Mpd ? bbs(B, 0)->Mpd[pd].behOverallMean : B->M->behOverallMean;
 	if (B->Kb > 0) {
 		st->bv = (double *)malloc((size_t)(n + 1) * sizeof(double));
 		st->behc = (double *)calloc((size_t)(n + 1), sizeof(double));
 		memcpy(st->bv, PD->beh0, (size_t)(n + 1) * sizeof(double));
-		for (r = 1; r <= n; r++) st->behc[r] = st->bv[r] - B->M->behOverallMean;
+		for (r = 1; r <= n; r++) st->behc[r] = st->bv[r] - st->bom;
 	}
 	else { st->bv = NULL; st->behc = NULL; }
 	if (B->mp) {		/* the current imputed start values of the options missing at the start */
@@ -330,7 +332,7 @@ static void bbuild_state(bctx_t *B, long pd, bstate_t *st) {
 		for (r = 0; r < m->ns; r++) {
 			if (!m->sd[r]) continue;
 			if (m->sk[r] < B->nnet) toggle(&st->g[m->sk[r]], m->si[r], m->sj[r]);
-			else if (st->bv) { st->bv[m->si[r]] += (double)m->sd[r]; st->behc[m->si[r]] = st->bv[m->si[r]] - B->M->behOverallMean; }
+			else if (st->bv) { st->bv[m->si[r]] += (double)m->sd[r]; st->behc[m->si[r]] = st->bv[m->si[r]] - st->bom; }
 		}
 	}
 }

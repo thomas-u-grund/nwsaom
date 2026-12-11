@@ -5,6 +5,13 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **`ml` and `nwsaom bayes` with `groups()` and a co-evolving behavior.** One likelihood over all groups with the behavior ministeps and the behavior rates of every period of every group, as RSiena's `siena07(maxlike = TRUE)` on a group object; the constants RSiena keeps per group (mean of the behavior, its variance, the similarity mean) are those of the group of the period. Needs the new native plugin (older plugins stop with a message). The mean score of the chain agrees with the exact score by enumeration for two groups with different behavior means, and the estimates agree with RSiena 1.6.14's `maxlike` on three groups. Composition change with `groups()` and `ml`/`bayes` stops with RSiena's message "Not possible to use maximum likelihood estimation with composition change".
+- **`ml` and `nwsaom bayes` after `groups()` with a non-directed network of the forcing model** (checked against RSiena's `maxlike`; the effects agree).
+
+### Changed
+- `ml` and `nwsaom bayes` say that several co-evolving behaviors are not available (they stopped with "the coefficient vector does not match the model"). The behavior rates of `nwsaom bayes` after `groups()` carry RSiena's period numbers in the table.
+
 ## [1.13.1] - 2026-12-11
 
 ### Changed

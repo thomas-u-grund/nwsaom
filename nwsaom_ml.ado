@@ -65,6 +65,12 @@ program nwsaom_ml, eclass
 		}
 		local symval = 4
 	}
+	if !`mn' & e(nbeh) < . {
+		if e(nbeh) > 1 {
+			di as err "{p 0 0 2}maximum likelihood estimation is not available with several co-evolving behaviors.{p_end}"
+			exit 198
+		}
+	}
 	if !`mn' & ((e(twomode) == 1 & e(has_behavior) == 1) | `"`e(ratecov)'"' != "") {
 		di as err "{p 0 0 2}maximum likelihood estimation covers one directed one-mode network, one non-directed network of the forcing model or one two-mode network, with at most one co-evolving behavior (not for a two-mode network), without rate covariates.{p_end}"
 		exit 198
@@ -72,6 +78,10 @@ program nwsaom_ml, eclass
 	if !`mn' mata: st_numscalar("__nwsaom_ml_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | (rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0 & `=(e(twomode) == 1)' == 0))
 	if `mn' scalar __nwsaom_ml_bad = 0
 	if scalar(__nwsaom_ml_bad) == 1 | `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
+		if `"`e(groupvar)'"' != "" & `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
+			di as err "{p 0 0 2}Not possible to use maximum likelihood estimation with composition change.{p_end}"
+			exit 198
+		}
 		di as err "{p 0 0 2}maximum likelihood estimation does not cover endowment/creation effects, present()/joinat()/leaveat() or structural().{p_end}"
 		exit 198
 	}
@@ -82,11 +92,7 @@ program nwsaom_ml, eclass
 	// joint estimation of several groups: the chain of virtual waves of the fit, one period per period of every group (see the groups chapter of the manual)
 	local isg = (!`mn' & `"`e(groupvar)'"' != "")
 	if `isg' {
-		if e(has_behavior) == 1 {
-			di as err "{p 0 0 2}maximum likelihood estimation with groups() is not yet available with a co-evolving behavior.{p_end}"
-			exit 198
-		}
-		_nwsaom_groupsml, check
+		_nwsaom_groupsml, check `=cond(e(has_behavior) == 1, "behavior", "")'
 		local nper : colsof e(rates)
 		local nwaves = `nper' + 1
 	}

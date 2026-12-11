@@ -529,8 +529,10 @@ given for the waves of {cmd:waves()}; each group uses the values of its own peri
 
 {pstd}
 {bf:After the fit.} {cmd:estat timetest} gives, besides the joint and effect-wise tests, a test per group and per period (RSiena's sienaTimeTest with its group test), and
-{cmd:estat score} works for a model with {cmd:fix()}. {opt ml} and {cmd:nwsaom bayes} work after a fit with {opt groups()} for a directed network without a behavior, also with missing tie values; the
-hierarchical analysis ({cmd:nwsaom bayes, hierarchical}) needs data without missing values. With a co-evolving behavior or with {opt present()}/{opt joinat()}/{opt leaveat()} they stop with r(198).
+{cmd:estat score} works for a model with {cmd:fix()}. {opt ml} and {cmd:nwsaom bayes} work after a fit with {opt groups()} for a directed network or a non-directed network of the forcing model, with
+at most one co-evolving behavior, also with missing tie values; the
+hierarchical analysis ({cmd:nwsaom bayes, hierarchical}) needs data without missing values and without a behavior. With {opt present()}/{opt joinat()}/{opt leaveat()} (RSiena does not offer maximum
+likelihood with composition change) or several behaviors they stop with r(198).
 These stop with r(198) too: {opt structural()} and the structural codes 10/11, two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
 {cmd:tvdyadcov()}, {cmd:tvdyadcovrecip()} and {cmd:tvdyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
 {cmd:estat gof}, {cmd:estat simulate}, {cmd:nwsaom simulate} and {cmd:estat importance} work per group. {opt joinat()}/{opt leaveat()} (times on the scale of the waves of the actor's group),

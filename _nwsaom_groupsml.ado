@@ -8,7 +8,7 @@
 /* check: the group tables of the last fit are still there (they are kept when the fit ends). */
 capture program drop _nwsaom_groupsml
 program define _nwsaom_groupsml
-	syntax , CHECK
+	syntax , CHECK [BEHavior]
 	mata: st_numscalar("__nwsaom_g_n", rows(SaomGroupsKept("groupid")))
 	if scalar(__nwsaom_g_n) == 0 {
 		scalar drop __nwsaom_g_n
@@ -16,4 +16,13 @@ program define _nwsaom_groupsml
 		exit 498
 	}
 	scalar drop __nwsaom_g_n
+	if "`behavior'" != "" {
+		mata: st_numscalar("__nwsaom_g_pv", SaomNativePluginVersion())
+		if scalar(__nwsaom_g_pv) < 417 {
+			scalar drop __nwsaom_g_pv
+			di as err "{p 0 0 2}ml and bayes with groups() and a co-evolving behavior need a newer native plugin (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}"
+			exit 198
+		}
+		scalar drop __nwsaom_g_pv
+	}
 end
