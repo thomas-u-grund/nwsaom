@@ -31,10 +31,12 @@ The following postestimation command is available after {helpb nwsaom}:
 {p2colreset}{...}
 
 {pstd}
-All of them stop with an error after a fit with time-varying covariates ({opt tvcov()}), or with a behavior together with
+All but {cmd:estat convergence} stop with an error after a fit with time-varying covariates ({opt tvcov()}); all stop after a fit with a behavior together with
 {opt ratecov()}, {opt behratecov()} or {opt behrate()}. After a fit with several behaviors in {opt behavior()} all but {cmd:estat mems}
-are available (not together with {opt groups()}); they need the native plugin. After {cmd:nwsaom multinet} {cmd:estat score}, {cmd:estat timetest} and (two one-mode networks, with or without a
-behavior) {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat importance} are available, {cmd:estat gof} with {opt stats()} {bf:outdegree}, {bf:indegree} and {bf:geodesic} of both networks and, with
+are available (together with {opt groups()} only {cmd:estat convergence} is: the others stop with r(198)); they need the native plugin. After {cmd:nwsaom multinet} {cmd:estat score},
+{cmd:estat timetest} and (two one-mode networks, with or without a
+behavior) {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat importance} are available ({cmd:estat mems} and {cmd:estat convergence} are not), {cmd:estat gof} with {opt stats()} {bf:outdegree},
+{bf:indegree} and {bf:geodesic} of both networks and, with
 a behavior, {bf:behavior}; after a fit of the settings model ({opt settings}) {cmd:estat gof}, {cmd:estat simulate} and {cmd:estat importance} are available (the importance is that of the ordinary
 choice of an actor over all alters with the fitted coefficients, as RSiena's {cmd:sienaRI} computes it for such a fit; the rates do not enter); after {cmd:nwsaom continuous} {cmd:estat gof} (network
 statistics) and {cmd:estat simulate}; after a fit with
@@ -131,7 +133,8 @@ waves) every dyad is mutual or null, so only the categories without asymmetric d
 {pstd}
 {bf:Limits.} after a two-mode (bipartite) fit {cmd:estat gof} gives the {bf:outdegree} (events per actor) and {bf:indegree} (actors per event) distributions only, and, after {cmd:nwsaom multinet},
 only for two one-mode networks (with or without a behavior; with a two-mode member only {cmd:estat score} and {cmd:estat timetest}
-are available). After {cmd:nwsaom multinet} with a behavior {opt stats()} also takes {bf:behavior}, the distribution of the behavior at the end of the periods (RSiena's {cmd:BehaviorDistribution}); it
+are available, the others stop with r(198)). After a two-mode fit of a single network {cmd:estat mems} is not available. After {cmd:nwsaom multinet} with a behavior {opt stats()} also takes
+{bf:behavior}, the distribution of the behavior at the end of the periods (RSiena's {cmd:BehaviorDistribution}); it
 is in the default list, and {cmd:r(p_behavior)} and {cmd:r(mhd_behavior)} are returned beside {cmd:r(p_net1_}{it:stat}{cmd:)} and {cmd:r(p_net2_}{it:stat}{cmd:)}. After the settings model the
 simulations use the universal and primary setting rates of every period ({cmd:e(rates)}) and all statistics of {opt stats()} are available. After {cmd:nwsaom continuous} the statistics are
 {bf:outdegree}, {bf:indegree} and {bf:geodesic} of the network (RSiena has no goodness-of-fit statistic for a continuous behavior); the results are {cmd:r(p_}{it:stat}{cmd:)} and

@@ -73,15 +73,16 @@ patterns ({cmd:waves(glasgow*)}, {cmd:waves(w1-w3)}), which expand in the order 
 spelling{p_end}
 {synopt:{opt groups(varname)}}Joint estimation of several groups (RSiena's {cmd:sienaGroupCreate()} + {cmd:siena07()}): the actors of all groups are the observations of the data set, {it:varname}
 gives the group of each actor, and every wave network has no ties between groups. The effects are shared by all groups, every period of every group has its own rate (also of a behavior). Works with
-actor and dyadic covariates, changing covariates, a behavior, composition change, missing data and interactions. See {help nwsaom_remarks##groups:Several groups}{p_end}
+actor and dyadic covariates, changing covariates, a behavior, composition change, missing data and interactions; {opt ml} and {cmd:nwsaom bayes} for a directed network without a behavior. Stops with r(198):
+{opt ml}/{cmd:nwsaom bayes} with a behavior or composition change, structural zeros and ones, two-mode networks, {cmd:nwsaom multinet}, {cmd:tvdyadcov()}. See {help nwsaom_remarks##groups:Several groups}{p_end}
 {synopt:{opt gwaves(spec)}}With {opt groups()}: the waves of the groups when they differ, e.g. {cmd:gwaves(2: 1 2 | 3: 2 3)} (group value, colon, indices into {opt waves()}); a group not named has all
 waves{p_end}
 {synopt:{opt tvcov(groups)}}Time-varying covariates (RSiena's {cmd:varCovar}): {cmd:tvcov(a1 a2 a3 | s1 s2 s3)} declares covariates with one variable per wave ('|' separates
 covariates); period {it:p} takes the value of wave {it:p} (the last wave's value is not used). Each is named after its first variable without trailing digits ({cmd:a}, {cmd:s}) and
 used by that name in {opt nodeocov()}/{opt nodeicov()}/{opt nodecov()}/{opt nodematch()}/{opt simcov()} (or {opt egox()}/{opt altx()}/{opt samex()}/{opt simx()}), e.g.
-{cmd:tvcov(a1 a2 a3) egox(a) simx(a)}. Centred by the mean of all values, as RSiena. No missing values; also with {opt behavior()} (network covariate effects; not yet as behavior
-covariates), also with two-mode networks (nodeocov/nodeicov, egosqx/altsqx and the two-mode netx effects below), not with {opt interact()}; the {cmd:estat} commands are
-not available after such a fit. See
+{cmd:tvcov(a1 a2 a3) egox(a) simx(a)}. Centred by the mean of all values, as RSiena. No missing values; also with {opt behavior()} (network covariate effects; not as behavior
+covariates), also with two-mode networks (nodeocov/nodeicov, egosqx/altsqx and the two-mode netx effects below), not with {opt interact()}; the {cmd:estat} commands:
+{cmd:estat gof}, {cmd:simulate}, {cmd:importance} and {cmd:timetest} are not available after such a fit (r(198)); {cmd:estat convergence} is. See
 {help nwsaom_remarks##tvcov:Time-varying covariates}{p_end}
 {synopt:{opt actormode(#)}}Two-mode networks: the mode whose nodes are the actors (they choose their ties to the other mode, the events); 1 or 2, default 2 = the {it:rows} of the
 affiliation matrix given to {cmd:nwset, bipartite}. Covariate effects in a two-mode network (native; the covariate is a variable on the nodes of one mode, other nodes
@@ -103,7 +104,7 @@ effect; naming it in only one list, or also giving the plain effect, is an error
 nwsaom_remarks{p_end}
 {synopt:{opt endow(eff:var)}}Covariate effects are split per variable: {cmd:endow(altx:alc) creation(altx:alc)} (effect {cmd:egox}, {cmd:altx},
 {cmd:samex}, {cmd:simx} or {cmd:nodecov}, a colon, the variable; the same token in both options). The split takes the place of the plain effect for
-that variable (do not also give it in {opt altx()}); coefficients {cmd:altxendow_alc}, {cmd:altxcreation_alc}. No missing values yet{p_end}
+that variable (do not also give it in {opt altx()}); coefficients {cmd:altxendow_alc}, {cmd:altxcreation_alc}. No missing values in the covariate (r(198)){p_end}
 {synopt:{opt creation(effects)}}Creation role (RSiena effect type "creation": the effect counts only for new ties / value gains); see {opt endow()}{p_end}
 {synopt:{opt outdegree}}Outdegree (density) effect, evaluation-function role; {bf:required} in every model UNLESS {opt outdegreeendow}/{opt outdegreecreation} are given instead{p_end}
 {synopt:{opt degree}, {opt density}}RSiena's names of the same effect (for a non-directed network the effect is the degree of an actor); the coefficient is labelled as typed, and only one of the three
@@ -121,7 +122,7 @@ fallback available). See {help nwsaom_remarks##endowcreation:Endowment/creation 
 {synopt:{opt transtiesendow}}Transitive ties ({opt transties}), ENDOWMENT role (RSiena: transTies, type endow) - the effect counts only for tie
 withdrawals, and its statistic is minus the number of lost ties that had a two-path in the start network; must be given together with
 {opt transtiescreation} and not with plain {opt transties}. Works with {opt waves()}, {opt present()} and {opt missnet()} and {opt behavior()}; not
-yet with {opt symmetric}{p_end}
+with {opt symmetric}{p_end}
 {synopt:{opt transtiescreation}}Transitive ties, CREATION role - counts only new ties; its statistic is the number of gained ties that have a two-path in the end network; must be given together with
 {opt transtiesendow}{p_end}
 
@@ -456,7 +457,7 @@ starts at its last wave). Optional - omitting it means every actor is present th
 {cmd:sienaCompositionChange()} (option 1): one numeric node variable each, on RSiena's time scale (wave 1 = time 1, the last wave = time W). An actor is active from {opt joinat()}
 to {opt leaveat()}; a missing value means from the first wave / to the last wave; one interval per actor, and every interval must contain a wave. Alternative to {opt present()}
 (which is the special case of whole-period presence). Works with {opt behavior()} (one or several behaviors; not with behsim or endowment/creation effects). Works with
-{opt symmetric} (not together with {opt ratecov()}). Not yet with {opt endow()}/{opt creation()}. See {help nwsaom_remarks##compchange:Composition change} in nwsaom_remarks{p_end}
+{opt symmetric} (not together with {opt ratecov()}). Not with {opt endow()}/{opt creation()}. See {help nwsaom_remarks##compchange:Composition change} in nwsaom_remarks{p_end}
 {synopt:{opt missnet(matlist)}}Missing tie data: one 0/1 n x n MATRIX name per wave, marking dyads as missing at that wave. Ties with a missing value in the networks are missing without it. See
 {help nwsaom_remarks##missingdata:Missing data} in nwsaom_remarks{p_end}
 {synopt:{opth missbeh(varlist)}}Missing behavior data: one 0/1 variable per wave, same "one variable per wave" convention as {opt present()}, marking
@@ -507,7 +508,7 @@ estimation: the rates are estimated as parameters. Needs {opt waves()}. Works wi
 dyads that are missing at either end of the period, as RSiena), with composition change ({opt present()}, {opt joinat()}, {opt leaveat()}) and with {opt groups()}, also with a co-evolving
 behavior and composition change or groups. For a non-directed relation ({opt symmetric}; checked against RSiena for the forcing and the confirmation model, the other model types run but are not
 cross-checked) RSiena has only the statistics of covariates and, with a co-evolving behavior, of the behavior as the covariate: use
-{cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} ({cmd:egox:behavior} and {cmd:simx:behavior} with {opt behavior()}) there. Not with {opt ml}, {opt fix()}, and not
+{cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} ({cmd:egox:behavior} and {cmd:simx:behavior} with {opt behavior()}) there. Not with {opt ml}, {opt fix()}, {opt tvcov()} (r(198)), and not
 with a co-evolving behavior together with {opt missnet()} or {opt missbeh()}. The statistics that
 involve a second network are an option of {helpb nwsaom##multinet:nwsaom multinet}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the
 statistics{p_end}
@@ -568,9 +569,10 @@ omitted or mis-sized (outdegree first, then every other effect in the order its 
 parameters{p_end}
 {synopt:{opt k3(int)}}Phase-3 replicate count (convergence diagnostics and the covariance matrix e(V)); default 1,000{p_end}
 {synopt:{opt ml}}estimate by maximum likelihood (Robbins-Monro on the likelihood of the augmented data) instead of the method of moments (one directed network with at most one behavior, one
-non-directed network of the forcing model, one two-mode network, or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior values are
-allowed for a directed or two-mode network; with {opt groups()} for a directed network without behavior: one likelihood for all groups, the chain of every period uses the actors of its group; not for
-composition change); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
+non-directed network of the forcing model, one two-mode network (no behavior), or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior
+values are allowed for a directed network (not for a non-directed or a two-mode network: r(198); {cmd:multinet} stops at missing ties: r(416)); with {opt groups()} for a directed network without behavior, also with missing
+ties: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change, the other non-directed model types, endowment/creation effects, rate covariates,
+structural zeros and ones); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
 {synopt:{opt mloptions(string)}}controls of the maximum likelihood estimator: {opt n1(#)}, {opt nsub(#)}, {opt nstart2(#)}, {opt n3(#)}, {opt mult(#)}, {opt gain(#)}, {opt seed(#)}{p_end}
 {synopt:{opt firstg(real)}}Phase-2 starting gain (Robbins-Monro step size); default 0.2, matching RSiena's own default{p_end}
 {synopt:{opt rmoptions(string)}}Controls of the Robbins-Monro algorithm of the Method of Moments, with the names and meaning of RSiena's {cmd:sienaAlgorithmCreate()} arguments:

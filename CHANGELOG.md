@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed (documentation only, no change of behaviour)
+- The help files, the manual and the website state what `ml`, `nwsaom bayes`, `groups()`, `nwsaom multinet`, `estat` and `gmm()` do and refuse, as measured: `ml` and `nwsaom bayes` work with `groups()` for a directed network without a behavior (also with missing ties) and stop with a behavior or composition change; missing data are covered for a directed network, not for a non-directed, a two-mode or a `multinet` fit; the structural codes are refused with `groups()`, `ml` and `nwsaom bayes`; `estat` after `multinet`, after a two-mode fit and after `tvcov()`; outdated "only one group" and "not yet" wording removed. New test `test_nwsaom_limits` asserts the refusals.
+
 ## [1.13.0] - 2026-12-10
 
 ### Added

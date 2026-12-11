@@ -240,8 +240,8 @@ from it) with {opt crprod} in both directions, every parameter including both ra
 RSiena 1.6.6 within 0.06 standard errors (mean of five seeds each).
 
 {pstd}
-Effects other than {opt outdegree}, {opt reciprocity}, and {opt crprod} are not yet available for
-multiplex models. Fits use the native backend in all three phases; the example above takes about
+Effects other than {opt outdegree}, {opt reciprocity}, and {opt crprod} are not available for
+multiplex models (use {cmd:nwsaom multinet}). Fits use the native backend in all three phases; the example above takes about
 2 seconds.
 
 
@@ -529,10 +529,12 @@ given for the waves of {cmd:waves()}; each group uses the values of its own peri
 
 {pstd}
 {bf:After the fit.} {cmd:estat timetest} gives, besides the joint and effect-wise tests, a test per group and per period (RSiena's sienaTimeTest with its group test), and
-{cmd:estat score} works for a model with {cmd:fix()}. Not yet available with {opt groups()}: {cmd:nwsaom bayes}, {opt ml}, {opt structural()} and the structural codes 10/11, two-mode networks,
-{cmd:nwsaom multinet}/{cmd:multiplex}, {cmd:estat} after a fit with several behaviors, and {cmd:tvdyadcov()} and the other time-varying dyadic covariates. {cmd:estat gof}, {cmd:estat simulate},
-{cmd:nwsaom simulate} and {cmd:estat importance} work per group. {opt joinat()}/{opt leaveat()} (times on the scale of the waves of the actor's group), {opt behrate()}, non-directed networks and the
-effects with data constants (the centred degree effects, {cmd:ownx()}) work. The command stops with a message for each of them.
+{cmd:estat score} works for a model with {cmd:fix()}. {opt ml} and {cmd:nwsaom bayes} work after a fit with {opt groups()} for a directed network without a behavior, also with missing tie values; the
+hierarchical analysis ({cmd:nwsaom bayes, hierarchical}) needs data without missing values. With a co-evolving behavior or with {opt present()}/{opt joinat()}/{opt leaveat()} they stop with r(198).
+These stop with r(198) too: {opt structural()} and the structural codes 10/11, two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
+{cmd:tvdyadcov()}, {cmd:tvdyadcovrecip()} and {cmd:tvdyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
+{cmd:estat gof}, {cmd:estat simulate}, {cmd:nwsaom simulate} and {cmd:estat importance} work per group. {opt joinat()}/{opt leaveat()} (times on the scale of the waves of the actor's group),
+{opt behrate()}, non-directed networks and the effects with data constants (the centred degree effects, {cmd:ownx()}) work.
 
 {pstd}
 {bf:Validation.} Against RSiena 1.6.14 (three groups of 15, 20 and 15 actors cut out of the s50 data, ten runs of each program, conditional and unconditional estimation) the estimates,
@@ -548,7 +550,7 @@ equivalent object made of two-wave groups.
 waves, as RSiena's {cmd:varCovar}: the simulation of period {it:p} and its observed statistics use the covariate of wave {it:p}. The
 effects are the ordinary covariate effects, called with the covariate's name (the first variable without trailing digits). The values are
 centred by the mean of all periods' values (simX: the range and the similarity mean pool all periods). The plugin receives the
-period's values through the batch frame. The {cmd:estat} commands are not available after a fit with {opt tvcov()}. Validation against RSiena 1.6.6 (s50, alcohol waves 1-2 as the changing covariate;
+period's values through the batch frame. Of the {cmd:estat} commands only {cmd:estat convergence} is available after a fit with {opt tvcov()}. Validation against RSiena 1.6.6 (s50, alcohol waves 1-2 as the changing covariate;
 density, reciprocity, transitive triplets, altX, egoX, simX, sameX): the observed statistics are identical to RSiena's targets (238, 160 [80
 mutual dyads], 225, 12.38, 20.38, 21.996, 80) and the estimates agree: density -2.69 (-2.70), reciprocity 2.41-2.44 (2.41-2.44),
 transTrip 0.63 (0.63), altX -0.03 (-0.03 to -0.04), egoX 0.034-0.037 (0.036-0.042), simX 1.02-1.05 (0.96-1.04), sameX -0.16 (-0.11 to -0.15).
@@ -603,7 +605,7 @@ actors
 node rows of the two-mode network ({cmd:_nwmode}). Some effects of RSiena index both networks by the same node number (the alters of the two-mode network are events, not actors):
 divinaltintn, joutmix and gwespfbmix of a two-mode network, and outoutactintn and outoutavintn of a one-mode network that depends on a two-mode one; they are available if there are not more events
 than actors,
-as in RSiena. avalt2mtie needs the parameter 1 or 2 (RSiena refuses the centred versions); give it as {cmd:avalt2mtie:2}. A co-evolving {opt behavior()} is not available with a two-mode network.
+as in RSiena. avalt2mtie needs the parameter 1 or 2 (RSiena refuses the centred versions); give it as {cmd:avalt2mtie:2}.
 The observed statistics of these effects equal siena07's, and the estimates agree within the Monte Carlo error of both programs.
 
 
@@ -681,8 +683,8 @@ as RSiena's simX, egoX ... with that behavior as interaction1). The network coef
 Coefficients are named {cmd:beh_}{it:name}{cmd:_}{it:effect}, {it:name} being the first variable without its trailing
 digits; {cmd:e(rates_beh)} has one row per behavior. Several behaviors work with {opt present()}, structural zeros and ones
 (codes 10 and 11 in the waves, or {opt structural()}), the network's {opt endow()}/{opt creation()} effects and a non-directed
-network ({opt symmetric}, every {opt symtype()}), as in RSiena (native plugin). Not yet combinable with {opt ratecov()} and
-{opt missnet()}/{opt missbeh()}. After such a fit
+network ({opt symmetric}, every {opt symtype()}), as in RSiena (native plugin). Not combinable with {opt ratecov()} and
+{opt missnet()}/{opt missbeh()} (r(198) or r(416)). After such a fit
 {cmd:estat gof} (one behavior distribution per behavior), {cmd:estat simulate}, {cmd:estat importance}, {cmd:estat timetest} and
 {cmd:estat score} are available, as in RSiena (native plugin; not with {opt groups()}); {cmd:estat mems} is network-only. Validation against RSiena 1.6.6 (s501-s503, alcohol and smoking from
 s50a/s50s; outdegree,
@@ -940,7 +942,9 @@ covariate arrays; Stata/BE has 2,048 variables altogether). Bring larger network
 {pstd}
 {bf:Check which engine ran.} If the compiled plugin cannot be used, {cmd:nwsaom} runs the slow Mata engine instead and says so: one warning line is printed before the estimation starts
 ({cmd:(Warning: the compiled plugin is not used for this fit (...); the Mata fallback is much slower, possibly hours.)}), and a note follows the output. The reason in the brackets is one of:
-the plugin file for your platform was not found (reinstall with {cmd:net install nwsaom, replace}); the plugin file exists but cannot be loaded (the message then quotes the system's own error, for example that the C library of the computer is too old; compile the plugin on your computer with {cmd:nwinstall, buildplugin(nwsaom)}, which needs a C compiler such as gcc and make on Linux, see {browse "https://nwcommands.org/nwsaom/install/":the installation page}); the installed plugin is older than the model needs (update the same way); the model contains an
+the plugin file for your platform was not found (reinstall with {cmd:net install nwsaom, replace}); the plugin file exists but cannot be loaded (the message then quotes the system's own error, for
+example that the C library of the computer is too old; compile the plugin on your computer with {cmd:nwinstall, buildplugin(nwsaom)}, which needs a C compiler such as gcc and make on Linux, see
+{browse "https://nwcommands.org/nwsaom/install/":the installation page}); the installed plugin is older than the model needs (update the same way); the model contains an
 effect or
 option that the plugin does not cover (it lies outside the capacity of the plugin); or the global macro {cmd:NWSAOM_NONATIVE} is set to 1 (a testing switch). The fit then gives the same results but is
 orders of magnitude slower.
@@ -990,7 +994,7 @@ deviations from the targets as {cmd:siena07}, and s50 with 10 joiners/leavers gi
 reciprocity, transitive triplets, both rates, and a rate covariate). The same rules apply to {opt present()}: an
 absent actor stays among the alters of an active actor, as in RSiena. As in RSiena (option 1), the ties an absent actor has in the
 data are used as given - code them 0 for the waves in which the actor is absent - and the distance (the rate target) counts them.
-Works with co-evolving {opt behavior()} (one or several behaviors; not with behsim or endowment/creation effects); works with {opt symmetric} (not together with {opt ratecov()}); not yet combined with
+Works with co-evolving {opt behavior()} (one or several behaviors; not with behsim or endowment/creation effects); works with {opt symmetric} (not together with {opt ratecov()}); not combined with
 {opt endow()}/{opt creation()}.
 
 {pstd}
@@ -1009,10 +1013,10 @@ variable, are treated as missing, as RSiena treats NA; nothing has to be specifi
 their number per wave. To treat missing ties as no tie, set them to 0 before the fit ({help nwrecode}).
 {opt missnet(matlist)}/{opt missbeh(varlist)} mark further dyads and actors as missing; what they mark
 is added to the missing values of the data. This is RSiena's missing-data treatment (manual,
-Section 5.3.2). {cmd:nwsaom multinet} treats missing behavior values in the same way but stops when a
-network has missing ties, as does {cmd:nwsaom multiplex}. Maximum likelihood, two-mode networks,
-several co-evolving behaviors and the other cases that cannot be combined with {opt missnet()} or
-{opt missbeh()} stop with a message when the data have missing values. {cmd:nwsaom describe} reports
+Section 5.3.2). {cmd:nwsaom multinet} treats missing behavior values in the same way but stops with r(416) when a
+network has missing ties, as does {cmd:nwsaom multiplex}; {opt missnet()} and {opt missbeh()} are not options of {cmd:nwsaom multinet}. A two-mode network with missing ties stops with r(198)
+(also with {opt ml}), as do several co-evolving behaviors and the other cases that cannot be combined with {opt missnet()} or {opt missbeh()}. Maximum likelihood and Bayesian estimation cover missing
+data for a directed network and for the groups of {opt groups()}, see {help nwsaom_remarks##ml:Maximum likelihood}. {cmd:nwsaom describe} reports
 the missing ties of each wave and leaves them out. Missing data differ from composition
 change: missing data are uncertainty about the ties or values of an active actor, composition
 change means the actor is not part of the network. Both can be used together.
@@ -1104,8 +1108,9 @@ dyads change from wave to wave.{p_end}
 {bf:Scope.} One directed one-mode or two-mode network, any number of waves, method of moments (conditional or unconditional),
 with or without missing data, composition change, covariates, interactions, endowment/creation and rate covariates, and with co-evolving
 behaviors (one or several). In a non-directed ({opt symmetric}) relation the codes must be given for both directions of a dyad, with the same value; all model types work. {cmd:nwsaom multinet} takes
-the codes in its one-mode directed networks (not with a two-mode or non-directed network or {opt behavior()}). Not yet with {cmd:groups()}, {cmd:nwsaom multiplex}, {cmd:ml},
-{cmd:nwsaom bayes}. {cmd:nwsaom describe} counts the structural zeros and ones of each wave and leaves them out of the distance (RSiena's data report);
+the codes in its one-mode directed networks (not with a two-mode or non-directed network or {opt behavior()}); the deprecated {cmd:nwsaom multiplex} takes them as {cmd:nwsaom multinet} does.
+{opt groups()}, {opt ml} and {cmd:nwsaom bayes} stop with r(198) when the data have the codes. {cmd:nwsaom describe} counts the structural zeros and ones of each wave and leaves them out of the
+distance (RSiena's data report);
 {cmd:estat gof}, {cmd:simulate}/{cmd:nwsaom simulate}, {cmd:mems}, {cmd:importance}, {cmd:score} and {cmd:timetest} work after a fit with codes: the observed end network has the start-structural dyads
 at their start value,
 the simulated networks have the end-structural dyads at their end value (RSiena's gof), the choices of structural dyads are left out of the importance.
@@ -1219,18 +1224,20 @@ Controls in {opt mloptions()}: {opt n1(#)} iterations of phase 1 (default 50), {
 {opt n3(#)} iterations of phase 3 (1000), {opt mult(#)}
 Metropolis-Hastings steps per iteration as a multiple of the number of tie changes (5), {opt gain(#)} the initial gain (0.2), {opt seed(#)}.
 The estimator covers one directed one-mode network, with or without one co-evolving behavior (behavior ministeps and their rates are part of the augmented data; {cmd:e(rates_beh)},
-{cmd:e(rates_beh_ml)}), one non-directed network of the forcing model and one two-mode network (the actors act and choose among the events; no behavior with a two-mode network), without
+{cmd:e(rates_beh_ml)}), one non-directed network of the forcing model, one two-mode network (the actors act and choose among the events; no behavior with a two-mode network),
+two directed networks with {cmd:nwsaom multinet} (also with one behavior; not with a two-mode network) and several groups of a directed network without a behavior ({opt groups()}), without
 endowment/creation
 effects, rate covariates, structural zeros or composition change. It takes several minutes for the default controls.
 
 {pstd}
-{it:Missing data.} Missing tie values and missing behavior values are allowed (one directed or two-mode network, with or without one behavior; as in RSiena, the missing values are treated as
-unknown: the
-start values of the missing entries of a period are drawn together with the sequence of ministeps from the distribution of the observed start wave, and the end values are free). The
+{it:Missing data.} Missing tie values and missing behavior values are allowed for one directed network (with or without one behavior) and for the groups of {opt groups()} (no behavior).
+As in RSiena, the missing values are treated as unknown: the
+start values of the missing entries of a period are drawn together with the sequence of ministeps from the distribution of the observed start wave, and the end values are free. The
 Metropolis-Hastings
 steps of the sequence are supplemented by steps that insert or delete a ministep of an entry that is missing at the end and by steps that insert or delete a ministep together with a change of a start
 value
-that is missing at the start. Not available for a non-directed network or for {cmd:nwsaom multinet} with missing values.
+that is missing at the start. Stopping with r(198): a non-directed network with missing values, a two-mode network with missing ties and {cmd:nwsaom multinet} with missing behavior values
+(missing ties stop {cmd:nwsaom multinet} with r(416) whatever the estimator).
 
 {pstd}
 {it:Other non-directed model types.} Only the forcing model (the default of {opt symmetric}, RSiena's {cmd:modelType = 2}) is available. In RSiena, {cmd:siena07(maxlike = TRUE)} does not make a
