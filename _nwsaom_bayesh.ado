@@ -23,7 +23,7 @@ program _nwsaom_bayesh, eclass
 		exit 301
 	}
 	if e(has_behavior) == 1 {
-		di as err "{p 0 0 2}the hierarchical analysis of several groups is not yet available with a co-evolving behavior.{p_end}"
+		di as err "{p 0 0 2}the hierarchical analysis of several groups is implemented for networks without a co-evolving behavior; it is not implemented with a behavior.{p_end}"
 		exit 198
 	}
 	if `"`e(cmd)'"' == "nwsaom_bayes" & `"`e(hier)'"' == "1" {
@@ -48,7 +48,7 @@ program _nwsaom_bayesh, eclass
 	mata: st_numscalar("__nwsaom_sflast", SaomStructLastOn())
 	local symval = 0
 	if scalar(__nwsaom_sflast) == 1 | e(twomode) == 1 | `"`e(ratecov)'"' != "" | `"`e(symtype)'"' != "" | `"`e(missnet)'`e(missbeh)'`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
-		di as err "{p 0 0 2}the hierarchical analysis of several groups covers directed one-mode networks without missing data, composition change, rate covariates or structural zeros and ones.{p_end}"
+		di as err "{p 0 0 2}the hierarchical analysis of several groups is implemented for directed one-mode networks without missing data, rate covariates or structural zeros and ones; it is not implemented with composition change, which RSiena refuses for maximum likelihood estimation.{p_end}"
 		exit 198
 	}
 	mata: st_numscalar("__nwsaom_by_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0)

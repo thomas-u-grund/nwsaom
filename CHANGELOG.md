@@ -5,6 +5,12 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **`gmm()` with a changing covariate (`tvcov()`).** The generalized method of moments takes the statistics of a covariate of `tvcov()` (`egox:name`, `simx:name`; RSiena's `egoX_gmm`, `simX_gmm` of a `varCovar`), also with `groups()`, a non-directed network, a behavior and composition change, and a covariate of `tvcov()` can be an effect of the model in the same fit. RSiena evaluates the statistic with the covariate of the next period; for the last period (of each group) it reads past the end of the covariate's data (its own targets differ between runs), where nwsaom takes the covariate of the period itself. Test `test_nwsaom_gmm_tv`.
+
+### Changed
+- **Refusals say what is and is not done.** The messages that said "not yet available" or "not yet supported" (estat after several behaviors, groups(), nwsaom continuous, multinet, structural zeros and ones, the settings model, tvcov(); ml, bayes and the hierarchical analysis; structural(), joinat()/leaveat(), the rate effects, tvcov() with interact()) now state what is implemented and what is not. Where RSiena itself refuses a combination (maximum likelihood and Bayesian estimation with composition change, single group or several) the message says so. The help files and the manual use the same wording.
+
 ## [1.13.1] - 2026-12-11
 
 ### Changed

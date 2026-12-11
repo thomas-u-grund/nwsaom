@@ -1,4 +1,4 @@
-*! version 1.13.1  11dec2026 _nwsaom_structural - structural zeros and ones (the codes 10 and 11 in the wave networks, as RSiena): build the per-wave sets, refuse the combinations not yet supported
+*! version 1.13.1  11dec2026 _nwsaom_structural - structural zeros and ones (the codes 10 and 11 in the wave networks, as RSiena): build the per-wave sets, refuse the combinations that are not implemented
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General
@@ -30,7 +30,7 @@ program define _nwsaom_structural_build
 	if "`groups'" != "" local bad "`bad' groups()"
 	if "`structural'" != "" & !(`tm' & "`structural'" == "__nwsaom_tm_structmat") local bad "`bad' structural()"
 	if "`bad'" != "" {
-		di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11 in the wave networks) are not yet supported together with:`bad'.{p_end}"
+		di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11 in the wave networks) are not implemented together with:`bad'.{p_end}"
 		error 198
 	}
 	// structural(matname), the older way: converted to the per-wave lists of the codes (the value of a marked dyad is the value of the data)

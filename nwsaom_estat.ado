@@ -162,7 +162,7 @@ program define nwsaom_estat_run, rclass
 	local subcmd = lower(trim("`subcmd'"))
 	if `"`e(cmd)'"' == "nwsaom" & e(ngroups) < . & e(nbeh) < . {
 		if e(nbeh) > 1 {
-			di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit with several behaviors in {bf:behavior()}.{p_end}"
+			di as err "{p 0 0 2}estat `subcmd' is implemented after a fit with one behavior; it is not implemented after a fit with several behaviors in {bf:behavior()}.{p_end}"
 			exit 198
 		}
 	}
@@ -182,7 +182,7 @@ program define nwsaom_estat_run, rclass
 		exit
 	}
 	if `"`e(cmd)'"' == "nwsaom" & e(ngroups) < . & !inlist("`subcmd'", "timetest", "score", "gof", "simulate", "importance") {
-		di as err "estat `subcmd' is not yet available after a fit with groups()."
+		di as err "estat `subcmd' is not implemented after a fit with groups() (implemented: gof, simulate, importance, score, timetest)."
 		exit 198
 	}
 	if `"`e(cmd)'"' == "nwsaom_continuous" {
@@ -197,7 +197,7 @@ program define nwsaom_estat_run, rclass
 			exit
 		}
 		if !inlist("`subcmd'", "score", "timetest") | 1 {
-			di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom continuous (available: {bf:gof}, {bf:simulate}).{p_end}"
+			di as err "{p 0 0 2}estat `subcmd' is not implemented after nwsaom continuous (available: {bf:gof}, {bf:simulate}).{p_end}"
 			exit 198
 		}
 	}
@@ -221,7 +221,7 @@ program define nwsaom_estat_run, rclass
 		exit
 	}
 	if `"`e(cmd)'"' == "nwsaom_multinet" & !inlist("`subcmd'", "score", "timetest") {
-		di as err "{p 0 0 2}estat `subcmd' is not yet available after nwsaom multinet (available: {bf:gof}, {bf:simulate}, {bf:importance}, {bf:score}, {bf:timetest}).{p_end}"
+		di as err "{p 0 0 2}estat `subcmd' is not implemented after nwsaom multinet (implemented: {bf:gof}, {bf:simulate}, {bf:importance}, {bf:score}, {bf:timetest}).{p_end}"
 		exit 198
 	}
 	if `"`e(cmd)'"' == "nwsaom" {
@@ -230,7 +230,7 @@ program define nwsaom_estat_run, rclass
 			mata: SaomStructRestoreLast()
 		}
 		if scalar(__nwsaom_sflast) == 1 & !inlist("`subcmd'", "gof", "mems", "simulate", "importance", "score", "timetest") {
-			di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
+			di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit with structural zeros or ones (the codes 10 and 11 in the wave networks); implemented: gof, mems, simulate, importance, score, timetest.{p_end}"
 			exit 198
 		}
 	}
@@ -241,18 +241,18 @@ program define nwsaom_estat_run, rclass
 	if e(behabs) < . global NWSAOM_BEHABS = e(behabs)
 	if e(settings) == 1 {
 		if !inlist("`subcmd'", "gof", "simulate", "importance") {
-			di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit of the settings model ({bf:settings}); available: {bf:gof}, {bf:simulate}, {bf:importance}.{p_end}"
+			di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit of the settings model ({bf:settings}); implemented: {bf:gof}, {bf:simulate}, {bf:importance}.{p_end}"
 			exit 198
 		}
 		// the universal and primary setting rates of every period: the simulations of estat gof and estat simulate use them (SaomSettingsSend1())
 		mata: __nwsaom_gof_setrates = st_matrix("e(rates)")
 	}
 	if "`e(tvcov)'" != "" {
-		di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit with time-varying covariates ({bf:tvcov()}).{p_end}"
+		di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit with time-varying covariates ({bf:tvcov()}).{p_end}"
 		exit 198
 	}
 	if "`e(behratecov)'`e(behrate)'" != "" | (e(has_behavior) == 1 & "`e(ratecov)'" != "") {
-		di as err "{p 0 0 2}estat `subcmd' is not yet available after a fit with a behavior and covariate rate effects ({bf:ratecov()}, {bf:behratecov()}, {bf:behrate()}).{p_end}"
+		di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit with a behavior and covariate rate effects ({bf:ratecov()}, {bf:behratecov()}, {bf:behrate()}).{p_end}"
 		exit 198
 	}
 	if "`subcmd'" == "gof" {
@@ -2012,7 +2012,7 @@ program define nwsaom_estat_mems, rclass
 	if _rc == 0 {
 		// `: colsof e()' and copies of e() matrices: under a caller of version 15 or older, colsof(e(b)) and el(e(V),..) stop with r(509)
 		if `: colsof e(rates)' > 1 {
-			di as err "{p 0 0 2}estat mems does not yet support fits with more than two waves - v1 scope, exactly two waves ({bf:waves(a b)}).{p_end}"
+			di as err "{p 0 0 2}estat mems is implemented for fits of exactly two waves ({bf:waves(a b)}); it is not implemented for more waves.{p_end}"
 			exit 498
 		}
 		mata: st_local("__mems_rate", strofreal(st_matrix("e(rates)")[1, 1], "%21.0g"))

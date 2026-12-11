@@ -410,7 +410,7 @@ program nwsaom, eclass
 			error 198
 		}
 		if ("`linearendow'" != "" & "`linearcreation'" == "") | ("`linearendow'" == "" & "`linearcreation'" != "") {
-			di "{p 0 0 2}{err}{bf:linearendow} and {bf:linearcreation} must be specified together - this port does not (yet) support a single non-evaluation role alone. Use plain {bf:linear} instead if you only want the evaluation-only baseline.{p_end}"
+			di "{p 0 0 2}{err}{bf:linearendow} and {bf:linearcreation} must be specified together - a single non-evaluation role alone is not implemented. Use plain {bf:linear} instead if you only want the evaluation-only baseline.{p_end}"
 			error 198
 		}
 		// linearendow+linearcreation: their statistics (the sums of the
@@ -767,7 +767,7 @@ program nwsaom, eclass
 	if `__ns_nsr' > 0 {
 		foreach __o in present joinat leaveat missnet missbeh behavior structural interact {
 			if "``__o''" != "" & !(`__ns_tm' & "`__o'" == "structural") {
-				di "{p 0 0 2}{err}the structural rate effects (outrate, inrate, ...) are not yet available together with {bf:`__o'}.{p_end}"
+				di "{p 0 0 2}{err}the structural rate effects (outrate, inrate, ...) are not implemented together with {bf:`__o'}.{p_end}"
 				error 198
 			}
 		}
@@ -820,7 +820,7 @@ program nwsaom, eclass
 	_nwsaom_rates check, hasratecov(`__ns_hrc') hasbr(`__ns_hasbr') coev(`__ns_coev') multi(`__ns_multi') mb(`__ns_mb') haspresent(`__ns_hpr') tm(`__ns_tm') hastimed(`__ns_hastimed') hasmiss(`__ns_hasmiss') nsr(`__ns_nsr')
 	if `__ns_hrc' {
 		if `__ns_hpr' & "`symmetric'" != "" & !`__ns_coev' {
-			di "{p 0 0 2}{err}{bf:ratecov()} with {bf:present()}/{bf:joinat()}/{bf:leaveat()} is not yet supported for a non-directed relation ({bf:symmetric}): siena07 itself fails on that combination, so there is no reference to check against.{p_end}"
+			di "{p 0 0 2}{err}{bf:ratecov()} with {bf:present()}/{bf:joinat()}/{bf:leaveat()} is not implemented for a non-directed relation ({bf:symmetric}): siena07 itself fails on that combination, so there is no reference to check against.{p_end}"
 			error 198
 		}
 	}
@@ -929,7 +929,7 @@ program nwsaom, eclass
 			error 198
 		}
 	}
-	// structural zeros and ones (the codes 10 and 11 in the wave networks, RSiena): the per-wave sets, the gates for the combinations not yet supported
+	// structural zeros and ones (the codes 10 and 11 in the wave networks, RSiena): the per-wave sets, the gates for the combinations that are not implemented
 	if `__ns_scodes' | "`__ns_ustruct'" != "" _nwsaom_structural build, ustruct(`__ns_ustruct') nodes(`nodes') nwaves(`__ns_nwaves') hasmissnet(`__ns_hasmissnet') tm(`__ns_tm') ml(`ml') symmetric(`symmetric') symtype(`symtype') groups(`groups') behavior(`behavior') structural(`structural') mb(`__ns_mb') rate(`ratecov'`behratecov'`behrate')
 
 	if "`symmetric'" != "" _nwsaom_symcheck, hasnetgate(0) symbad(0) symmetric(`symmetric') data
@@ -1181,7 +1181,7 @@ program nwsaom, eclass
 	local __ns_tvnames ""
 	if `"`tvcov'"' != "" {
 		if "`interact'" != "" {
-			di "{err}{bf:tvcov()} cannot yet be combined with {bf:interact()}."
+			di "{err}{bf:tvcov()} is not implemented together with {bf:interact()}."
 			error 198
 		}
 		local __rest `"`tvcov'"'
@@ -2869,7 +2869,7 @@ program nwsaom, eclass
 	if `__ns_mb' {
 		foreach __opt in ratecov missnet missbeh {
 			if "``__opt''" != "" {
-				di "{p 0 0 2}{err}several behaviors in {bf:behavior()} cannot yet be combined with {bf:`__opt'()}.{p_end}"
+				di "{p 0 0 2}{err}several behaviors in {bf:behavior()} are not implemented together with {bf:`__opt'()}.{p_end}"
 				error 198
 			}
 		}
@@ -2877,7 +2877,7 @@ program nwsaom, eclass
 			forvalues __b = 1/`__ns_nbehv' {
 				foreach __e in `__ns_mbe`__b'' `__ns_mbn`__b'' {
 					if inlist("`__e'", "behsim", "linearendow", "linearcreation", "quadraticendow", "quadraticcreation") | inlist("`__e'", "avaltendow", "avaltcreation", "avsimendow", "avsimcreation") {
-						di "{err}{bf:joinat()}/{bf:leaveat()} cannot yet be combined with the behavior effect {bf:`__e'}."
+						di "{err}{bf:joinat()}/{bf:leaveat()} is not implemented together with the behavior effect {bf:`__e'}."
 						error 198
 					}
 				}

@@ -6278,7 +6278,7 @@ void SaomRegCovSplit(class SaomModel scalar M, string scalar kind, string scalar
 
 	x = st_data(1::n, vn)
 	if (any(x :>= .)) {
-		errprintf("nwsaom: the covariate " + vn + " has missing values; the endow/creation split of a covariate effect does not support them yet.\n")
+		errprintf("nwsaom: the covariate " + vn + " has missing values; the endow/creation split of a covariate effect is not implemented with missing values.\n")
 		exit(198)
 	}
 	usecenter = (kind == "nodecov" | kind == "nodeicov" | kind == "nodeocov") ? center : 0
@@ -10890,6 +10890,57 @@ void SaomGmmRegOne(class SaomModel scalar M, string scalar nm, real scalar n) {
 	M.addterm("nat_gmm_" + nm, 1, &stat_saom_nat(), &change_saom_nat(), td, ("gmm_" + nm))
 }
 
+/* the statistic of a changing covariate (a covariate of tvcov()): RSiena's egoX_gmm / simX_gmm read the covariate of the period AFTER the
+   period (the value at the END of the period, the start value of the next period); for the last period RSiena reads past the end of
+   its data (the value is whatever the memory holds, its own targets differ between runs), so the last value is used again there.
+   Centred (egox) by the mean of all values of the covariate, the range and the similarity mean of simx pool all values. */
+void SaomGmmRegCovTV(class SaomModel scalar M, string scalar kd, string scalar vn, real scalar n, real scalar center) {
+	class SaomTermData scalar td
+	string rowvector vv
+	real matrix X, Xc
+	real scalar nper, m, i, j, pd, tot, cnt
+	real rowvector nx, pg
+	vv = tokens(st_global("NWSAOM_TVV_" + vn))
+	nper = cols(vv)
+	if (nper < 1) {
+		errprintf("{p 0 2 2}gmm(): the covariate %s of tvcov() is not available.{p_end}\n", vn)
+		exit(198)
+	}
+	X = st_data(1::n, vv)
+	if (any(X :>= .)) {
+		errprintf("{p 0 2 2}gmm(): the covariate %s of tvcov() has missing values (not supported).{p_end}\n", vn)
+		exit(198)
+	}
+	m = mean(vec(X))
+	Xc = (kd == "egox" & center ? X :- m : X)
+	td = SaomTermData()
+	// the column of the next period; the last period of a group (of the whole chain without groups()) takes its own again
+	nx = (2..nper, nper)
+	if (nper > 1 & SaomGroupsMode()) {
+		pg = SaomGroupsPeriodGroup()
+		if (cols(pg) == nper) for (pd=1; pd<nper; pd++) if (pg[pd+1] != pg[pd]) nx[pd] = pd
+	}
+	td.attrpd = Xc[., nx]
+	td.attr = td.attrpd[., 1]
+	if (kd == "simx") {
+		td.decay = max(vec(X)) - min(vec(X))
+		if (td.decay <= 0) td.decay = 1
+		tot = 0
+		cnt = 0
+		for (pd=1; pd<=nper; pd++) {
+			for (i=1; i<=n; i++) for (j=1; j<=n; j++) {
+				if (i == j) continue
+				tot = tot + 1 - abs(X[i,pd] - X[j,pd]) / td.decay
+				cnt++
+			}
+		}
+		td.center = tot / cnt
+		if (max(vec(X)) == min(vec(X))) td.center = 0
+		M.addterm("simcov", 1, &stat_saom_simcov(), &change_saom_simcov(), td, ("gmm_simx_" + vn))
+	}
+	else M.addterm("nodeocov", 1, &sn_stat_nodeocov(), &sn_change_nodeocov(), td, ("gmm_egox_" + vn))
+}
+
 /* a covariate statistic of gmm(): egox:var (RSiena's egoX_gmm) or simx:var (simX_gmm) of a constant covariate. Both are the statistic of the
    ordinary egoX / simX effect (a function of the END network), added as a term whose parameter is not estimated and stays 0. */
 void SaomGmmRegCov(class SaomModel scalar M, string scalar spec, real scalar n) {
@@ -10899,6 +10950,10 @@ void SaomGmmRegCov(class SaomModel scalar M, string scalar spec, real scalar n) 
 	kd = strlower(substr(spec, 1, strpos(spec, ":") - 1))
 	vn = substr(spec, strpos(spec, ":") + 1, .)
 	center = (st_global("NWSAOM_GMMCTR") != "0") & !anyof(tokens(st_global("NWSAOM_GMMUNC")), vn)
+	if (anyof(tokens(st_global("NWSAOM_GMMTV")), vn)) {
+		SaomGmmRegCovTV(M, kd, vn, n, center)
+		return
+	}
 	td = SaomTermData()
 	SaomRegCov(M, (kd == "egox" ? "nodeocov" : "simcov"), vn, n, center, td, ("gmm_" + kd + "_" + vn), m)
 }
@@ -18732,7 +18787,7 @@ struct SaomMBCtx scalar SaomMBInit(
 		exit(198)
 	}
 	if (cols(C.fntype) > 0 & SaomStructOn()) {
-		errprintf("{p 0 2 2}nwsaom: several behaviors with network endowment/creation effects are not yet available together with structural zeros and ones (the codes 10 and 11).{p_end}\n")
+		errprintf("{p 0 2 2}nwsaom: several behaviors with network endowment/creation effects are not implemented together with structural zeros and ones (the codes 10 and 11).{p_end}\n")
 		exit(198)
 	}
 	if (!C.use_native & ((C.haspres & !C.hastimed & !SaomGroupsMode()) | C.symtype != 0 | cols(C.fntype) > 0)) {

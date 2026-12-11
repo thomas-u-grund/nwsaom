@@ -438,7 +438,7 @@ Not available (r(198)): a co-evolving behavior, composition change, missing data
 
 The following stop with a message when combined with \opt{groups()}:
 \begin{itemize}[nosep]
-  \item maximum likelihood (\opt{ml}) and Bayesian estimation (\texttt{nwsaom bayes}) with a co-evolving behavior or with \opt{present()}, \opt{joinat()} or \opt{leaveat()} (they work for a network without behavior and without composition change, also with missing ties, see Section~\ref{sec:groups-mlbayes});
+  \item maximum likelihood (\opt{ml}) and Bayesian estimation (\texttt{nwsaom bayes}) with a co-evolving behavior or with \opt{present()}, \opt{joinat()} or \opt{leaveat()} (RSiena refuses maximum likelihood estimation with composition change; they work for a network without behavior and without composition change, also with missing ties, see Section~\ref{sec:groups-mlbayes});
   \item two-mode networks and \texttt{nwsaom multinet} and \texttt{nwsaom multiplex} (several dependent networks);
   \item \texttt{estat mems};
   \item all \texttt{estat} commands but \texttt{estat convergence} after a fit with several behaviors in \opt{behavior()} (they work without \opt{groups()}), and after a fit with a behavior together with \opt{ratecov()}, \opt{behratecov()} or \opt{behrate()} (as in a single group);

@@ -14,7 +14,7 @@ program define _nwsaom_mlmiss
 	c_local __nsm_mlmiss ""
 	if `"`e(missnet)'`e(missbeh)'"' == "" exit
 	if `mn' {
-		di as err "{p 0 0 2}maximum likelihood and Bayesian estimation after nwsaom multinet do not cover missing data yet.{p_end}"
+		di as err "{p 0 0 2}maximum likelihood and Bayesian estimation after nwsaom multinet are not implemented with missing data.{p_end}"
 		exit 198
 	}
 	if `symval' == 4 {

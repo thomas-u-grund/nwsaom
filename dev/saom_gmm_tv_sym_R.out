@@ -1,0 +1,4 @@
+GMoM statistics: egoX_gmm simX_gmm 
+theta (rate1 rate2 outdegree transTriads), mean over 5 seeds:
+[1]  2.302  1.414 -1.923  1.003
+max tconv: 0.125 0.108 0.128 0.183 0.064 

@@ -73,11 +73,11 @@ program define _nwsaom_rates_check
 			error 198
 		}
 		if (`haspresent' & !`tm') | `hastimed' | `hasmiss' {
-			di "{p 0 0 2}{err}the rate effects of a model with a behavior cannot yet be combined with {bf:present()}, {bf:joinat()}/{bf:leaveat()}, {bf:missnet()} or {bf:missbeh()}.{p_end}"
+			di "{p 0 0 2}{err}the rate effects of a model with a behavior are not implemented together with {bf:present()}, {bf:joinat()}/{bf:leaveat()}, {bf:missnet()} or {bf:missbeh()}.{p_end}"
 			error 198
 		}
 		if `nsr' > 0 {
-			di "{p 0 0 2}{err}the structural rate effects of the network (outrate, ...) cannot yet be combined with {bf:behavior()}; the behavior's own rate effects are {bf:behrate()}.{p_end}"
+			di "{p 0 0 2}{err}the structural rate effects of the network (outrate, ...) are not implemented together with {bf:behavior()}; the behavior's own rate effects are {bf:behrate()}.{p_end}"
 			error 198
 		}
 		if `tm' & `hasbr' {

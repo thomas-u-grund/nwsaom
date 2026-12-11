@@ -1372,6 +1372,8 @@ RSiena name & Network / context & Validated & nwsaom option\\
 \opt{agreetrans} & gmm (one-mode network) & siena07 & \opt{gmm(agreetrans)}\\
 \opt{egoX\_gmm} & gmm (one-mode network) + constant covariate & siena07 & \opt{gmm(egox:var)}\\
 \opt{simX\_gmm} & gmm (one-mode network) + constant covariate & siena07 & \opt{gmm(simx:var)}\\
+\opt{egoX\_gmm} & gmm (one-mode network) + changing covariate & siena07 & \opt{gmm(egox:name) with tvcov()}\\
+\opt{simX\_gmm} & gmm (one-mode network) + changing covariate & siena07 & \opt{gmm(simx:name) with tvcov()}\\
 \opt{egoX\_gmm} & gmm (one-mode network) + a behavior variable & siena07 & \opt{gmm(egox:behavior)}\\
 \opt{simX\_gmm} & gmm (one-mode network) + a behavior variable & siena07 & \opt{gmm(simx:behavior)}\\
 \opt{avSim\_gmm} & gmm (behavior) + another network & siena07 & \opt{gmm(avsim)}\\
@@ -1391,6 +1393,8 @@ RSiena name & Network / context & Validated & nwsaom option\\
 \opt{totXAlt} & non-directed network + ?yyyyyy + ?zzzzzz & siena07 & \opt{behtotxalt(var)}\\
 \opt{avSameXAlt} & non-directed network + ?yyyyyy + ?zzzzzz & siena07 & \opt{behavsamexalt(var)}\\
 \opt{totSameXAlt} & non-directed network + ?yyyyyy + ?zzzzzz & siena07 & \opt{behtotsamexalt(var)}\\
+\opt{egoX\_gmm} & gmm (non-directed network) + changing covariate & siena07 & \opt{gmm(egox:name) with tvcov()}\\
+\opt{simX\_gmm} & gmm (non-directed network) + changing covariate & siena07 & \opt{gmm(simx:name) with tvcov()}\\
 \opt{egoX\_gmm} & gmm (non-directed network) + a behavior variable & siena07 & \opt{gmm(egox:behavior)}\\
 \opt{simX\_gmm} & gmm (non-directed network) + a behavior variable & siena07 & \opt{gmm(simx:behavior)}\\
 \opt{from\_gmm} & gmm (non-directed network) + another network & siena07 & \opt{nwsaom multinet sym1, gmm(from)}\\

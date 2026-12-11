@@ -6,7 +6,7 @@ program define _nwsaom_gmm
 		syntax, CMD(string asis)
 		local c = lower(`"`cmd'"')
 		local bad ""
-		foreach o in ml structural ratecov fix tvcov endow creation {
+		foreach o in ml structural ratecov fix endow creation {
 			if regexm(`"`c'"', "[ ,]`o'[ (,]") | regexm(`"`c'"', "[ ,]`o'$") local bad "`bad' `o'"
 		}
 		if "`bad'" != "" {
@@ -29,6 +29,26 @@ program define _nwsaom_gmm
 		local nocen = regexm(`"`c'"', "[ ,]nocenter[ ,]") | regexm(`"`c'"', "[ ,]nocenter$")
 		local unc ""
 		if regexm(`"`cmd'"', "[uU][nN][cC][eE][nN][tT][eE][rR][eE][dD][ ]*\(([^)]*)\)") local unc = regexs(1)
+		// the covariates of tvcov(): each is named after its first variable without trailing digits
+		local tvstems ""
+		if regexm(`"`cmd'"', "[tT][vV][cC][oO][vV][ ]*\(([^)]*)\)") {
+			local tvl = regexs(1)
+			while `"`tvl'"' != "" {
+				local bar = strpos(`"`tvl'"', "|")
+				if `bar' > 0 {
+					local grp = strtrim(substr(`"`tvl'"', 1, `bar' - 1))
+					local tvl = strtrim(substr(`"`tvl'"', `bar' + 1, .))
+				}
+				else {
+					local grp = strtrim(`"`tvl'"')
+					local tvl ""
+				}
+				local fv : word 1 of `grp'
+				local stem = ustrregexra("`fv'", "[0-9]+$", "")
+				if "`stem'" != "" local tvstems `tvstems' `stem'
+			}
+		}
+		global NWSAOM_GMMTV "`tvstems'"
 		global NWSAOM_GMMCTR = 1 - `nocen'
 		global NWSAOM_GMMUNC "`unc'"
 		foreach g of local list {
@@ -57,8 +77,11 @@ program define _nwsaom_gmm
 					continue
 				}
 				if !inlist(lower("`kd'"), "egox", "simx") | "`vn'" == "" {
-					di "{p 0 0 2}{err}gmm(): `g' is not a GMoM statistic; covariate statistics are written egox:varname and simx:varname.{p_end}"
+					di "{p 0 0 2}{err}gmm(): `g' is not a GMoM statistic; covariate statistics are written egox:varname and simx:varname (a covariate of tvcov(): its name).{p_end}"
 					error 198
+				}
+				if `: list vn in tvstems' {
+					continue
 				}
 				capture confirm numeric variable `vn'
 				if _rc {

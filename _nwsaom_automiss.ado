@@ -42,7 +42,7 @@ program define _nwsaom_automiss
 	foreach v of local mbvars {
 		quietly count if missing(`v') in 1/`nodes'
 		if r(N) > 0 {
-			di "{p 0 0 2}{err}behavior variable {bf:`v'} has missing values. A model with several co-evolving behaviors cannot treat missing values yet.{p_end}"
+			di "{p 0 0 2}{err}behavior variable {bf:`v'} has missing values. A model with several co-evolving behaviors is not implemented with missing values in the behaviors.{p_end}"
 			error 416
 		}
 	}

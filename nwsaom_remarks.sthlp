@@ -355,7 +355,7 @@ the option pair {cmd:transtiesendow transtiescreation}, which also works; so do
 {opt outdegreeendow}/{opt outdegreecreation}, {opt reciprocityendow}/{opt reciprocitycreation} and
 {opt linearendow}/{opt linearcreation} (and likewise for the other behavior effects). Splitting an
 effect means naming it in both lists and not giving the plain effect; the plain effect and both of
-its roles together would be exactly collinear, and a single role on its own is not supported yet.
+its roles together would be exactly collinear, and a single role on its own is not implemented.
 For {bf:gwesp}, {opt gwesp(#)} supplies the decay parameter and {cmd:endow(gwesp) creation(gwesp)} the roles
 ({cmd:gwesp(0.69) endow(gwesp) creation(gwesp)}); unlike the effects without a parameter, giving
 {opt gwesp(#)} together with both lists is the split, not a plain-plus-split conflict. Checked against

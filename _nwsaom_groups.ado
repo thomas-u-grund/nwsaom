@@ -19,7 +19,7 @@ program define _nwsaom_groups, rclass
 			error 198
 		}
 		if "`bad'" != "" {
-			di "{err}groups() is not yet combinable with: {bf:`bad'}."
+			di "{err}groups() is not implemented together with: {bf:`bad'}."
 			error 198
 		}
 		if !`multi' | `tm' {

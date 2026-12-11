@@ -72,15 +72,15 @@ program define _nwsaom_precheck_structural
 			error 198
 		}
 		if "`symmetric'" != "" {
-			di "{err}option {bf:structural()} is v1 scope: not yet combinable with {bf:symmetric}."
+			di "{err}{bf:structural()} is implemented for a directed network; it is not implemented together with {bf:symmetric}."
 			error 198
 		}
 		if "`ratecov'" != "" & !`tm' {
-			di "{err}option {bf:structural()} is v1 scope: not yet combinable with {bf:ratecov()}."
+			di "{err}{bf:structural()} is not implemented together with {bf:ratecov()}."
 			error 198
 		}
 		if "`ode'" != "" | "`odc'" != "" | "`rce'" != "" | "`rcc'" != "" {
-			di "{p 0 0 2}{err}option {bf:structural()} is v1 scope: not yet combinable with {bf:outdegreeendow()}/{bf:outdegreecreation()}/{bf:reciprocityendow()}/{bf:reciprocitycreation()} (network endowment/creation).{p_end}"
+			di "{p 0 0 2}{err}{bf:structural()} is not implemented together with {bf:outdegreeendow()}/{bf:outdegreecreation()}/{bf:reciprocityendow()}/{bf:reciprocitycreation()} (network endowment/creation).{p_end}"
 			error 198
 		}
 		confirm matrix `structural'
@@ -122,7 +122,7 @@ program define _nwsaom_precheck_timed
 		if "``opt''" != "" confirm numeric variable ``opt''
 	}
 	foreach opt of local opts {
-		di "{err}{bf:joinat()}/{bf:leaveat()} cannot yet be combined with {bf:`opt'}."
+		di "{err}{bf:joinat()}/{bf:leaveat()} is not implemented together with {bf:`opt'}."
 		error 198
 	}
 end
@@ -164,7 +164,7 @@ program define _nwsaom_precheck_ml
 	version 14
 	syntax , [OPTS(string) OTHER(integer 0)]
 	if `"`opts'"' != "" {
-		di as err "{p 0 0 2}maximum likelihood estimation does not cover endowment/creation effects, present()/joinat()/leaveat() or structural() (here: `=strtrim(`"`opts'"')').{p_end}"
+		di as err "{p 0 0 2}maximum likelihood estimation is not implemented with endowment/creation effects or structural() (RSiena allows structural zeros and ones with it), and RSiena itself refuses it with present()/joinat()/leaveat() (siena07 stops with: Not possible to use maximum likelihood estimation with composition change) (here: `=strtrim(`"`opts'"')').{p_end}"
 		exit 198
 	}
 	if `other' {

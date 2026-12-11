@@ -241,7 +241,7 @@ program define nwsaom_multinet, eclass
 			local __wtm = ("`mn`__s'_`__w'is2mode'" == "true")
 			_nwsaom_nomiss, netobj(`mn`__s'_`__w'netobj') name(`__wname') cmd(nwsaom multinet) tm(`__wtm') actormode(`=cond(`actormode' == 0, 2, `actormode')')
 			if r(nstruct) > 0 & (`__wtm' | "`sym`__s''" != "" | "`behavior'" != "") {
-				di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11) are not yet supported in nwsaom multinet for a two-mode or non-directed network, or together with behavior().{p_end}"
+				di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11) are not implemented in nwsaom multinet for a two-mode or non-directed network, or together with behavior().{p_end}"
 				error 198
 			}
 			if `__w' == 1 local __tm`__s' = `__wtm'

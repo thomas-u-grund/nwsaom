@@ -97,7 +97,7 @@ program _nwsaom_history
 	// supported (the memory comes from the wave graphs, in which a structural one is a tie and a structural zero is not; with groups() from
 	// each group's own waves, see SaomRegHistory()); groups() together with structural codes is refused by _nwsaom_structural.
 	if substr("`f'", 1, 1) == "1" | substr("`f'", 2, 1) == "1" | `"`o'"' != "" | strpos(`"`i'"', "history") {
-		di "{p 0 0 2}{err}{bf:history} is not available yet with behavior(), ml, a non-directed (symmetric) or two-mode network, composition change (present(), joinat(), leaveat()), settings, gmm() or as a component of interact(): it covers one directed one-mode network, network-only, Method of Moments (also with structural codes 10/11 or groups()).{p_end}"
+		di "{p 0 0 2}{err}{bf:history} is not available with behavior(), ml, a non-directed (symmetric) or two-mode network, composition change (present(), joinat(), leaveat()), settings, gmm() or as a component of interact(): it covers one directed one-mode network, network-only, Method of Moments (also with structural codes 10/11 or groups()).{p_end}"
 		exit 198
 	}
 	if substr("`f'", 3, 1) != "1" | `w' < 3 {

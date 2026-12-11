@@ -2186,6 +2186,18 @@ UPDATES = [
  dict(match=dict(shortName='simX_gmm', varType='gmm (one-mode network)', context='continuous variable'),
       set=dict(status='IMPLEMENTED (as gmm(simx:behavior) of nwsaom continuous)', nwsaom_option='nwsaom continuous, gmm(simx:behavior)', nwsaom_roles='gmm', validated='yes',
       notes='Observed statistic 28.1366 equals the siena07 target; estimates as for egoX_gmm.')),
+ dict(match=dict(shortName='egoX_gmm', varType='gmm (one-mode network)', context='changing covariate'),
+      set=dict(status='IMPLEMENTED', nwsaom_option='gmm(egox:name) with tvcov()', nwsaom_roles='gmm', validated='yes',
+      notes='Statistic = centred covariate of the next period times the outdegree (RSiena reads period + 1; the last period of a group takes its own value, RSiena reads past the end of its data there); the hand-computed targets are exact, estimates agree with siena07 within Monte Carlo error.')),
+ dict(match=dict(shortName='egoX_gmm', varType='gmm (non-directed network)', context='changing covariate'),
+      set=dict(status='IMPLEMENTED', nwsaom_option='gmm(egox:name) with tvcov()', nwsaom_roles='gmm', validated='yes',
+      notes='Statistic = centred covariate of the next period times the outdegree (RSiena reads period + 1; the last period of a group takes its own value, RSiena reads past the end of its data there); the hand-computed targets are exact, estimates agree with siena07 within Monte Carlo error. Non-directed: estimates compared with siena07 (modelType 2) as well.')),
+ dict(match=dict(shortName='simX_gmm', varType='gmm (one-mode network)', context='changing covariate'),
+      set=dict(status='IMPLEMENTED', nwsaom_option='gmm(simx:name) with tvcov()', nwsaom_roles='gmm', validated='yes',
+      notes='As egoX_gmm of a changing covariate: similarity of the covariate of the next period.')),
+ dict(match=dict(shortName='simX_gmm', varType='gmm (non-directed network)', context='changing covariate'),
+      set=dict(status='IMPLEMENTED', nwsaom_option='gmm(simx:name) with tvcov()', nwsaom_roles='gmm', validated='yes',
+      notes='As egoX_gmm of a changing covariate: similarity of the covariate of the next period. Non-directed: estimates compared with siena07 (modelType 2) as well.')),
 ]
 def main():
     global UPDATES

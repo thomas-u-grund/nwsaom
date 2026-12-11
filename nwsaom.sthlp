@@ -500,7 +500,8 @@ combination of them, with the weight matrix and the derivative matrix estimated 
 that are new in the period), {cmd:realrecip} (reciprocated ties with one tie present at the start), {cmd:persistrecip} (reciprocated ties present at the start),
 {cmd:realtrans} (transitive triplets i->h->j whose two ties existed at the start and whose closing tie i->j is new), {cmd:agreetrans} (the same with agreement
 i->h, j->h), {cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} (RSiena's {cmd:egoX_gmm} and {cmd:simX_gmm} of a constant covariate: the sum over the actors of the
-covariate times the outdegree, the sum over the ties of the similarity; centred as the covariate effects, see {opt nocenter} and {opt uncentered()}). With
+covariate times the outdegree, the sum over the ties of the similarity; centred as the covariate effects, see {opt nocenter} and {opt uncentered()}); the name of a covariate of
+{opt tvcov()} gives the statistic of a changing covariate (in period p the covariate of the start of the next period, the covariate of its own period in the last period of a group; see {opt tvcov()}). With
 {opt behavior()}: {cmd:egox:behavior} and {cmd:simx:behavior} (the same with the end values of the dependent behavior) and the statistics of the first behavior
 {cmd:avalt}, {cmd:avsim}, {cmd:totalt}, {cmd:maxalt} and {cmd:minalt} (RSiena's {cmd:avAlt_gmm}, {cmd:avSim_gmm}, {cmd:totAlt_gmm}, {cmd:maxAlt_gmm}, {cmd:minAlt_gmm}:
 the effect's statistic on the end network and the end behavior); {cmd:avalt:}{it:#} (likewise {cmd:avsim:}{it:#}, {cmd:totalt:}{it:#}, {cmd:maxalt:}{it:#}, {cmd:minalt:}{it:#}) is the statistic of
@@ -510,7 +511,7 @@ estimation: the rates are estimated as parameters. Needs {opt waves()}. Works wi
 dyads that are missing at either end of the period, as RSiena), with composition change ({opt present()}, {opt joinat()}, {opt leaveat()}) and with {opt groups()}, also with a co-evolving
 behavior and composition change or groups. For a non-directed relation ({opt symmetric}; checked against RSiena for the forcing and the confirmation model, the other model types run but are not
 cross-checked) RSiena has only the statistics of covariates and, with a co-evolving behavior, of the behavior as the covariate: use
-{cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} ({cmd:egox:behavior} and {cmd:simx:behavior} with {opt behavior()}) there. Not with {opt ml}, {opt fix()}, {opt tvcov()} (r(198)), and not
+{cmd:egox:}{it:varname} and {cmd:simx:}{it:varname} ({cmd:egox:behavior} and {cmd:simx:behavior} with {opt behavior()}) there. Not with {opt ml} or {opt fix()} (r(198)), and not
 with a co-evolving behavior together with {opt missnet()} or {opt missbeh()}. The statistics that
 involve a second network are an option of {helpb nwsaom##multinet:nwsaom multinet}. The convergence criteria refer to the weighted moment conditions; the result {cmd:e(gmm)} lists the
 statistics{p_end}
@@ -903,7 +904,7 @@ deprecated: use {cmd:nwsaom multinet}.
 {pstd}
 A user manual and reference (archived at Zenodo, {browse "https://doi.org/10.5281/zenodo.23623807":doi:10.5281/zenodo.23623807}, all versions; also nwsaom_manual.pdf in the {cmd:manual} folder of the
 package source) covers the model, every option, the complete effects
-reference, the validation against siena07 and a list of what RSiena offers that nwsaom does not (yet). See {help nwsaom_remarks} for the full
+reference, the validation against siena07 and a list of what RSiena offers that nwsaom does not implement. See {help nwsaom_remarks} for the full
 effect-derivation library (every effect's own ministep
 formula and how it was verified against RSiena's real source), interaction/multiplex/co-evolution
 mechanics, composition-change/missing-data/structural-zero handling, the full performance

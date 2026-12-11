@@ -27,7 +27,7 @@ program define _nwsaom_chkbin, rclass
 	mata: st_local("__cb_ok", strofreal(SaomStructCheck(`netobj')))
 	if `__cb_ok' {
 		if `wave' == 0 {
-			di "{p 0 0 2}{err}{bf:`cmd'} does not yet support structural zeros and ones (the codes 10 and 11); {bf:`name'} holds such tie values.{p_end}"
+			di "{p 0 0 2}{err}{bf:`cmd'} does not support structural zeros and ones (the codes 10 and 11); {bf:`name'} holds such tie values.{p_end}"
 			error 198
 		}
 		return scalar nstruct = `__cb_nstr'

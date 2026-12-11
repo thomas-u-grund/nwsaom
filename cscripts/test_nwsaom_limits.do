@@ -1,6 +1,6 @@
 * The limits that the help files, the manual and the website state (what stops with which return code, what works), measured on a small
 * example of three groups of 20 actors and three waves: groups() with ml / bayes / structural / two-mode / multinet / tvdyadcov / estat,
-* ml and bayes with missing data and other non-directed model types, nwsaom multinet with missing ties, gmm() with tvcov().
+* ml and bayes with missing data and other non-directed model types, nwsaom multinet with missing ties, gmm() with tvcov() (runs).
 * Return codes only (a refusal is r(198), missing ties in multinet r(416)); the numbers of the fits are not checked.
 cscript
 set linesize 255
@@ -139,11 +139,12 @@ capture estat convergence
 assert _rc == 198
 display "PASS: multinet stops at missing ties and has no composition change"
 
-* ---- gmm() with a changing covariate
+* ---- gmm() with a changing covariate (works since this release; with ml or fix() it stops)
 nwsaom, waves(g1 g2 g3) outdegree reciprocity egox(x) gmm(egox:x) `o'
-capture nwsaom, waves(g1 g2 g3) outdegree reciprocity tvcov(b1 b2 b3) egox(b) gmm(egox:b) `o'
+nwsaom, waves(g1 g2 g3) outdegree reciprocity tvcov(b1 b2 b3) egox(b) gmm(egox:b) `o'
+capture nwsaom, waves(g1 g2 g3) outdegree reciprocity tvcov(b1 b2 b3) egox(b) gmm(egox:b) fix(outdegree) `o'
 assert _rc == 198
-display "PASS: gmm() with tvcov() stops"
+display "PASS: gmm() with tvcov() runs, with fix() it stops"
 
 * ---- two-mode networks (a separate data set: nwset, bipartite replaces the node data)
 nwclear

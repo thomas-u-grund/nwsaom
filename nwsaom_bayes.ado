@@ -43,7 +43,7 @@ program nwsaom_bayes, eclass
 	}
 	if `isg' {
 		if e(has_behavior) == 1 {
-			di as err "{p 0 0 2}nwsaom bayes after a fit with groups() is not yet available with a co-evolving behavior.{p_end}"
+			di as err "{p 0 0 2}nwsaom bayes after a fit with groups() is implemented for networks without a behavior; it is not implemented with a co-evolving behavior.{p_end}"
 			exit 198
 		}
 		_nwsaom_groupsml, check
@@ -59,11 +59,11 @@ program nwsaom_bayes, eclass
 			exit 498
 		}
 		if e(twomode1) == 1 | e(twomode2) == 1 {
-			di as err "{p 0 0 2}nwsaom bayes after nwsaom multinet is not yet available with a two-mode network.{p_end}"
+			di as err "{p 0 0 2}nwsaom bayes after nwsaom multinet is not implemented with a two-mode network.{p_end}"
 			exit 198
 		}
 		if `"`e(cmd)'"' == "nwsaom_multinet" & "$NWSAOM_MNSYM" != "" {
-			di as err "{p 0 0 2}nwsaom bayes after nwsaom multinet is not yet available with a non-directed network.{p_end}"
+			di as err "{p 0 0 2}nwsaom bayes after nwsaom multinet is not implemented with a non-directed network.{p_end}"
 			exit 198
 		}
 	}
@@ -84,7 +84,7 @@ program nwsaom_bayes, eclass
 	if `mn' scalar __nwsaom_sflast = 0
 	else mata: st_numscalar("__nwsaom_sflast", SaomStructLastOn())
 	if scalar(__nwsaom_sflast) == 1 {
-		di as err "{p 0 0 2}nwsaom bayes is not yet available with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
+		di as err "{p 0 0 2}nwsaom bayes is not implemented with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
 		exit 198
 	}
 	if e(behabs) < . {
@@ -114,7 +114,7 @@ program nwsaom_bayes, eclass
 	if !`mn' mata: st_numscalar("__nwsaom_by_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | (rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0 & `=(e(twomode) == 1)' == 0))
 	if `mn' scalar __nwsaom_by_bad = 0
 	if scalar(__nwsaom_by_bad) == 1 | `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
-		di as err "{p 0 0 2}nwsaom bayes does not cover endowment/creation effects, present()/joinat()/leaveat() or structural().{p_end}"
+		di as err "{p 0 0 2}nwsaom bayes is not implemented with endowment/creation effects or structural() after a fit of this kind; with present()/joinat()/leaveat() RSiena refuses it as well, because its Bayesian estimation rests on maximum likelihood estimation, which RSiena refuses with composition change.{p_end}"
 		exit 198
 	}
 	local __nsm_mlmiss ""

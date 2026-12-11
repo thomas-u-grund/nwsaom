@@ -1988,11 +1988,11 @@
    "section": "V."
   },
   "set": {
-   "status": "NOT PLANNED",
-   "nwsaom_option": "",
-   "nwsaom_roles": "eval",
+   "status": "IMPLEMENTED",
+   "nwsaom_option": "gmm(egox:name) with tvcov()",
+   "nwsaom_roles": "gmm",
    "validated": "yes",
-   "notes": "RSiena reads the covariate beyond its last wave in the last period: its own targets differ between runs, nothing reproducible to match."
+   "notes": "Statistic of the covariate of the next period (RSiena reads period + 1; the last period of a group takes its own value, RSiena reads past the end of its data there); hand-computed targets are exact, estimates agree with siena07 within Monte Carlo error."
   }
  },
  {
@@ -2003,11 +2003,11 @@
    "section": "V."
   },
   "set": {
-   "status": "NOT PLANNED",
-   "nwsaom_option": "",
-   "nwsaom_roles": "eval",
+   "status": "IMPLEMENTED",
+   "nwsaom_option": "gmm(simx:name) with tvcov()",
+   "nwsaom_roles": "gmm",
    "validated": "yes",
-   "notes": "As egoX_gmm of a changing covariate."
+   "notes": "Statistic of the covariate of the next period (RSiena reads period + 1; the last period of a group takes its own value, RSiena reads past the end of its data there); hand-computed targets are exact, estimates agree with siena07 within Monte Carlo error."
   }
  },
  {
