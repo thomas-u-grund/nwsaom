@@ -13140,10 +13140,130 @@ void SaomMNAddNetBeh(class SaomModel scalar M, string scalar spec) {
 		exit(198)
 	}
 }
+/* nwsaom multinet with missing tie values and composition change (plugin protocol 430). The waves of every network are imputed as in the single-network fit
+   (last observation carried forward, SaomImputeNetworkWave()); the period masks (missing at either end of the period), the actors present at the start of each period and the joiners /
+   leavers inside a period are kept in externals and handed to the plugin by SaomBatchSetup() for the graphs of the two networks (SaomMNExtra()). */
+void SaomMNExtraReset() {
+	rmexternal("__nwsaom_mn_mw1")
+	rmexternal("__nwsaom_mn_mw2")
+	rmexternal("__nwsaom_mn_mp1")
+	rmexternal("__nwsaom_mn_mp2")
+	rmexternal("__nwsaom_mn_xpres")
+	rmexternal("__nwsaom_mn_xev")
+	rmexternal("__nwsaom_mn_xnp")
+}
+/* appends the missing-tie mask of one wave of network `slot' (called once per wave, in the order of the waves); returns the number of missing ordered pairs */
+real scalar SaomMNAddMiss(pointer(class nw_def scalar) scalar netobj, real scalar slot) {
+	external pointer(real matrix) rowvector __nwsaom_mn_mw1, __nwsaom_mn_mw2
+	real matrix m
+	m = SaomDataMiss(netobj, 0, 2)
+	if (slot == 1) __nwsaom_mn_mw1 = (__nwsaom_mn_mw1, &(m :+ 0))
+	else __nwsaom_mn_mw2 = (__nwsaom_mn_mw2, &(m :+ 0))
+	return(sum(m))
+}
+/* imputes the waves of both networks (in place) and builds the period masks; nothing happens when no tie is missing */
+void SaomMNImputeMiss() {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	external pointer(real matrix) rowvector __nwsaom_mn_mw1, __nwsaom_mn_mw2, __nwsaom_mn_mp1, __nwsaom_mn_mp2
+	pointer(class SaomGraph scalar) rowvector Gs
+	pointer(real matrix) rowvector mw, mp
+	real matrix last
+	real scalar slot, w, P, any_
+	any_ = 0
+	for (slot=1; slot<=2; slot++) {
+		mw = (slot == 1 ? __nwsaom_mn_mw1 : __nwsaom_mn_mw2)
+		for (w=1; w<=cols(mw); w++) if (any(*mw[w] :!= 0)) any_ = 1
+	}
+	if (!any_) return
+	for (slot=1; slot<=2; slot++) {
+		Gs = (slot == 1 ? __nwsaom_mn_Gs1 : __nwsaom_mn_Gs2)
+		mw = (slot == 1 ? __nwsaom_mn_mw1 : __nwsaom_mn_mw2)
+		P = cols(Gs) - 1
+		last = J((*Gs[1]).n, (*Gs[1]).n, 0)
+		for (w=1; w<=P+1; w++) last = SaomImputeNetworkWave(*Gs[w], *mw[w], last)
+		mp = J(1, P, NULL)
+		for (w=1; w<=P; w++) mp[w] = &((*mw[w] :| *mw[w+1]) :+ 0)
+		if (slot == 1) __nwsaom_mn_mp1 = mp
+		else __nwsaom_mn_mp2 = mp
+	}
+}
+/* the actors present at the start of every period (n x P) and the composition events (present(), or joinat() / leaveat() through the externals of SaomTimedFromVars()) */
+void SaomMNSetPresent(real matrix presentPd, real scalar n, real scalar P) {
+	pointer(real matrix) scalar px, pn
+	pointer(real matrix) rowvector compEv
+	real rowvector npres
+	real matrix pm
+	real scalar timed
+	px = crexternal("__nwsaom_mn_xpres")
+	pn = crexternal("__nwsaom_mn_xnp")
+	compEv = J(1, P, NULL)
+	npres = J(1, P, 0)
+	pm = presentPd
+	timed = SaomTimedLoad(n, P, pm, compEv, npres)
+	if (!timed) npres = colsum(pm :!= 0)
+	*px = pm
+	*pn = npres
+	if (timed) {
+		pm = J(1, 1, 0)
+		*crexternal("__nwsaom_mn_xev") = compEv
+	}
+}
+/* called by SaomBatchSetup(): when the graphs are those of a network of the multinet run, the mask dyads, the presence and the composition events of that network */
+real scalar SaomMNExtra(pointer(class SaomGraph scalar) rowvector Gw, real scalar P, real scalar hasmiss, real matrix mdl, real scalar haspres, real matrix presPd, | pointer(real matrix) rowvector compEv) {
+	pointer scalar p1, p2, pm, pp, pe
+	real scalar slot, pd, ok
+	real matrix t
+	slot = 0
+	p1 = findexternal("__nwsaom_mn_Gs1")
+	p2 = findexternal("__nwsaom_mn_Gs2")
+	if (p1 != NULL) if (cols(*p1) > 0 & cols(Gw) > 0) if ((*p1)[1] == Gw[1]) slot = 1
+	if (slot == 0 & p2 != NULL) if (cols(*p2) > 0 & cols(Gw) > 0) if ((*p2)[1] == Gw[1]) slot = 2
+	if (slot == 0) return(0)
+	ok = 0
+	pm = findexternal("__nwsaom_mn_mp" + strofreal(slot))
+	if (pm != NULL) if (cols(*pm) == P) {
+		mdl = J(0, 3, 0)
+		for (pd=1; pd<=P; pd++) {
+			t = SaomMaskToDyadList(*(*pm)[pd])
+			if (rows(t) > 0) mdl = mdl \ (J(rows(t), 1, pd), t)
+		}
+		hasmiss = 1
+		ok = 1
+	}
+	pp = findexternal("__nwsaom_mn_xpres")
+	if (pp != NULL) if (cols(*pp) == P) {
+		haspres = 1
+		presPd = *pp
+		ok = 1
+		pe = findexternal("__nwsaom_mn_xev")
+		if (pe != NULL & args() >= 7) if (cols(*pe) == P) compEv = *pe
+	}
+	return(ok)
+}
+/* 1 when the current multinet run has missing ties or composition change */
+real scalar SaomMNHasExtra() {
+	return(findexternal("__nwsaom_mn_mp1") != NULL | findexternal("__nwsaom_mn_mp2") != NULL | findexternal("__nwsaom_mn_xpres") != NULL)
+}
+/* the actors that can act in each period (active at the start, time-integrated when actors join or leave inside it): the compensator of the rate scores, and the starting rates */
+real rowvector SaomMNNPres(real scalar n, real scalar P) {
+	pointer scalar pn
+	pn = findexternal("__nwsaom_mn_xnp")
+	if (pn != NULL) if (cols(*pn) == P) return(*pn)
+	return(J(1, P, n))
+}
+/* the missing-tie masks of network `slot' as the pointer array SaomUpDownFlags() takes (empty without missing ties) */
+pointer(real matrix) rowvector SaomMNMasks(real scalar slot) {
+	pointer scalar pm
+	pm = findexternal("__nwsaom_mn_mp" + strofreal(slot))
+	if (pm == NULL) return(J(1, 0, NULL))
+	return(*pm)
+}
+
 struct SaomMNCtx {
 	real scalar P, n, p1, p2, p
 	real matrix target		// P x p
 	real rowvector tr1, tr2		// observed distances per period
+	real rowvector npres		// actors that can act per period (n without composition change)
 }
 struct SaomMNFit {
 	real rowvector par, tconv
@@ -13190,7 +13310,7 @@ void SaomMNConstraintSend() {
 		u = J(2, 0, 0)
 		if (st_global("NWSAOM_NOALLOWONLY") == "" & st_global("NWSAOM_MNSYM") == "" & SaomNativePluginVersion() >= 161 & cols(__nwsaom_mn_Gs1) > 1 & cols(__nwsaom_mn_Gs1) == cols(__nwsaom_mn_Gs2)) {
 			W = cols(__nwsaom_mn_Gs1) - 1
-			u = (SaomUpDownFlags(__nwsaom_mn_Gs1, W, 0, J(1, 0, NULL)) \ SaomUpDownFlags(__nwsaom_mn_Gs2, W, 0, J(1, 0, NULL)))
+			u = (SaomUpDownFlags(__nwsaom_mn_Gs1, W, cols(SaomMNMasks(1)) > 0, SaomMNMasks(1)) \ SaomUpDownFlags(__nwsaom_mn_Gs2, W, cols(SaomMNMasks(2)) > 0, SaomMNMasks(2)))
 		}
 		pu = crexternal("__nwsaom_mn_ud")
 		*pu = u
@@ -13369,8 +13489,8 @@ void SaomMNSimManyCB(struct SaomMNCtx scalar C, real rowvector par, real scalar 
 		Sp[., ((pd-1)*ptot+1)..((pd-1)*ptot+p)] = (sc1, sc2)
 		Z[., p+pd] = out[., base+2*p1+1] :- C.tr1[pd]
 		Z[., p+P+pd] = out[., b2+2*p2+1] :- C.tr2[pd]
-		S[., p+pd] = out[., base+2*p1+2] :/ r1[pd] :- n
-		S[., p+P+pd] = out[., b2+2*p2+2] :/ r2[pd] :- n
+		S[., p+pd] = out[., base+2*p1+2] :/ r1[pd] :- C.npres[pd]
+		S[., p+P+pd] = out[., b2+2*p2+2] :/ r2[pd] :- C.npres[pd]
 		Zp[., (pd-1)*ptot+p+pd] = Z[., p+pd]
 		Zp[., (pd-1)*ptot+p+P+pd] = Z[., p+P+pd]
 		Sp[., (pd-1)*ptot+p+pd] = S[., p+pd]
@@ -13439,11 +13559,16 @@ struct SaomMNFit scalar SaomEstimateMN(pointer(class SaomGraph scalar) rowvector
 	p1 = M1.nparam()
 	p2 = M2.nparam()
 	C.P = P; C.n = n; C.p1 = p1; C.p2 = p2; C.p = p1 + p2
+	C.npres = SaomMNNPres(n, P)
 	if (!SaomNativeAvailable()) {
 		errprintf("{p 0 2 2}nwsaom multinet needs the native plugin (there is no Mata engine for several networks).{p_end}\n")
 		exit(198)
 	}
 	ver = SaomNativePluginVersion()
+	if (SaomMNHasExtra() & ver < 430) {
+		errprintf("{p 0 2 2}nwsaom multinet with missing ties or composition change needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
 	if ((args() >= 10 ? (sym1 | sym2) : 0) & ver < 62) {
 		errprintf("{p 0 2 2}nwsaom multinet with a non-directed network needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
@@ -13496,6 +13621,10 @@ struct SaomMNFit scalar SaomEstimateMN(pointer(class SaomGraph scalar) rowvector
 	for (pd=1; pd<=P; pd++) {
 		rate10[pd] = n * (0.2 + 2 * C.tr1[pd]) / (nfree1 + 1)
 		rate20[pd] = n * (0.2 + 2 * C.tr2[pd]) / (nfree2 + 1)
+		if (C.npres[pd] < n) {		// composition change: the actors that can act (RSiena's starting rate)
+			rate10[pd] = SaomRateStart(C.npres[pd], C.tr1[pd])
+			rate20[pd] = SaomRateStart(C.npres[pd], C.tr2[pd])
+		}
 	}
 	if (dogmm) {
 		if (strtoreal(st_global("NWSAOM_TRACE")) == 5) st_matrix("__nwsaom_tr_target", C.target)
@@ -13542,6 +13671,7 @@ struct SaomMNBCtx {
 	real scalar P, n, p1, p2, pb, p
 	real matrix target		// P x p
 	real rowvector tr1, tr2, trb		// observed distances per period
+	real rowvector npres		// actors that can act per period (n without composition change)
 }
 struct SaomMNBFit {
 	real rowvector par, tconv
@@ -13612,9 +13742,9 @@ void SaomMNBSimManyCB(struct SaomMNBCtx scalar C, real rowvector par, real scala
 		Z[., p+pd] = out[., base+2*p1+1] :- C.tr1[pd]
 		Z[., p+P+pd] = out[., b2+2*p2+1] :- C.tr2[pd]
 		Z[., p+2*P+pd] = out[., b3+2*pb+1] :- C.trb[pd]
-		S[., p+pd] = out[., base+2*p1+2] :/ r1[pd] :- n
-		S[., p+P+pd] = out[., b2+2*p2+2] :/ r2[pd] :- n
-		S[., p+2*P+pd] = out[., b3+2*pb+2] :/ rb[pd] :- n
+		S[., p+pd] = out[., base+2*p1+2] :/ r1[pd] :- C.npres[pd]
+		S[., p+P+pd] = out[., b2+2*p2+2] :/ r2[pd] :- C.npres[pd]
+		S[., p+2*P+pd] = out[., b3+2*pb+2] :/ rb[pd] :- C.npres[pd]
 		Zp[., (pd-1)*ptot+p+pd] = Z[., p+pd]
 		Zp[., (pd-1)*ptot+p+P+pd] = Z[., p+P+pd]
 		Zp[., (pd-1)*ptot+p+2*P+pd] = Z[., p+2*P+pd]
@@ -13648,6 +13778,11 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	p2 = M2.nparam()
 	pb = Mbeh.nparam()
 	C.P = P; C.n = n; C.p1 = p1; C.p2 = p2; C.pb = pb; C.p = p1 + p2 + pb
+	C.npres = J(1, P, n)
+	if (SaomMNHasExtra()) {
+		errprintf("{p 0 2 2}nwsaom multinet with a behavior does not yet treat missing ties or composition change.{p_end}\n")
+		exit(198)
+	}
 	if (!SaomNativeAvailable()) {
 		errprintf("{p 0 2 2}nwsaom multinet needs the native plugin (there is no Mata engine for several networks).{p_end}\n")
 		exit(198)
@@ -17899,6 +18034,18 @@ void SaomBatchSetup(pointer(class SaomGraph scalar) rowvector Gwaves, real scala
 	real matrix bsm
 	string rowvector names
 	string scalar origframe, argstr
+	real scalar hasmiss0, haspresent0, mnx
+	real matrix missDyadsPd0, presentPd0
+	pointer(real matrix) rowvector compEv0
+
+	// protocol 430: a network of an nwsaom multinet run with missing ties or composition change gets its masks, presence and events here (the caller's own arguments are restored at the end)
+	hasmiss0 = hasmiss; missDyadsPd0 = missDyadsPd; haspresent0 = haspresent; presentPd0 = presentPd
+	if (args() >= 18) compEv0 = compEv
+	mnx = 0
+	if (findexternal("__nwsaom_mn_Gs1") != NULL & SaomMNHasExtra()) {
+		if (args() >= 18) mnx = SaomMNExtra(Gwaves, P, hasmiss, missDyadsPd, haspresent, presentPd, compEv)
+		else mnx = SaomMNExtra(Gwaves, P, hasmiss, missDyadsPd, haspresent, presentPd)
+	}
 
 	n = (*Gwaves[1]).n
 	E = J(0, 3, 0)
@@ -17988,6 +18135,10 @@ void SaomBatchSetup(pointer(class SaomGraph scalar) rowvector Gwaves, real scala
 	stata("plugin call saomnativesim " + invtokens(names) + ", " + char(34) + argstr + char(34))
 	st_framecurrent(origframe)
 	stata("capture frame drop __saom_batch")
+	if (mnx) {
+		hasmiss = hasmiss0; missDyadsPd = missDyadsPd0; haspresent = haspresent0; presentPd = presentPd0
+		if (args() >= 18) compEv = compEv0
+	}
 }
 
 /* K replicates at the given parameters. condmode=0: K x (2*(pNet+pBeh)

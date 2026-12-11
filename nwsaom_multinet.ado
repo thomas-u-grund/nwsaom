@@ -156,12 +156,12 @@ program define nwsaom_multinet, eclass
 		local __mn_cmdline = trim(substr(`"`__mn_cmdline'"', 2, .))
 	}
 	local __mn_cmdline `"nwsaom multinet, `__mn_cmdline'"'
-	syntax , NET1(string) NET2(string) [ GMM(string) ML MLOPTIONS(string) RMOPTIONS(string) NOCONSTRaints NOALLOWonly EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) ///
+	syntax , NET1(string) NET2(string) [ GMM(string) ML MLOPTIONS(string) RMOPTIONS(string) NOCONSTRaints NOALLOWonly EFF1(string) EFF2(string) CROSS1(string) CROSS2(string) SYM1 SYM2 BEHavior(string) BEHEFF1(string) BEHEFF2(string) BEHEFF12(string) BEHEFF21(string) MISSBEH(string) BEHINT(string) THETA0(numlist) FIX(string) TVCOV(string) PRESENT(string) JOINAT(string) LEAVEAT(string) ///
 		K0(integer 0) K3(integer 1000) FIRSTG(real 0.2) seed(integer -1) ACTORmode(integer 2) * ]
 	_nwsaom_rmopts, opts(`rmoptions') ml(`ml') gmm(`gmm')
 	local __gmmitems ""
 	if `"`gmm'"' != "" {
-		if "`ml'`behavior'`theta0'`fix'`tvcov'" != "" {
+		if "`ml'`behavior'`theta0'`fix'`tvcov'`present'`joinat'`leaveat'" != "" {
 			di "{p 0 0 2}{err}gmm() is available for two networks (one-mode, non-directed with sym1/sym2, or one two-mode) without behavior(), ml, theta0(), fix() and tvcov().{p_end}"
 			error 198
 		}
@@ -230,6 +230,32 @@ program define nwsaom_multinet, eclass
 	local __tmany = 0
 	local __mnsc 0
 	mata: SaomStructReset()
+	// missing tie values and composition change (Method of Moments): the masks, the imputed waves, the actors present in each period
+	mata: SaomMNExtraReset()
+	mata: __nwsaom_mn_mw1 = J(1, 0, NULL)
+	mata: __nwsaom_mn_mw2 = J(1, 0, NULL)
+	local __mnmiss = 0
+	local __mnmisscount ""
+	capture mata: mata drop __nwsaom_compstart __nwsaom_compev
+	local __mnhpr = 0
+	if "`present'" != "" & "`joinat'`leaveat'" != "" {
+		di "{p 0 0 2}{err}{bf:joinat()}/{bf:leaveat()} and {bf:present()} are alternatives: give the actors' joining and leaving times, or their presence at each wave, not both.{p_end}"
+		error 198
+	}
+	if "`present'`joinat'`leaveat'" != "" {
+		if "`ml'" != "" {
+			di "{p 0 0 2}{err}maximum likelihood estimation does not cover present()/joinat()/leaveat().{p_end}"
+			error 198
+		}
+		if "`behavior'" != "" {
+			di "{p 0 0 2}{err}nwsaom multinet does not yet combine present()/joinat()/leaveat() with behavior().{p_end}"
+			error 198
+		}
+		foreach __o in joinat leaveat {
+			if "``__o''" != "" confirm numeric variable ``__o''
+		}
+		local __mnhpr = 1
+	}
 	forvalues __s = 1/2 {
 		local __tm`__s' = 0
 		forvalues __w = 1/`nw`__s'' {
@@ -239,8 +265,19 @@ program define nwsaom_multinet, eclass
 			local __mnsc_`__s'_`__w' = r(nstruct)
 			local __mnsc = `__mnsc' + r(nstruct)
 			local __wtm = ("`mn`__s'_`__w'is2mode'" == "true")
-			_nwsaom_nomiss, netobj(`mn`__s'_`__w'netobj') name(`__wname') cmd(nwsaom multinet) tm(`__wtm') actormode(`=cond(`actormode' == 0, 2, `actormode')')
-			if r(nstruct) > 0 & (`__wtm' | "`sym`__s''" != "" | "`behavior'" != "") {
+			if `__wtm' | "`sym`__s''" != "" | "`behavior'" != "" | "`ml'" != "" {
+				_nwsaom_nomiss, netobj(`mn`__s'_`__w'netobj') name(`__wname') cmd(nwsaom multinet) tm(`__wtm') actormode(`=cond(`actormode' == 0, 2, `actormode')')
+			}
+			else {
+				mata: st_local("__mk", strofreal(SaomMNAddMiss(`mn`__s'_`__w'netobj', `__s')))
+				local __mnmisscount "`__mnmisscount' `__mk'"
+				if `__mk' > 0 local __mnmiss = 1
+				if `__mk' > 0 & `__mnsc_`__s'_`__w'' > 0 {
+					di "{p 0 0 2}{err}network {bf:`__wname'} has missing tie values and structural zeros or ones (the codes 10 and 11); nwsaom multinet does not yet combine the two.{p_end}"
+					error 198
+				}
+			}
+			if `__mnsc_`__s'_`__w'' > 0 & (`__wtm' | "`sym`__s''" != "" | "`behavior'" != "") {
 				di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11) are not yet supported in nwsaom multinet for a two-mode or non-directed network, or together with behavior().{p_end}"
 				error 198
 			}
@@ -361,6 +398,40 @@ program define nwsaom_multinet, eclass
 			if !`__tmany' local __nA`__s' = `mn`__s'_`__w'nodes'
 			mata: SaomMNAddWave(`mn`__s'_`__w'netobj', `nodes', `__s', `__tm`__s'', `actormode', `__nA`__s'', `=cond(`__mnsc_`__s'_`__w'' > 0, 100*(`__s'-1)+`__w', 0)')
 		}
+	}
+	if `__mnmiss' {
+		mata: SaomMNImputeMiss()
+		di "{p 0 6 2}{txt}note: the networks have missing tie values (waves of network 1 then of network 2: {res}`=strtrim("`__mnmisscount'")'{txt} ordered pairs). They are treated as missing, as in RSiena: imputed for the simulation and left out of the statistics. To treat them as no tie, set them to 0 before the fit ({help nwrecode}).{p_end}"
+	}
+	if `__mnhpr' {
+		if `__tmany' {
+			di "{p 0 0 2}{err}present()/joinat()/leaveat() cannot yet be combined with a two-mode network in nwsaom multinet.{p_end}"
+			error 198
+		}
+		if `__mnsc' > 0 {
+			di "{p 0 0 2}{err}present()/joinat()/leaveat() cannot yet be combined with structural zeros or ones in nwsaom multinet.{p_end}"
+			error 198
+		}
+		if "`joinat'`leaveat'" != "" mata: SaomTimedFromVars(`nodes', `nw1', "`joinat'", "`leaveat'")
+		else {
+			if `: word count `present'' != `nw1' {
+				di "{p 0 0 2}{err}option {bf:present()} must supply exactly `nw1' variable name(s), one per wave, in the same temporal order.{p_end}"
+				error 198
+			}
+			mata: __nwsaom_presentmat = J(`nodes', `nw1', 1)
+			local __iw 0
+			foreach __v of local present {
+				local ++__iw
+				confirm variable `__v'
+				capture assert inlist(`__v', 0, 1) in 1/`nodes'
+				if _rc {
+					di "{p 0 0 2}{err}option {bf:present()} variables must be coded 0/1 (0=absent, 1=present) - `__v' has a value outside 0 and 1.{p_end}"
+					error 198
+				}
+				mata: __nwsaom_presentmat[., `__iw'] = st_data(1::`nodes', "`__v'")
+			}
+		}
+		mata: SaomMNSetPresent(__nwsaom_presentmat[., 1..(cols(__nwsaom_presentmat) - 1)], `nodes', `=`nw1'-1')
 	}
 	if `__mnsc' > 0 mata: SaomStructBuild(`nw1', `nodes')
 	if "`behavior'" != "" {
