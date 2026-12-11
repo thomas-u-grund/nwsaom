@@ -42,11 +42,7 @@ program nwsaom_bayes, eclass
 		local gm_nw = e(nwaves)
 	}
 	if `isg' {
-		if e(has_behavior) == 1 {
-			di as err "{p 0 0 2}nwsaom bayes after a fit with groups() is implemented for networks without a behavior; it is not implemented with a co-evolving behavior.{p_end}"
-			exit 198
-		}
-		_nwsaom_groupsml, check
+		_nwsaom_groupsml, check `=cond(e(has_behavior) == 1, "behavior", "")'
 	}
 	if !inlist(`"`e(cmd)'"', "nwsaom", "nwsaom_bayes", "nwsaom_multinet") {
 		di as err "nwsaom bayes works on the model of the last nwsaom fit; run nwsaom first."
@@ -107,6 +103,12 @@ program nwsaom_bayes, eclass
 		}
 		local symval = 4
 	}
+	if !`mn' & e(nbeh) < . {
+		if e(nbeh) > 1 {
+			di as err "{p 0 0 2}nwsaom bayes is not available with several co-evolving behaviors.{p_end}"
+			exit 198
+		}
+	}
 	if !`mn' & ((e(twomode) == 1 & e(has_behavior) == 1) | `"`e(ratecov)'"' != "") {
 		di as err "{p 0 0 2}nwsaom bayes covers one directed one-mode network, one non-directed network of the forcing model or one two-mode network, with at most one co-evolving behavior (not for a two-mode network), without rate covariates.{p_end}"
 		exit 198
@@ -114,6 +116,10 @@ program nwsaom_bayes, eclass
 	if !`mn' mata: st_numscalar("__nwsaom_by_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | (rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0 & `=(e(twomode) == 1)' == 0))
 	if `mn' scalar __nwsaom_by_bad = 0
 	if scalar(__nwsaom_by_bad) == 1 | `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
+		if `"`e(groupvar)'"' != "" & `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
+			di as err "{p 0 0 2}Not possible to use maximum likelihood estimation with composition change.{p_end}"
+			exit 198
+		}
 		di as err "{p 0 0 2}nwsaom bayes is not implemented with endowment/creation effects or structural() after a fit of this kind; with present()/joinat()/leaveat() RSiena refuses it as well, because its Bayesian estimation rests on maximum likelihood estimation, which RSiena refuses with composition change.{p_end}"
 		exit 198
 	}
@@ -460,7 +466,11 @@ program nwsaom_bayes, eclass
 				local nmk "rate_period`pk'"
 			}
 			else if `mb' & `k' > `K' + 2 * `nper' local nmk "brate_period`=`k'-`K'-2*`nper''"
-			else local nmk "`=cond(`mn', "net2rate", "brate")'_period`=`k'-`K'-`nper''"
+			else {
+				local pk = `k' - `K' - `nper'
+				if `isg' local pk : word `pk' of `pnames'
+				local nmk "`=cond(`mn', "net2rate", "brate")'_period`pk'"
+			}
 			local nmk = abbrev("`nmk'", 12)
 			di as txt %12s "`nmk'" " {c |}" as res %11.4f `mean'[1, `k'] %11.4f `sd'[1, `k'] %12.4f `QQ'[1, `k'] %12.4f `QQ'[3, `k'] %11.4f `QQ'[2, `k'] %6.0f `EQ'[1, `k']
 		}

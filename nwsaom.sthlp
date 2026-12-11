@@ -73,9 +73,10 @@ patterns ({cmd:waves(glasgow*)}, {cmd:waves(w1-w3)}), which expand in the order 
 spelling{p_end}
 {synopt:{opt groups(varname)}}Joint estimation of several groups (RSiena's {cmd:sienaGroupCreate()} + {cmd:siena07()}): the actors of all groups are the observations of the data set, {it:varname}
 gives the group of each actor, and every wave network has no ties between groups. The effects are shared by all groups, every period of every group has its own rate (also of a behavior). Works with
-actor and dyadic covariates, changing covariates, a behavior, composition change, missing data and interactions; {opt ml} and {cmd:nwsaom bayes} for a directed network without a behavior. Stops with
+actor and dyadic covariates, changing covariates, a behavior, composition change, missing data and interactions; {opt ml} and {cmd:nwsaom bayes} for a directed network or a non-directed network of
+the forcing model, with at most one behavior. Stops with
 r(198):
-{opt ml}/{cmd:nwsaom bayes} with a behavior or composition change, structural zeros and ones, two-mode networks, {cmd:nwsaom multinet}, {cmd:tvdyadcov()}. See
+{opt ml}/{cmd:nwsaom bayes} with composition change or several behaviors, structural zeros and ones, two-mode networks, {cmd:nwsaom multinet}, {cmd:tvdyadcov()}. See
 {help nwsaom_remarks##groups:Several groups}{p_end}
 {synopt:{opt gwaves(spec)}}With {opt groups()}: the waves of the groups when they differ, e.g. {cmd:gwaves(2: 1 2 | 3: 2 3)} (group value, colon, indices into {opt waves()}); a group not named has all
 waves{p_end}
@@ -573,8 +574,8 @@ parameters{p_end}
 {synopt:{opt k3(int)}}Phase-3 replicate count (convergence diagnostics and the covariance matrix e(V)); default 1,000{p_end}
 {synopt:{opt ml}}estimate by maximum likelihood (Robbins-Monro on the likelihood of the augmented data) instead of the method of moments (one directed network with at most one behavior, one
 non-directed network of the forcing model, one two-mode network (no behavior), or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior
-values are allowed for a directed network (not for a non-directed or a two-mode network: r(198); {cmd:multinet} stops at missing ties: r(416)); with {opt groups()} for a directed network without
-behavior, also with missing
+values are allowed for a directed network (not for a non-directed or a two-mode network: r(198); {cmd:multinet} stops at missing ties: r(416)); with {opt groups()} for a directed network (with at
+most one behavior) or a non-directed network of the forcing model, also with missing
 ties: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change, the other non-directed model types, endowment/creation effects, rate
 covariates,
 structural zeros and ones); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
