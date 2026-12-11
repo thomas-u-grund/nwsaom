@@ -5,6 +5,10 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Missing ties in a two-mode network.** `nwsaom` treats missing cells (Stata missing values in the matrix, or a 0/1 actors-by-events `missnet()` matrix per wave) of a two-mode network as RSiena does, for the Method of Moments, `ml` and `nwsaom bayes`. The prior density of the start values follows RSiena 1.6.14.
+- **A behavior of the second node set (the events) of a two-mode network** (RSiena `sienaDependent(type = "behavior", nodeSet = ...)`), recognised from the data (values for the events, missing for every actor). Effects: `linear`, `quadratic`, `behshape()`, `behx()` with endowment/creation, and `behaltx` / `netbeh(altsqx)` for the network; the effects tied to the network direction are refused with r(198). Not with `ml`, `nwsaom bayes`, rate covariates, several behaviors, `estat gof`/`simulate` or `nwsaom multinet` (still refused). Needs the native plugin of protocol 430.
+
 ## [1.13.1] - 2026-12-11
 
 ### Changed

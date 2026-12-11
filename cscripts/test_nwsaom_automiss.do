@@ -128,8 +128,9 @@ assert _rc == 416
 mata: T = (A[1..50, 1..8] :== 1) :* 1.0; T[1..5, 1] = J(5, 1, 1); U = T; U[6..9, 2] = J(4, 1, 1); T[2, 2] = .
 nwset, mat(T) bipartite name(t1) nooutput
 nwset, mat(U) bipartite name(t2) nooutput
-capture noisily nwsaom, waves(t1 t2) outdegree seed(1)
-assert _rc == 198
+* a two-mode network with a missing tie is fitted (see test_nwsaom_tmmiss)
+capture noisily nwsaom, waves(t1 t2) outdegree seed(1) k3(50)
+assert _rc == 0 & "`e(missnet)'" == "_nwdata"
 di "PASS unsupported combinations stop"
 
 di "test_nwsaom_automiss: ALL PASSED"

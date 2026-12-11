@@ -92,7 +92,10 @@ ignored): {cmd:egosqx()} (actors), {cmd:altsqx()} (events),
 {cmd:netx(altindist2 totindist2 simegoindist2 sameegoindist2 crossxoutact samexcycle4 avgroupegox totgroupegox:}{it:var}{cmd:)} on the actor mode,
 {cmd:netx(sameinxcycle4 homxoutact2:}{it:var}{cmd:)} on the event mode ({cmd:homxoutact2} needs {cmd:xparam(3)} for RSiena's default); a {cmd:tvcov()} covariate works in all of
 them ({cmd:avgroupegox/totgroupegox} only with {cmd:tvcov()}, as in RSiena). RSiena's {cmd:sameXOutAct}/{cmd:diffXOutAct} cannot be evaluated by siena07 in a two-mode network and
-are not offered. Missing ties of a two-mode network (a Stata missing value in the affiliation matrix, or a 0/1 {it:na} x {it:ne} matrix per wave in {opt missnet()}, one row per actor and one column per event) are treated as RSiena treats them: imputed for the simulation, left out of the statistics; also with {opt ml} and {cmd:nwsaom bayes}.
+are not offered. With {opt behavior()} the behavior belongs to the actors (one value per actor; the rows of the events are ignored) or, when its values are given for the events only (missing for every actor),
+to the events, as RSiena's behavior on the second node set: the actors change their ties to the events, the events change their behavior. The behavior of the events has RSiena's generic behavior effects
+({opt linear}, {opt quadratic}, {opt behshape()}, {opt behx()} and their endowment/creation versions) and acts on the network through {opt behaltx} and {opt netbeh(altsqx)} (the alter effects); the effects tied to the direction of the
+network ({opt avalt}, {opt avsim}, {opt behsim}, {opt behegox}) do not exist for it (r(198)), and it is not available with {opt ml}, {cmd:nwsaom bayes}, rate covariates, several behaviors or {cmd:estat gof}/{cmd:simulate}. Missing ties of a two-mode network (a Stata missing value in the affiliation matrix, or a 0/1 {it:na} x {it:ne} matrix per wave in {opt missnet()}, one row per actor and one column per event) are treated as RSiena treats them: imputed for the simulation, left out of the statistics; also with {opt ml} and {cmd:nwsaom bayes}.
 See {help nwsaom_remarks##twomode:Two-mode networks}{p_end}
 
 {syntab:Baseline network effects}
@@ -728,8 +731,8 @@ state, as RSiena. {opt sym1} / {opt sym2} declare the first / second network non
 siena07.
 {bf:A two-mode network.} One of the two networks may be two-mode ({cmd:nwset, bipartite}, detected from the data): its actors (the mode given by {opt actormode()}, default 2 = the rows)
 choose among the events, and the other network is a one-mode network among the same actors. See {help nwsaom_remarks##twomode:the remarks on two-mode networks}.
-{bf:A two-mode network and a behavior.} With {opt behavior()} the behavior belongs to the actors (RSiena: a behavior on the node set of the actors; a behavior of the events has no
-network effects in RSiena and is not offered: a behavior variable with values for the event nodes only stops with r(198)). The events never change a behavior value and do not enter its mean, range or
+{bf:A two-mode network and a behavior.} With {opt behavior()} the behavior belongs to the actors (RSiena: a behavior on the node set of the actors; {cmd:nwsaom multinet} does not offer a behavior of the events: a behavior variable with values for the event nodes only stops with r(198);
+the single-network {cmd:nwsaom} does, see {opt actormode()}). The events never change a behavior value and do not enter its mean, range or
 similarity constants. Of the two-mode network the
 behavior effects {cmd:outdeg outisolate popalt totpopalt} (RSiena's {cmd:outdeg}, {cmd:outIsolate}, {cmd:popAlt}, {cmd:totPopAlt} with the two-mode network as the interaction
 variable) can be listed in {opt beheff1()} / {opt beheff2()}, and {cmd:behegox} in {opt eff1()} / {opt eff2()}; the other behavior effects of the one-mode network work as without a
