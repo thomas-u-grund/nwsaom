@@ -212,6 +212,18 @@ behavior_rate|    0.3717     0.7549
 (This listing comes from an earlier version of \nwsaom{} and was not rerun for this edition, because the code that builds its data is not shown; the numbers of a run with the current version differ within simulation error.)
 \textbf{Gotcha:} the behavior variable must have non-missing values on the event rows (set them to 0 as above). The same model with Stata missing values (\texttt{.}) on the event rows stopped with the \texttt{thetaBound} divergence error (return code 498), whereas filling the rows with 0 converged.
 
+\subsection{A co-evolving behavior of the events}\label{sec:twomode-eventbeh}
+
+RSiena also accepts a behavior on the \emph{second} node set of a two-mode network (\texttt{sienaDependent(type = "behavior", nodeSet = "B")}): the actors change their ties to the events and the events change their behavior. \nwsaom{} recognises it from the data: the behavior variables have values in the rows of the events and are missing in the rows of every actor. (A variable with values for the actors is the behavior of the previous subsection; the rows of the events are ignored there.) The actors are the nodes that choose their ties, so the rate of the network is a rate per actor and the rate of the behavior a rate per event. The actors carry the mean of the events' values as a placeholder, so the mean, the range and the centred shape statistics are those of the events.
+
+RSiena offers only the generic behavior effects for such a behavior, not the effects that are tied to the direction of the network (\texttt{outdeg}, \texttt{popAlt}, \texttt{avAlt}, \ldots{}). They are, in \nwsaom{}: \opt{linear}, \opt{quadratic}, \opt{behshape()}, \opt{behx()} and the endowment and creation versions of the shape effects; the behavior acts on the network through the alter effects \opt{behaltx} (RSiena's \texttt{altX}) and \opt{netbeh(altsqx)} (\texttt{altSqX}). \opt{behegox}, \opt{behsim}, \opt{avalt}, \opt{avsim} and the other effects named for the network stop with return code 198. Not available: maximum likelihood and Bayesian estimation, rate covariates, several behaviors, \texttt{estat gof} and \texttt{estat simulate}, and \texttt{nwsaom multinet} (which stops with return code 198 when a behavior has values for the events only). Missing values of the behavior are treated as missing as for any behavior.
+
+On the 40 actors, 20 events and three waves of this chapter with a behavior of the events (values 1 to 4, simulated with RSiena itself), the observed statistics equal RSiena's targets (density 87, cycle4 9.95, altX of the behavior 2) and the estimates are those of RSiena (mean of four runs against the mean of three RSiena runs: density $-1.93$ and $-1.93$, cycle4 $-0.19$ and $-0.18$, altX $0.46$ and $0.47$, linear shape $0.43$ and $0.43$, quadratic shape $-0.06$ and $-0.06$).
+\begin{lstlisting}
+nwsaom, waves(tm1 tm2 tm3) outdegree cycle4 behaltx behavior(zb1 zb2 zb3 : linear quadratic) seed(1)
+\end{lstlisting}
+(\texttt{zb1}--\texttt{zb3} hold the values in the rows of the events and missing values in the rows of the actors.)
+
 \subsection{Further options in a two-mode network}
 \begin{itemize}
 \item \opt{dyadcov()} takes a matrix with one row per actor and one column per event; it is centred by the mean of all its cells (RSiena's bipartite dyadic covariate). \opt{dyadcovrecip()} does not exist in a two-mode network.
@@ -229,10 +241,10 @@ On a simulated $40\times20$, three-wave network (simulated from known parameters
 
 \begin{itemize}
 \item \textbf{Effects that do not exist.} \opt{reciprocity}, triadic effects, \opt{balance}, \opt{gwesp} (\opt{reciprocity} stops with return code 198). These have no meaning in a bipartite graph; the RSiena effect list for bipartite variables does not contain them either. Likewise \opt{nodecov()} is refused in a two-mode network (return code 198); use \opt{nodeocov()}/\opt{nodeicov()}.
-\item \textbf{Not available in a two-mode network} (return code 198): \opt{endow()}/\opt{creation()}, \opt{missnet()}, and a behavior of the events (RSiena offers no network effect for it). \opt{present()} with all actors present was accepted in a test run; the help file does not list composition change for two-mode networks, so treat it as untested.
+\item \textbf{Not available in a two-mode network} (return code 198): \opt{endow()}/\opt{creation()}. \opt{present()} with all actors present was accepted in a test run; the help file does not list composition change for two-mode networks, so treat it as untested.
 \item \textbf{Effects RSiena cannot evaluate either.} \texttt{inPop\_ego}, \texttt{sameXOutAct} and \texttt{diffXOutAct} abort or throw in \texttt{siena07} in a two-mode network and are not offered; \texttt{avGroupEgoX}/\texttt{totGroupEgoX} are not offered with a constant covariate (RSiena reports them as not meaningful); \texttt{inRateInv} and \texttt{inRateLog} stop \texttt{siena07}; \texttt{altInDist2} estimates diverge in \texttt{siena07} too (the statistic equals RSiena's).
 \item \textbf{RSiena definitions reproduced.} \texttt{crossXOutAct} reads the actor covariate at the event's index within its mode for the alter, which needs at least as many actors as events; \texttt{avGroupEgoX} averages over the first $m$ actors ($m$ = number of events). Both behave as in RSiena and may surprise.
-\item \textbf{Behavior effects.} With a co-evolving behavior, only \opt{behegox} and the nine \opt{netbeh()} effects above are allowed. Behaviors of events do not exist.
+\item \textbf{Behavior effects.} With a co-evolving behavior of the actors, only \opt{behegox} and the nine \opt{netbeh()} effects above are allowed; with a behavior of the events, \opt{behaltx} and \opt{netbeh(altsqx)} (Section~\ref{sec:twomode-eventbeh}).
 \item \textbf{Only binary affiliation matrices}, as everywhere in \nwsaom{}.
 \item \textbf{Missing values in event rows} of a behavior variable (see the gotcha above).
 \item \textbf{Wire size.} The structural list of a two-mode network is sent to the plugin as an $n^2$ list, which limits the size of very large bipartite networks (a known limit); the rate start values use $n$ = all nodes.

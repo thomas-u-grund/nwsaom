@@ -49,6 +49,7 @@ f nwsaom.ado
 f nwsaom_version.ado
 f _nwsaom_automiss.ado
 f _nwsaom_nomiss.ado
+f _nwsaom_tmbeh.ado
 f nwsaom_bayes.ado
 f nwsaom_describe.ado
 f nwsaom_estat.ado

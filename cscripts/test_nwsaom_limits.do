@@ -177,10 +177,11 @@ forvalues w = 1/3 {
 }
 nwsaom, waves(nb1 nb2 nb3) outdegree `o' `ml'
 nwsaom bayes, `bay'
-capture nwsaom, waves(nbm1 nbm2 nbm3) outdegree `o'
-assert _rc == 198
-capture nwsaom, waves(nbm1 nbm2 nbm3) outdegree `o' `ml'
-assert _rc == 198
+* missing ties of a two-mode network are treated as missing, also by ml and bayes (test_nwsaom_tmmiss)
+nwsaom, waves(nbm1 nbm2 nbm3) outdegree `o'
+assert "`e(missnet)'" == "_nwdata"
+nwsaom, waves(nbm1 nbm2 nbm3) outdegree `o' `ml'
+nwsaom bayes, `bay'
 nwsaom, waves(nb1 nb2 nb3) outdegree `o'
 capture estat mems, effect(outdegree) macro(outdegree) nsim(5)
 assert _rc != 0

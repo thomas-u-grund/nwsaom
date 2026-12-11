@@ -1,0 +1,49 @@
+  effectNumber effectName shortName include fix   test  initialValue parm
+1 96           beh alter  altX      TRUE    FALSE FALSE          0   0   
+  effectNumber effectName   shortName include fix   test  initialValue parm
+1 10           4 cycles (#) cycle4    TRUE    FALSE FALSE          0   1   
+  effectNumber effectName          shortName include fix   test  initialValue
+1 170          beh quadratic shape quad      TRUE    FALSE FALSE          0  
+  parm
+1 0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpIYPrmK/Siena80e42f40579b.txt .
+This is a temporary file for this R session.
+  effectNumber effectName shortName include fix   test  initialValue parm
+1 96           beh alter  altX      TRUE    FALSE FALSE          0   0   
+  effectNumber effectName   shortName include fix   test  initialValue parm
+1 10           4 cycles (#) cycle4    TRUE    FALSE FALSE          0   1   
+  effectNumber effectName          shortName include fix   test  initialValue
+1 170          beh quadratic shape quad      TRUE    FALSE FALSE          0  
+  parm
+1 0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpIYPrmK/Siena80e429379959.txt .
+This is a temporary file for this R session.
+ties: 88 48 39  beh changes: 15 15  beh means: 2.5 2.85 3.1 
+  effectNumber effectName shortName include fix   test  initialValue parm
+1 97           beh alter  altX      TRUE    FALSE FALSE          0   0   
+  effectNumber effectName   shortName include fix   test  initialValue parm
+1 11           4 cycles (#) cycle4    TRUE    FALSE FALSE          0   1   
+  effectNumber effectName          shortName include fix   test  initialValue
+1 172          beh quadratic shape quad      TRUE    FALSE FALSE          0  
+  parm
+1 0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpIYPrmK/Siena80e4134b733.txt .
+This is a temporary file for this R session.
+targets: 86 65 87 2 9.95 15 15 6.333 35.978 
+MoM seed 1 theta: 3.664 3.592 -1.934 -0.181 0.467 2.315 2.801 0.439 -0.052  se: 0.553 0.793 0.169 0.472 0.237 1.138 1.309 0.191 0.185  tmax 0.054 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpIYPrmK/Siena80e42be775e3.txt .
+This is a temporary file for this R session.
+MoM seed 2 theta: 3.674 3.629 -1.931 -0.168 0.467 2.334 2.88 0.435 -0.057  se: 0.573 0.757 0.188 0.467 0.231 1.149 1.763 0.186 0.179  tmax 0.048 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpIYPrmK/Siena80e468eca099.txt .
+This is a temporary file for this R session.
+MoM seed 3 theta: 3.657 3.589 -1.932 -0.189 0.472 2.378 2.83 0.429 -0.062  se: 0.549 0.696 0.18 0.5 0.26 1.251 1.479 0.192 0.179  tmax 0.048 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpIYPrmK/Siena80e4723d2a0.txt .
+This is a temporary file for this R session.
+ML seed 1 theta: 3.601 3.978 -1.888 -0.087 0.258 1.913 2.263 0.562 -0.227  se: 0.523 1.024 0.131 0.378 0.129 0.951 0.673 0.253 0.264  tmax 0.136 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpIYPrmK/Siena80e440d90a09.txt .
+This is a temporary file for this R session.
+ML seed 2 theta: 3.59 3.972 -1.906 -0.041 0.264 1.869 2.152 0.583 -0.271  se: 0.51 0.712 0.133 0.361 0.141 1.151 0.706 0.288 0.341  tmax 0.122 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpIYPrmK/Siena80e46921f621.txt .
+This is a temporary file for this R session.
+ML seed 3 theta: 3.549 3.921 -1.903 -0.099 0.266 1.844 1.992 0.595 -0.315  se: 0.426 NA NA NA 0.014 0.78 NA NA 0.214  tmax 0.228 
+effects: constant dep rate (period 1) | constant dep rate (period 2) | outdegree (density) | 4 cycles (1) | beh alter | rate beh (period 1) | rate beh (period 2) | beh linear shape | beh quadratic shape 

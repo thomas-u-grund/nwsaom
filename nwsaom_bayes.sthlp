@@ -25,7 +25,7 @@ networks fitted with {helpb nwsaom_multinet:nwsaom multinet} (with or without on
 {cmd:disjoint}, {cmd:atLeastOne} and {cmd:allowOnly} are part of the chain; the draws of the rates of the second
 network are in the variables {cmd:net2rate}{it:#}, those of the behavior in {cmd:brate}{it:#}). A two-mode network (without a behavior) is also covered. The model has no endowment/creation effects,
 rate covariates, structural zeros or composition-change options; the native plugin must be installed. Missing tie and behavior values ({opt missnet()}, {opt missbeh()} or Stata missing values in the
-data) are covered for a directed network (and for the groups of {opt groups()}); the missing start values are part of the sampled sequence. Missing data in a non-directed, a two-mode or a
+data) are covered for a directed or a two-mode network (and for the groups of {opt groups()}); the missing start values are part of the sampled sequence. Missing data in a non-directed or a
 {cmd:multinet} fit, the other non-directed model types (RSiena's maxlike does not evaluate them as such) and one-mode networks among the actors of a two-mode network are refused with an error message
 (r(198)). A fit with {opt groups()} (one directed or non-directed network, at most one behavior, composition change refused; missing ties are covered)
 gives one posterior for all groups with the same effects, one rate per period of each group (variables {cmd:rate_period}{it:#} in RSiena's numbering of the periods; the groups need not have the same
@@ -107,7 +107,7 @@ as in multi_siena itself, at a normal distribution around the initial rate estim
 the starting values and proposal covariance come from the {cmd:nwsaom} fit (multi_siena first runs a short method-of-moments estimation of its own);
 the Metropolis-Hastings steps were written from the published description of the algorithm and the probability of each proposal is derived and checked, the permutation length is kept fixed in the main
 run;
-several behaviors, missing data in several networks, in a non-directed or in a two-mode network, composition change, rate covariates and the other non-directed model types are not available;
+several behaviors, missing data in several networks, in a non-directed network, composition change, rate covariates and the other non-directed model types are not available;
 the hierarchical analysis is not available with a behavior, missing data or composition change. The posterior of the effects is, for a flat prior,
 close to
 the maximum likelihood estimate and its standard error.

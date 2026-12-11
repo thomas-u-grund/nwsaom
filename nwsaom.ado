@@ -494,18 +494,29 @@ program nwsaom, eclass
 	// missing values in the data are missing (as RSiena treats NA): fills in missnet()/missbeh()
 	local __ns_amn ""
 	local __ns_amb ""
+	local __ns_tbbl ""
 	forvalues __w = 1/`__ns_nwaves' {
-		tempvar __amb`__w'
+		tempvar __amb`__w' __tbb`__w'
 		local __ns_amn "`__ns_amn' `w`__w'netobj'"
 		local __ns_amb "`__ns_amb' `__amb`__w''"
+		local __ns_tbbl "`__ns_tbbl' `__tbb`__w''"
 	}
 	local __ns_ambmore ""
 	if `__ns_mb' forvalues __b = 2/`__ns_nbehv' {
 		local __ns_ambmore "`__ns_ambmore' `__ns_mbv`__b''"
 	}
+	// a behavior of the second node set (the events) of a two-mode network: recognised from the data, see _nwsaom_tmbeh.ado
+	local __ns_tmbehB 0
+	if `__ns_ntm' > 0 & "`behavior'" != "" {
+		_nwsaom_tmbeh detect, netobj(`w1netobj') actormode(`=cond(`actormode' == 0, 2, `actormode')') behavior(`behavior') nodes(`nodes') newvars(`__ns_tbbl') nwaves(`__ns_nwaves') mb(`__ns_mb')
+	}
 	_nwsaom_automiss, nwaves(`__ns_nwaves') nodes(`nodes') netobjs(`__ns_amn') tm(`=`__ns_ntm' > 0') actormode(`=cond(`actormode' == 0, 2, `actormode')') missnet(`missnet') missbeh(`missbeh') behavior(`behavior') newvars(`__ns_amb') mbvars(`__ns_ambmore') ml(`ml')
 
 	local __ns_tm = 0
+	// the marks of an earlier two-mode fit must not reach this one
+	capture mata: mata drop __nwsaom_tm_behB __nwsaom_tm_isactor
+	local __ns_tm_na 0
+	local __ns_tm_ne 0
 	if `__ns_ntm' > 0 {
 		if `__ns_ntm' < `__ns_nwaves' {
 			di "{err}the waves mix two-mode and one-mode networks."
@@ -517,7 +528,7 @@ program nwsaom, eclass
 			di "{err}{bf:actormode()} must be 1 or 2 (the mode whose nodes are the actors)."
 			error 198
 		}
-		foreach __opt in symmetric joinat leaveat missnet missbeh structural  nodecov nodematch simcov ///
+		foreach __opt in symmetric joinat leaveat structural  nodecov nodematch simcov ///
 			absdiffx egoxaltx diffx higher samexrecip simrecipx tvdyadcov tvdyadcovrecip tvdyadx egoplusaltsqx diffsqx egodiffx althigheregox unequalx outpopc inactc degplus degplusc transtriads samextranstrip diffxtranstrip simxtranstrip homxtranstrip samexoutact diffxoutact samexreciact diffxreciact outpopx inactx dyadcovrecip reciprocity transties transtrip transmedtrip cycle3 transrectrip balance ///
 			outpopularity inactivity outpop inact gwespfb gwespbf gwespbb gwesprr nbrdist2 dblnbrdist2 sqrtcycle4 gwdspff between recipop recipopsqrt reciact reciactsqrt isolatenet antiiso outoutass ininass inoutass gwesp ///
 			outdegreeendow outdegreecreation reciprocityendow reciprocitycreation transtiesendow transtiescreation endow creation {
@@ -528,6 +539,7 @@ program nwsaom, eclass
 		}
 		capture mata: mata drop __nwsaom_tm_isactor
 		mata: __nwsaom_tm_isactor = (`w1netobj'->get_modes() :== "`__ns_tmmode'")
+		if `__ns_tmbehB' _nwsaom_tmbeh check, avalt(`avalt'`avaltendow'`avaltcreation') avsim(`avsim'`avsimendow'`avsimcreation') behsim(`behsim') behegox(`behegox'`behegoplusalt') beheff(`beheff'`behfrom'`behw'`tvbehw'`behnet2'`behavxalt'`behavsamexalt'`behtotxalt'`behtotsamexalt') netbeh(`netbeh')
 		forvalues __w = 2/`__ns_nwaves' {
 			mata: st_local("__ns_tmok", strofreal(all((`w`__w'netobj'->get_modes() :== "`__ns_tmmode'") :== __nwsaom_tm_isactor)))
 			if !`__ns_tmok' {
@@ -643,7 +655,7 @@ program nwsaom, eclass
 	// a two-mode network with a co-evolving behavior: the events are ABSENT actors (they never act and stay among the alters; protocol 26), one 0/1 variable per wave
 	forvalues __w = 1/`=cond(`__ns_tm' & "`behavior'" != "", `__ns_nwaves', 0)' {
 		tempvar __tmp`__w'
-		generate byte `__tmp`__w'' = 0
+		generate byte `__tmp`__w'' = `__ns_tmbehB'
 		mata: st_store(__nwsaom_tm_actidx, "`__tmp`__w''", J(rows(__nwsaom_tm_actidx), 1, 1))
 		local present "`present' `__tmp`__w''"
 	}
@@ -847,7 +859,7 @@ program nwsaom, eclass
 	}
 
 	// from here on the Mata model of the last fit is replaced: estat refuses until this fit is posted (e(fitid))
-	_nwsaom_prevalid, nodes(`nodes') cores(`cores') present(`present') missnet(`missnet') gwaves(`gwaves') groups(`groups') hastimed(`__ns_hastimed')
+	_nwsaom_prevalid, nodes(`nodes') cores(`cores') present(`present') missnet(`missnet') gwaves(`gwaves') groups(`groups') hastimed(`__ns_hastimed') tmna(`=cond(`__ns_tm', `__ns_tm_na', 0)') tmne(`=cond(`__ns_tm', `__ns_tm_ne', 0)')
 	mata: SaomFitIdInvalidate()
 
 	// --- build one SaomGraph per wave, named __nwsaom_last_G1.._G`N' -
@@ -889,11 +901,7 @@ program nwsaom, eclass
 			if "`__wmiss'" == "_nwdata" mata: __ns_missnet_w`__w' = J(`nodes', `nodes', 0)
 			else {
 				confirm matrix `__wmiss'
-				if rowsof(`__wmiss') != `nodes' | colsof(`__wmiss') != `nodes' {
-					di "{p 0 0 2}{err}option {bf:missnet()} matrices must be `nodes' x `nodes' (one row/column per actor) - `__wmiss' is not.{p_end}"
-					error 198
-				}
-				mata: __ns_missnet_w`__w' = st_matrix("`__wmiss'")
+				mata: __ns_missnet_w`__w' = SaomMissNetMat("`__wmiss'", `nodes', `__ns_tm')
 				mata: st_local("__ns_missnet_ok", strofreal(all((__ns_missnet_w`__w' :== 0) :| (__ns_missnet_w`__w' :== 1))))
 				if `__ns_missnet_ok' == 0 {
 					di "{p 0 0 2}{err}option {bf:missnet()} matrices must be coded 0/1 (0=observed, 1=missing) - `__wmiss' has a value outside {0,1}.{p_end}"
@@ -969,6 +977,7 @@ program nwsaom, eclass
 			}
 			mata: __nwsaom_presentmat[.,`__w'] = st_data(1::`nodes', "`__wpres'")
 		}
+		mata: SaomTmBehPres()
 		mata: __ns_present1 = __nwsaom_presentmat[.,1]
 	}
 	// groups(): joint estimation of several groups (RSiena's sienaGroupCreate()); the groups are glued into one chain of virtual waves, see _nwsaom_groups.ado
@@ -2840,7 +2849,7 @@ program nwsaom, eclass
 					di "{p 0 0 2}{err}netbeh(): `__e' is not available with the behavior as covariate; available: `__nb_ok'.{p_end}"
 					error 198
 				}
-				if `__ns_tm' & "`__e'" != "egosqx" {
+				if `__ns_tm' & "`__e'" != cond(`__ns_tmbehB', "altsqx", "egosqx") {
 					di "{p 0 0 2}{err}netbeh(`__e') is not available for a two-mode network (available: egosqx altindist2 totindist2 simegoindist2 sameegoindist2 samexcycle4 crossxoutact avgroupegox totgroupegox; behegox). RSiena's sameXOutAct/diffXOutAct cannot be evaluated by siena07 in a two-mode network.{p_end}"
 					error 198
 				}
