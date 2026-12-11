@@ -648,6 +648,15 @@ program define nwsaom_multinet, eclass
 	ereturn scalar tconv_max = scalar(`tc'_max)
 	if "`__gmmitems'" != "" ereturn local gmm "`__gmmitems'"
 	ereturn local cmd "nwsaom_multinet"
+	// the missing data and the composition change of the fit (nwsaom ml and nwsaom bayes read them)
+	if `__mnmiss' ereturn local missnet "_nwdata"
+	if `hasbeh' {
+		mata: st_local("__mnbm", strofreal(sum(J(1, 1, 0)) + sum(_SaomMNMissCount())))
+		if `__mnbm' > 0 ereturn local missbeh "_nwdata"
+	}
+	foreach __o in present joinat leaveat {
+		if `"``__o''"' != "" ereturn local `__o' `"``__o''"'
+	}
 	ereturn local cmdline `"`__mn_cmdline'"'
 	ereturn local version "1.13.1"
 	_nwsaom_postengine

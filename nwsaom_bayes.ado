@@ -113,6 +113,10 @@ program nwsaom_bayes, eclass
 	}
 	if !`mn' mata: st_numscalar("__nwsaom_by_bad", any(_SaomGofExt("__nwsaom_last_fntype", J(1, 0, 0)) :!= 0) | rows(_SaomGofExt("__nwsaom_last_present", J(0, 1, 0))) > 0 | (rows(_SaomGofExt("__nwsaom_last_struct", J(0, 0, 0))) > 0 & `=(e(twomode) == 1)' == 0))
 	if `mn' scalar __nwsaom_by_bad = 0
+	if `mn' & `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
+		di as err "{p 0 0 2}Not possible to use Bayesian estimation with composition change.{p_end}"
+		exit 198
+	}
 	if scalar(__nwsaom_by_bad) == 1 | `"`e(present)'`e(joinat)'`e(leaveat)'"' != "" {
 		di as err "{p 0 0 2}nwsaom bayes does not cover endowment/creation effects, present()/joinat()/leaveat() or structural().{p_end}"
 		exit 198

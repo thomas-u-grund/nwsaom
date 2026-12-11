@@ -14,8 +14,14 @@ program define _nwsaom_mlmiss
 	c_local __nsm_mlmiss ""
 	if `"`e(missnet)'`e(missbeh)'"' == "" exit
 	if `mn' {
-		di as err "{p 0 0 2}maximum likelihood and Bayesian estimation after nwsaom multinet do not cover missing data yet.{p_end}"
-		exit 198
+		// nwsaom multinet: the masks of the missing tie values (waves of both networks) and the indicators of the missing behavior values
+		mata: st_local("__nsm_have", strofreal((`"`e(missnet)'"' == "" | findexternal("__nwsaom_mn_mp1") != NULL | findexternal("__nwsaom_mn_mp2") != NULL) & (`"`e(missbeh)'"' == "" | findexternal("__nwsaom_mn_Miss") != NULL)))
+		if `__nsm_have' != 1 {
+			di as err "{p 0 0 2}the missing-data masks of the fit are no longer available; fit the model again.{p_end}"
+			exit 498
+		}
+		c_local __nsm_mlmiss "1"
+		exit
 	}
 	if `symval' == 4 {
 		di as err "{p 0 0 2}maximum likelihood and Bayesian estimation do not cover missing data in a non-directed network.{p_end}"

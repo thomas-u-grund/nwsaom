@@ -13151,6 +13151,7 @@ void SaomMNExtraReset() {
 	rmexternal("__nwsaom_mn_xpres")
 	rmexternal("__nwsaom_mn_xev")
 	rmexternal("__nwsaom_mn_xnp")
+	rmexternal("__nwsaom_mn_inchain")
 }
 /* appends the missing-tie mask of one wave of network `slot' (called once per wave, in the order of the waves); returns the number of missing ordered pairs */
 real scalar SaomMNAddMiss(pointer(class nw_def scalar) scalar netobj, real scalar slot) {
@@ -13214,6 +13215,9 @@ real scalar SaomMNExtra(pointer(class SaomGraph scalar) rowvector Gw, real scala
 	real scalar slot, pd, ok
 	real matrix t
 	slot = 0
+	// the ML / Bayes chain carries the missing data itself (MISSSET): its resident models have no masks
+	pm = findexternal("__nwsaom_mn_inchain")
+	if (pm != NULL) if (*pm == 1) return(0)
 	p1 = findexternal("__nwsaom_mn_Gs1")
 	p2 = findexternal("__nwsaom_mn_Gs2")
 	if (p1 != NULL) if (cols(*p1) > 0 & cols(Gw) > 0) if ((*p1)[1] == Gw[1]) slot = 1
@@ -13243,6 +13247,16 @@ real scalar SaomMNExtra(pointer(class SaomGraph scalar) rowvector Gw, real scala
 /* 1 when the current multinet run has missing ties or composition change */
 real scalar SaomMNHasExtra() {
 	return(findexternal("__nwsaom_mn_mp1") != NULL | findexternal("__nwsaom_mn_mp2") != NULL | findexternal("__nwsaom_mn_xpres") != NULL)
+}
+/* the number of missing behavior values of the multinet run (the indicators of missbeh() and of the data) */
+real scalar _SaomMNMissCount() {
+	pointer scalar pb
+	real scalar w, tot
+	pb = findexternal("__nwsaom_mn_Miss")
+	if (pb == NULL) return(0)
+	tot = 0
+	for (w=1; w<=cols(*pb); w++) tot = tot + sum(*(*pb)[w])
+	return(tot)
 }
 /* the actors that can act in each period (active at the start, time-integrated when actors join or leave inside it): the compensator of the rate scores, and the starting rates */
 real rowvector SaomMNNPres(real scalar n, real scalar P) {
@@ -21853,10 +21867,6 @@ void SaomMNSetupBatchChainB() {
 			hasmissb = (max(missPd) > 0)
 		}
 	}
-	if (hasmissb) {
-		errprintf("{p 0 2 2}maximum likelihood and Bayesian estimation do not cover missing data.{p_end}\n")
-		exit(198)
-	}
 	overallMean = SaomBehCentre(allb)
 	SaomSetEngine(1, "")
 	noev = J(1, P, NULL)
@@ -21867,6 +21877,72 @@ void SaomMNSetupBatchChainB() {
 	SaomBatchSetup(__nwsaom_mn_Gs2, P, cfg2, J(1, 0, 0), J(1, 0, NULL), 0, 0, 0, 0, 0, J(0, 3, 0), J(n, P, 0), 0, J(n, P, 1), J(1, 0, 0), 0, J(0, 0, 0), noev)
 	SaomSetBatchSlot(0)
 	SaomStructSendMN(P, n)
+}
+/* ML / Bayes after nwsaom multinet with missing tie or behavior values: the options missing at the start and at the end of every period (of both networks), the imputed start values
+   and the observed density of the start wave of each network, for the behavior the same as SaomChainMiss() (MISSSET; the network index is the second column of a tie row) */
+void SaomChainMissMN(real scalar P, real scalar hasbeh) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
+	external pointer(real colvector) rowvector __nwsaom_mn_Bw
+	real matrix X, Ms, Me, A, t
+	real colvector bs, be, bv, fr
+	real scalar n, pd, i, j, nm, ties, vv, net
+	pointer scalar pm, pb
+	pointer(class SaomGraph scalar) rowvector Gs
+	string scalar origframe
+	string rowvector vn
+
+	if (SaomNativePluginVersion() < 350) {
+		errprintf("{p 0 2 2}missing data under maximum likelihood / Bayes needs the current plugin build.{p_end}\n")
+		exit(198)
+	}
+	n = (*__nwsaom_mn_Gs1[1]).n
+	X = J(0, 6, 0)
+	for (net=1; net<=2; net++) {
+		Gs = (net == 1 ? __nwsaom_mn_Gs1 : __nwsaom_mn_Gs2)
+		pm = findexternal("__nwsaom_mn_mw" + strofreal(net))
+		if (pm == NULL) continue
+		if (cols(*pm) != P + 1) continue
+		for (pd=1; pd<=P; pd++) {
+			Ms = *(*pm)[pd]
+			Me = *(*pm)[pd+1]
+			for (i=1; i<=n; i++) Ms[i,i] = 0
+			for (i=1; i<=n; i++) Me[i,i] = 0
+			A = J(n, n, 0)
+			t = (*Gs[pd]).all_ties()
+			for (i=1; i<=rows(t); i++) A[t[i,1], t[i,2]] = 1
+			nm = sum(Ms)
+			ties = sum(A :* (Ms :== 0))
+			X = X \ (4, pd, net - 1, (n*n - nm > 0 ? ties / (n*n - nm) : 0), 0, 0)
+			for (i=1; i<=n; i++) for (j=1; j<=n; j++) {
+				if (Ms[i,j] == 1) X = X \ (0, pd, net - 1, i, j, A[i,j])
+				if (Me[i,j] == 1) X = X \ (1, pd, net - 1, i, j, 0)
+			}
+		}
+	}
+	pb = findexternal("__nwsaom_mn_Miss")
+	if (hasbeh & pb != NULL) if (cols(*pb) == P + 1) for (pd=1; pd<=P; pd++) {
+		bs = *(*pb)[pd]
+		be = *(*pb)[pd+1]
+		bv = *__nwsaom_mn_Bw[pd]
+		for (i=1; i<=n; i++) {
+			if (bs[i] == 1) X = X \ (2, pd, i, 0, 0, bv[i])
+			if (be[i] == 1) X = X \ (3, pd, i, 0, 0, 0)
+		}
+		fr = select(bv, bs :== 0)
+		if (rows(fr) > 0) for (vv=min(fr); vv<=max(fr); vv++) X = X \ (5, pd, vv, sum(fr :== vv) / rows(fr), 0, 0)
+	}
+	origframe = st_framecurrent()
+	stata("capture frame drop __saom_miss")
+	stata("frame create __saom_miss")
+	st_framecurrent("__saom_miss")
+	st_addobs(max((rows(X), 1)))
+	vn = ("m_kind", "m_pd", "m_a", "m_b", "m_c", "m_d")
+	(void) st_addvar("double", vn)
+	if (rows(X) > 0) st_store((1::rows(X)), vn, X)
+	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	stata("plugin call saomnativesim " + invtokens(vn) + ", " + char(34) + "MISSSET|" + strofreal(rows(X)) + char(34))
+	st_framecurrent(origframe)
+	stata("capture frame drop __saom_miss")
 }
 /* nwsaom bayes / nwsaom multinet ..., ml: two co-evolving networks (the model of the last nwsaom multinet fit; no behavior). Sets up the plugin's resident models of both
    networks (starting networks of the periods, the constraints between the networks and allowOnly of the data) and the input frame of the sampler: columns 1-3 the end
@@ -21887,12 +21963,16 @@ real scalar SaomMNChainPrepare(real scalar P, string scalar frname, string rowve
 	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
 	n = (*__nwsaom_mn_Gs1[1]).n
 	BE = J(0, 3, 0)
+	rmexternal("__nwsaom_mn_inchain")
+	*crexternal("__nwsaom_mn_inchain") = 1
 	if (args() >= 5 ? hasbeh : 0) {
 		SaomMNSetupBatchChainB()
 		for (pd=1; pd<=P; pd++) BE = BE \ (J(n, 1, pd), (1::n), *__nwsaom_mn_Bw[pd+1])
 	}
 	else SaomMNSetupBatch(0, 0)
+	rmexternal("__nwsaom_mn_inchain")
 	SaomMNConstraintSend()
+	if (st_global("NWSAOM_MLMISS") == "1") SaomChainMissMN(P, (args() >= 5 ? hasbeh : 0))
 	E = J(0, 3, 0)
 	for (net=1; net<=2; net++) for (pd=1; pd<=P; pd++) {
 		t = (*(net == 1 ? __nwsaom_mn_Gs1[pd+1] : __nwsaom_mn_Gs2[pd+1])).all_ties()
