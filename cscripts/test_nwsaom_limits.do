@@ -1,7 +1,7 @@
 * The limits that the help files, the manual and the website state (what stops with which return code, what works), measured on a small
 * example of three groups of 20 actors and three waves: groups() with ml / bayes / structural / two-mode / multinet / tvdyadcov / estat,
-* ml and bayes with missing data and other non-directed model types, nwsaom multinet with missing ties, gmm() with tvcov() (runs).
-* Return codes only (a refusal is r(198), missing ties in multinet r(416)); the numbers of the fits are not checked.
+* ml and bayes with missing data and other non-directed model types, nwsaom multinet with missing ties and composition change, gmm() with tvcov() (runs).
+* Return codes only (a refusal is r(198)); the numbers of the fits are not checked.
 cscript
 set linesize 255
 local nwcore : env NWCORE
@@ -122,10 +122,14 @@ capture nwsaom bayes, `bay'
 assert _rc == 198
 display "PASS: ml and bayes with missing ties; the other non-directed model types stop"
 
-* ---- multinet: missing ties, composition change, ml and bayes
+* ---- multinet: missing ties and composition change fit (Method of Moments); ml and bayes refuse composition change
 capture nwsaom multinet, net1(m1 m2 m3) net2(h1 h2 h3) cross1(crprod) k0(5) k3(20) seed(1)
-assert _rc == 416
+assert _rc == 0
 capture nwsaom multinet, net1(g1 g2 g3) net2(h1 h2 h3) cross1(crprod) present(p1 p2 p3) k0(5) k3(20) seed(1)
+assert _rc == 0
+capture nwsaom_ml
+assert _rc == 198
+capture nwsaom bayes
 assert _rc == 198
 capture nwsaom multinet, net1(g1 g2 g3) net2(h1 h2 h3) cross1(crprod) missnet(M1 M2 M3) k0(5) k3(20) seed(1)
 assert _rc == 198
@@ -137,7 +141,7 @@ capture estat mems, effect(outdegree) macro(outdegree) nsim(5)
 assert _rc == 198
 capture estat convergence
 assert _rc == 198
-display "PASS: multinet stops at missing ties and has no composition change"
+display "PASS: multinet with missing ties and composition change; ml and bayes refuse composition change"
 
 * ---- gmm() with a changing covariate (works since this release; with ml or fix() it stops)
 nwsaom, waves(g1 g2 g3) outdegree reciprocity egox(x) gmm(egox:x) `o'

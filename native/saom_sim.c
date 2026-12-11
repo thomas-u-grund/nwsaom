@@ -7919,6 +7919,14 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 	int hasb = (M0->nbehterms > 0);
 	double *bv = NULL, *behc = NULL, *behc0 = NULL, rateB = Ps[0]->rateBeh;
 	long nAct = n;		/* protocol 410: with a two-mode member only the first nAct nodes (the actors) change their behavior; the events carry the mean and never act */
+	/* protocol 430: missing ties (the period's masks of every network) and composition change (the actors of a period: present at its start, joiners and leavers inside it) */
+	int hm[MAXNETS], haspres = Ms[0]->nstruct <= 0 && PDs[0]->haspresent, anymiss = 0;
+	dyadht_t missht[MAXNETS], hstart[MAXNETS];
+	graph_t gmk[MAXNETS], g0mk[MAXNETS];
+	graph_t *gst[MAXNETS], *g0st[MAXNETS];
+	long npresent = n, evi = 0;
+	long *presIdx = NULL;
+	double *presloc = NULL;
 	(void)stride;
 	if (hasb) {
 		int sl;
@@ -7932,8 +7940,17 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 		saom_tl_behscale = (M0->behrange > 0.0) ? 1.0 / M0->behrange : 1.0;
 		saom_tl_behvar = M0->behVariance;
 		saom_behsim_range = (M0->behrange > 0.0) ? M0->behrange : 1.0;
-		grand += (double)n * rateB;
 	}
+	if (haspres) {
+		presIdx = (long *)malloc((size_t)(n + 1) * sizeof(long));
+		npresent = 0;
+		for (i = 1; i <= n; i++) if (PDs[0]->present[i] != 0.0) presIdx[npresent++] = i;
+		if (PDs[0]->nev > 0) {
+			presloc = (double *)malloc((size_t)(n + 1) * sizeof(double));
+			memcpy(presloc, PDs[0]->present, (size_t)(n + 1) * sizeof(double));
+		}
+	}
+	if (hasb) grand += (double)npresent * rateB;
 	for (net = 0; net < nnet; net++) {
 		const model_t *M = Ms[net];
 		const period_t *PD = PDs[net];
@@ -7952,29 +7969,68 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 		tt[net] = M->need_transtrip ? (double *)calloc((size_t)(n + 1), sizeof(double)) : NULL;
 		c3[net] = M->need_cycle3 ? (double *)calloc((size_t)(n + 1), sizeof(double)) : NULL;
 		chg[net] = (double *)malloc((size_t)(n + 1) * (size_t)(M->nterms > 0 ? M->nterms : 1) * sizeof(double));
-		grand += (double)n * Ps[net]->rate;
+		grand += (double)npresent * Ps[net]->rate;
+		hm[net] = (PDs[net]->hasmiss && PDs[net]->nmiss > 0);
+		if (hm[net]) {
+			anymiss = 1;
+			ht_alloc(&missht[net], ht_next_pow2(PDs[net]->nmiss * 2 + 16));
+			for (i = 0; i < PDs[net]->nmiss; i++) ht_put(&missht[net], dyadkey(&g[net], PDs[net]->mi[i], PDs[net]->mj[i]), 1);
+		}
+		if (presloc) {
+			ht_alloc(&hstart[net], ht_next_pow2(PD->nties * 2 + 16));
+			for (i = 0; i < PD->nties; i++) ht_put(&hstart[net], dyadkey(&g[net], PD->ti[i], PD->tj[i]), 1);
+		}
 	}
 	rng_seed(&rng, seed);
 	while (1) {
-		double uvar, cumr = 0.0, maxu, stayterm, denom, draw, cum;
+		double uvar, cumr = 0.0, maxu, stayterm, denom, draw, cum, dtw;
 		long actor, choice;
 		const model_t *M;
 		const simparams_t *P;
 		double *score;
 		const double *avail;
 		int isbeh = 0;
-		t += -log(rng_unif(&rng)) / grand;
+		dtw = -log(rng_unif(&rng)) / grand;
+		/* protocol 430: composition change at fractional times (EpochSimulation::makeNextCompositionChange()): an event before the next ministep is made first and the waiting time redrawn */
+		while (presloc && evi < PDs[0]->nev && PDs[0]->evt[evi] <= t + dtw) {
+			long ea = PDs[0]->eva[evi], ej, qn;
+			t = PDs[0]->evt[evi];
+			if (PDs[0]->evk[evi] == 1) {
+				presloc[ea] = 1.0;
+				for (qn = 0; qn < nnet; qn++) for (ej = 1; ej <= n; ej++) {	/* a joiner takes on the ties of the start network to the active actors (actOnJoiner()) */
+					long dv;
+					if (ej == ea || presloc[ej] == 0.0) continue;
+					if (ht_get(&hstart[qn], dyadkey(&g[qn], ea, ej), &dv) && !has_edge(&g[qn], ea, ej)) toggle(&g[qn], ea, ej);
+					if (ht_get(&hstart[qn], dyadkey(&g[qn], ej, ea), &dv) && !has_edge(&g[qn], ej, ea)) toggle(&g[qn], ej, ea);
+				}
+			}
+			else {
+				presloc[ea] = 0.0;
+				for (qn = 0; qn < nnet; qn++) for (ej = 1; ej <= n; ej++) {	/* a leaver loses all its ties (actOnLeaver()) */
+					if (ej == ea) continue;
+					if (has_edge(&g[qn], ea, ej)) toggle(&g[qn], ea, ej);
+					if (has_edge(&g[qn], ej, ea)) toggle(&g[qn], ej, ea);
+				}
+			}
+			npresent = 0;
+			for (i = 1; i <= n; i++) if (presloc[i] != 0.0) presIdx[npresent++] = i;
+			grand = (hasb ? (double)npresent * rateB : 0.0);
+			for (qn = 0; qn < nnet; qn++) grand += (double)npresent * Ps[qn]->rate;
+			evi++;
+			dtw = -log(rng_unif(&rng)) / grand;
+		}
+		t += dtw;
 		if (t >= 1.0) break;
 		uvar = rng_unif(&rng) * grand;
 		net = nnet - 1;
-		for (kk = 0; kk < nnet; kk++) { cumr += (double)n * Ps[kk]->rate; if (uvar <= cumr) { net = (int)kk; break; } }
+		for (kk = 0; kk < nnet; kk++) { cumr += (double)npresent * Ps[kk]->rate; if (uvar <= cumr) { net = (int)kk; break; } }
 		if (hasb && uvar > cumr) isbeh = 1;
 		if (isbeh) {
 			/* the behavior ministep: the behavior terms read the first network, or the second for the terms with code >= BEHNET2 */
 			double chgDown[MAXBEHTERMS], chgUp[MAXBEHTERMS], uDown = 0.0, uUp = 0.0, maxu2 = 0.0, denom2, draw2, cur;
 			const double *thB = Ps[0]->thetaBeh;
 			int hasDown, hasUp;
-			long ba = 1 + (long)(rng_unif(&rng) * (double)n);
+			long ba = haspres ? presIdx[(long)(rng_unif(&rng) * (double)npresent)] : 1 + (long)(rng_unif(&rng) * (double)n);
 			if (ba > nAct) { R[0].stepsBeh += 1.0; continue; }
 			cur = bv[ba];
 			hasDown = (cur > M0->behminval);
@@ -8022,7 +8078,7 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 		M = Ms[net];
 		P = Ps[net];
 		score = R[net].score;
-		actor = 1 + (long)(rng_unif(&rng) * (double)n);
+		actor = haspres ? presIdx[(long)(rng_unif(&rng) * (double)npresent)] : 1 + (long)(rng_unif(&rng) * (double)n);
 		saom_tl_xg = &g[(net + 1) % nnet];
 		avail = NULL;
 		if (M->nstruct > 0) {
@@ -8096,21 +8152,42 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 			R[net].nchanges += 1.0;
 		}
 	}
+	if (presloc) {
+		/* EpochSimulation::runEpoch(): setLeaversBack() when the period has composition events - the ties and the behavior values of the actors still inactive go back to the start of the period */
+		long ia, ja, qn;
+		for (qn = 0; qn < nnet; qn++) for (ia = 1; ia <= n; ia++) {
+			if (presloc[ia] != 0.0) continue;
+			for (ja = 1; ja <= n; ja++) {
+				long dv;
+				if (ja == ia) continue;
+				if ((ht_get(&hstart[qn], dyadkey(&g[qn], ia, ja), &dv) ? 1 : 0) != has_edge(&g[qn], ia, ja)) toggle(&g[qn], ia, ja);
+				if ((ht_get(&hstart[qn], dyadkey(&g[qn], ja, ia), &dv) ? 1 : 0) != has_edge(&g[qn], ja, ia)) toggle(&g[qn], ja, ia);
+			}
+		}
+		if (hasb) for (ia = 1; ia <= n; ia++) if (presloc[ia] == 0.0) bv[ia] = PDs[0]->beh0[ia];
+		for (qn = 0; qn < nnet; qn++) ht_free(&hstart[qn]);
+	}
+	for (net = 0; net < nnet; net++) {
+		/* protocol 430: the statistics read the end network without the dyads missing at either end of the period, the other network as the start network of the period without them (RSiena: currentLessMissingsEtc, pNetworkLessMissing()) */
+		if (hm[net]) { build_masked_graph(&g[net], &gmk[net], &missht[net], 1); build_masked_graph(&g0[net], &g0mk[net], &missht[net], 1); gst[net] = &gmk[net]; g0st[net] = &g0mk[net]; }
+		else { gst[net] = &g[net]; g0st[net] = &g0[net]; }
+	}
 	for (net = 0; net < nnet; net++) {
 		const model_t *M = Ms[net];
 		if (M->sflag && M->sov_n > 0) saom_sf_override(M, &g[net]);	/* protocol 150: the dyads structural at the end of the period take their end value */
-		saom_tl_xg = &g0[(net + 1) % nnet];
-		saom_tl_xgend = &g[(net + 1) % nnet];
+		saom_tl_xg = g0st[(net + 1) % nnet];
+		saom_tl_xgend = gst[(net + 1) % nnet];
 		if (hasb) { attrs[net][M->nattr + 1] = behc0; if (M->has_behsim) attrs[net][M->nattr] = (double *)PDs[0]->beh0; }		/* the statistics of the terms with the behavior as covariate use the STARTING behavior */
-		for (k = 0; k < M->nterms; k++) R[net].stat[k] = saom_eval_stat((int)k, (int *)M->termcodes, (int *)M->attridx, (double *)M->p1, attrs[net], &g[net]);
+		for (k = 0; k < M->nterms; k++) R[net].stat[k] = saom_eval_stat((int)k, (int *)M->termcodes, (int *)M->attridx, (double *)M->p1, attrs[net], gst[net]);
 		{ long q2, adj2 = 0;
-		  R[net].netdist = (double)mn_count_diff(&g[net], &g0[net]);
+		  R[net].netdist = (double)mn_count_diff(gst[net], g0st[net]);
 		  if (M->sflag && M->sov_n > 0) { for (q2 = 0; q2 < M->sov_n; q2++) if ((has_edge(&g[net], M->sov_i[q2], M->sov_j[q2]) ? 1 : 0) != (has_edge(&g0[net], M->sov_i[q2], M->sov_j[q2]) ? 1 : 0)) adj2++; R[net].netdist -= (double)adj2; } }
 	}
 	if (hasb) {
 		/* the behavior statistics: the END behavior on the STARTING network (the first, or the second for the BEHNET2 terms) */
 		model_t Mc1 = *M0, Mc2 = *M0;
 		long ne0 = PDs[0]->nties, ne1 = PDs[1]->nties;
+		long *fi[2] = {PDs[0]->ti, PDs[1]->ti}, *fj[2] = {PDs[0]->tj, PDs[1]->tj}, *fbuf[4] = {NULL, NULL, NULL, NULL}, qm;
 		double *out2 = (double *)calloc((size_t)(M0->nbehterms > 0 ? M0->nbehterms : 1), sizeof(double));
 		double bd = 0.0, *bz = bv, *bzm = NULL;
 		const double *mbb = PDs[0]->hasmiss ? PDs[0]->missbeh : NULL;		/* protocol 102: missing behavior values; statistics treat them as the overall mean */
@@ -8120,14 +8197,21 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 			bz = bzm;
 		}
 		saom_tl_xg = NULL;
+		for (qm = 0; qm < 2 && anymiss; qm++) if (hm[qm]) {	/* protocol 430: the start ties without the dyads missing in the period */
+			long e2, c2 = 0;
+			fbuf[2 * qm] = (long *)malloc((size_t)(PDs[qm]->nties + 1) * sizeof(long)); fbuf[2 * qm + 1] = (long *)malloc((size_t)(PDs[qm]->nties + 1) * sizeof(long));
+			for (e2 = 0; e2 < PDs[qm]->nties; e2++) { long dv2; if (ht_get(&missht[qm], dyadkey(&g[qm], PDs[qm]->ti[e2], PDs[qm]->tj[e2]), &dv2)) continue; fbuf[2 * qm][c2] = PDs[qm]->ti[e2]; fbuf[2 * qm + 1][c2] = PDs[qm]->tj[e2]; c2++; }
+			fi[qm] = fbuf[2 * qm]; fj[qm] = fbuf[2 * qm + 1];
+			if (qm == 0) ne0 = c2; else ne1 = c2;
+		}
 		for (k = 0; k < M0->nbehterms; k++) {
 			int code = M0->behtermcodes[k];
 			Mc1.behtermcodes[k] = (mn_kind(code) != 0) ? TERMCODE_BEH_LINEAR : code;
 			Mc2.behtermcodes[k] = (mn_kind(code) == 1) ? code - BEHNET2 : TERMCODE_BEH_LINEAR;
 		}
 		saom_tl_beh0 = PDs[0]->beh0;
-		beh_stats_on_edges(&Mc1, ne0, PDs[0]->ti, PDs[0]->tj, bz, R[0].statBehLag);
-		beh_stats_on_edges(&Mc2, ne1, PDs[1]->ti, PDs[1]->tj, bz, out2);
+		beh_stats_on_edges(&Mc1, ne0, fi[0], fj[0], bz, R[0].statBehLag);
+		beh_stats_on_edges(&Mc2, ne1, fi[1], fj[1], bz, out2);
 		for (k = 0; k < M0->nbehterms; k++) {
 			int code = M0->behtermcodes[k];
 			if (mn_kind(code) == 3) {
@@ -8139,7 +8223,7 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 					if (zc == 0.0) continue;
 					for (q = 0; q < nc; q++) {
 						int cc2 = M0->behtermcodes[idx[q]];
-						pr *= mn_beh_ego(M0, (mn_kind(cc2) == 1) ? &g0[1] : &g0[0], bz, (mn_kind(cc2) == 1) ? cc2 - BEHNET2 : cc2, i);
+						pr *= mn_beh_ego(M0, (mn_kind(cc2) == 1) ? g0st[1] : g0st[0], bz, (mn_kind(cc2) == 1) ? cc2 - BEHNET2 : cc2, i);
 						if (q > 0) pr /= zc;
 					}
 					tot += pr;
@@ -8149,7 +8233,7 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 			else if (mn_kind(code) == 2) {
 				double tot = 0.0;
 				int swap = ((code - BEHBOTH) / 100) % 10;
-				for (i = 1; i <= n; i++) tot += (bz[i] - M0->behOverallMean) * beh_both_deg(swap ? &g0[1] : &g0[0], swap ? &g0[0] : &g0[1], code, i);
+				for (i = 1; i <= n; i++) tot += (bz[i] - M0->behOverallMean) * beh_both_deg(swap ? g0st[1] : g0st[0], swap ? g0st[0] : g0st[1], code, i);
 				R[0].statBehLag[k] = tot;
 			}
 			else if (mn_kind(code) == 1) R[0].statBehLag[k] = out2[k];
@@ -8166,21 +8250,23 @@ static int simulate_period_mn(int nnet, const model_t **Ms, const period_t **PDs
 				double v;
 				if (M0->behfntype[k] == 0 || mn_kind(code) >= 2) continue;
 				if (q) code -= BEHNET2;
-				if (M0->behfntype[k] == 1) v = beh_endow_stat(code, n, PDs[q]->nties, PDs[q]->ti, PDs[q]->tj, cc, dd, mbb);
-				else v = -beh_endow_stat(code, n, PDs[q]->nties, PDs[q]->ti, PDs[q]->tj, cc, nd, mbb);
+				if (M0->behfntype[k] == 1) v = beh_endow_stat(code, n, q ? ne1 : ne0, fi[q], fj[q], cc, dd, mbb);
+				else v = -beh_endow_stat(code, n, q ? ne1 : ne0, fi[q], fj[q], cc, nd, mbb);
 				R[0].statBehLag[k] = v;
 			}
 			free(cc); free(dd); free(nd);
 		}
+		for (qm = 0; qm < 4; qm++) free(fbuf[qm]);
 	}
 	saom_tl_xg = NULL;
 	for (net = 0; net < nnet; net++) {
+		if (hm[net]) { free_graph(&gmk[net]); free_graph(&g0mk[net]); ht_free(&missht[net]); }
 		if (mn_keepfinal) { R[net].gfinal = (graph_t *)malloc(sizeof(graph_t)); *R[net].gfinal = g[net]; }
 		else graph_free(&g[net]);
 		graph_free(&g0[net]);
 		free(u[net]); free(ev[net]); free(tt[net]); free(c3[net]); free(chg[net]);
 	}
-	free(ijx); free(availbuf);
+	free(ijx); free(availbuf); free(presIdx); free(presloc);
 	if (mn_keepfinal && hasb) { R[0].behfinal = (double *)malloc((size_t)(n + 1) * sizeof(double)); memcpy(R[0].behfinal, bv, (size_t)(n + 1) * sizeof(double)); }
 	free(bv); free(behc); free(behc0);
 	return 0;
@@ -8368,6 +8454,8 @@ static ST_retcode mn_obs(char *arg) {
 	int nnet, net;
 	char *tok0;
 	graph_t ge[MAXNETS], g0[MAXNETS];
+	dyadht_t omiss[MAXNETS];
+	int ohm[MAXNETS];
 	double *attrs[MAXNETS][MAXATTR + 2];
 	tok0 = strtok(arg, " \t");
 	if (!tok0) { SF_error("saom_sim: MNOBS empty\n"); return 198; }
@@ -8388,7 +8476,13 @@ static ST_retcode mn_obs(char *arg) {
 			graph_init(&g0[net], n, 1, PD->nties + 8);
 			model_nsr(M, &ge[net].nS, &ge[net].nR, &ge[net].off);
 			g0[net].nS = ge[net].nS; g0[net].nR = ge[net].nR; g0[net].off = ge[net].off;
-			for (e = 0; e < PD->nties; e++) toggle(&g0[net], PD->ti[e], PD->tj[e]);
+			/* protocol 430: the dyads missing at either end of the period leave the start and the end network (statistics and distance) */
+			ohm[net] = (PD->hasmiss && PD->nmiss > 0);
+			if (ohm[net]) {
+				ht_alloc(&omiss[net], ht_next_pow2(PD->nmiss * 2 + 16));
+				for (e = 0; e < PD->nmiss; e++) ht_put(&omiss[net], dyadkey(&g0[net], PD->mi[e], PD->mj[e]), 1);
+			}
+			for (e = 0; e < PD->nties; e++) { long dv0; if (ohm[net] && ht_get(&omiss[net], dyadkey(&g0[net], PD->ti[e], PD->tj[e]), &dv0)) continue; toggle(&g0[net], PD->ti[e], PD->tj[e]); }
 			for (k = 0; k < M->nattr; k++) attrs[net][k] = PD->xattr[k] ? PD->xattr[k] : M->attrs[k];
 			attrs[net][M->nattr] = NULL;
 			attrs[net][M->nattr + 1] = NULL;
@@ -8407,7 +8501,11 @@ static ST_retcode mn_obs(char *arg) {
 		for (e = 1; e <= nedges; e++) {
 			ST_double vn, vp, vi, vj;
 			SF_vdata(1, (int)e, &vn); SF_vdata(2, (int)e, &vp); SF_vdata(3, (int)e, &vi); SF_vdata(4, (int)e, &vj);
-			if ((long)vp == pd + 1 && (int)vn >= 1 && (int)vn <= nnet) toggle(&ge[(int)vn - 1], (long)vi, (long)vj);
+			if ((long)vp == pd + 1 && (int)vn >= 1 && (int)vn <= nnet) {
+				long dv1;
+				if (ohm[(int)vn - 1] && ht_get(&omiss[(int)vn - 1], dyadkey(&ge[(int)vn - 1], (long)vi, (long)vj), &dv1)) continue;
+				toggle(&ge[(int)vn - 1], (long)vi, (long)vj);
+			}
 		}
 		for (net = 0; net < nnet; net++) {
 			const model_t *M = &batch_states[net].M;
@@ -8417,7 +8515,7 @@ static ST_retcode mn_obs(char *arg) {
 			SF_vstore((int)(5 + c++), 1, (double)mn_count_diff(&ge[net], &g0[net]));
 		}
 		saom_tl_xg = NULL;
-		for (net = 0; net < nnet; net++) { graph_free(&ge[net]); graph_free(&g0[net]); if (batch_states[0].M.nbehterms > 0) free(attrs[net][batch_states[net].M.nattr + 1]); }
+		for (net = 0; net < nnet; net++) { if (ohm[net]) ht_free(&omiss[net]); graph_free(&ge[net]); graph_free(&g0[net]); if (batch_states[0].M.nbehterms > 0) free(attrs[net][batch_states[net].M.nattr + 1]); }
 	}
 	return 0;
 }
