@@ -5,6 +5,14 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Covariate effects on every behavior of a model with several behaviors.** The covariate effects of the behavior (`behfrom()`, `behavxalt()`, `behavsamexalt()`, `behtotxalt()`, `behtotsamexalt()`, `behx()`; RSiena's effFrom, avXAlt, avSameXAlt, totXAlt, totSameXAlt and the behavior-by-covariate families) can be given in the effect list of any behavior, as tokens `from:var`, `avxalt:var`, `avsamexalt:var`, `totxalt:var`, `totsamexalt:var` and `family:var`: `behavior(a1 a2 a3 : linear avalt from:sex | s1 s2 s3 : linear avalt from:sex avxalt:age)`. Coefficients `beh_<name>_from_sex` and so on. In the list of the first behavior a token is the same as the option (`behfrom(sex)` and `from:sex` give identical fits); the options keep working as before. Constant covariates and `tvcov()` stems; a covariate used by several behaviors is one covariate. Estimates agree with RSiena 1.6.14 (effFrom on both behaviors, avXAlt, a model with twelve covariate effects).
+- **Sixteen covariate slots instead of eight** for the behavior covariate effects (`behfrom()`, `behx()`, the other covariate options and the effect-list tokens together). The native plugin needs the current build for covariate effects of the later behaviors and for more than eight covariates; with an older plugin `nwsaom` stops with a message.
+
+### Changed
+- A `behavior()` model with several behaviors and many covariates sends its setup to the plugin in pieces (it stopped with "too many options" when the covariates made the setup string long).
+- The parsing of `behshape()` and `behnet2()` moved to its own ado file (`nwsaom.ado` is at Stata's program-size limit); the results are unchanged.
+
 ## [1.14.0] - 2026-12-11
 
 ### Added

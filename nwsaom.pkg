@@ -11,6 +11,8 @@ f _nwsaom_dlgprep.ado
 f _nwsaom_getrates.ado
 f _nwsaom_libcheck.ado
 f _nwsaom_mbparse.ado
+f _nwsaom_mbcov.ado
+f _nwsaom_behshn.ado
 f _nwsaom_mnbeh.ado
 f _nwsaom_nx.ado
 f _nwsaom_precheck.ado

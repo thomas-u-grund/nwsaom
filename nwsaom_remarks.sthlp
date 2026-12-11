@@ -677,6 +677,10 @@ next, else the wave's most frequent value, as in the single-network fit, and the
 the behaviors, each given as one variable per wave, optionally followed by ':' and that behavior's own effects
 ({opt linear quadratic avalt avsim}, their {opt endow}/{opt creation} variants, the {opt beheff()} tokens, and the network effects with that behavior as the
 covariate: {cmd:behsim behegox behaltx behegoplusalt} and {cmd:netbeh:}{it:effect} with the effects of {opt netbeh()});
+the covariate effects of a behavior ({cmd:from:}{it:var}, {cmd:avxalt:}{it:var}, {cmd:avsamexalt:}{it:var}, {cmd:totxalt:}{it:var}, {cmd:totsamexalt:}{it:var} and
+{it:family}{cmd::}{it:var} with the families of {opt behx()}) in the same list, for example {cmd:behavior(a1 a2 a3 : linear avalt from:sex | s1 s2 s3 : linear avalt from:sex avxalt:age)}
+(coefficients {cmd:beh_s_from_sex}, {cmd:beh_s_avxalt_age}; a covariate listed for several behaviors is one covariate; at most 16 different covariates in the whole model;
+the first behavior's list is the same as {opt behfrom()}/{opt behx()}; a plugin of an earlier release stops with a message);
 without ':' the global effect options apply to every behavior. Every behavior has its own rate per period; at each
 step the acting variable is drawn in proportion to its rate and then the actor uniformly (RSiena's mechanism). The
 behaviors interact only through the network (avAlt and avSim read it; {cmd:behsim}, {cmd:behegox} ... in the list of a behavior select ties on that behavior,

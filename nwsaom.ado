@@ -373,7 +373,15 @@ program nwsaom, eclass
 			local __ns_mbv`__b' "`r(v`__b')'"
 			local __ns_mbe`__b' "`r(e`__b')'"
 			local __ns_mbn`__b' "`r(n`__b')'"
+			local __ns_mbc`__b' "`r(c`__b')'"
 		}
+		// covariate effects in the effect list of the first behavior (from:var, avxalt:var, ..., family:var) are the options behfrom() behavxalt() ... behx()
+		local behfrom `behfrom' `r(bf1)'
+		local behavxalt `behavxalt' `r(ba1)'
+		local behavsamexalt `behavsamexalt' `r(bb1)'
+		local behtotxalt `behtotxalt' `r(bc1)'
+		local behtotsamexalt `behtotsamexalt' `r(bd1)'
+		local behx `behx' `r(bx1)'
 		// the global behavior-effect options are replaced by the first behavior's own list (the single-behavior code reads them)
 		foreach __e in linear quadratic avalt avsim linearendow linearcreation quadraticendow quadraticcreation avaltendow avaltcreation avsimendow avsimcreation behsim {
 			local `__e' ""
@@ -2514,71 +2522,26 @@ program nwsaom, eclass
 				mata: SaomBehDyAddTV("`__v'", "`__v'", `=`__ns_nwaves'-1', `__ns_ctr')
 			}
 		}
-		// behshape(effect[:#] ...): RSiena's behavior shape effects (protocol 51): quad_cc quad_nc constant threshold:# simallnear:# simallfar:# avgroup[:#] totgroup[:#]
-		local __shfam "quad_cc quad_nc constant threshold simallnear simallfar avgroup totgroup"
-		foreach __t of local behshape {
-			gettoken __f __pp : __t, parse(":")
-			local __pp = subinstr("`__pp'", ":", "", 1)
-			local __fi : list posof "`__f'" in __shfam
-			if `__fi' == 0 {
-				di "{p 0 0 2}{err}behshape(): `__t' is not an effect; effects: `__shfam' (threshold, simallnear, simallfar, avgroup, totgroup take :#).{p_end}"
-				error 198
-			}
-			if "`__pp'" == "" {
-				// RSiena's default parameters: simAllNear 2, simAllFar 4, avGroup / totGroup 1; the threshold has none
-				if `__fi' == 4 {
-					di "{err}behshape(threshold) needs the threshold, e.g. {bf:threshold:3}."
-					error 198
-				}
-				else if `__fi' == 5 local __pp 2
-				else if `__fi' == 6 local __pp 4
-				else if inlist(`__fi', 7, 8) local __pp 1
-				else local __pp 0
-			}
-			if "`__pp'" != "0" & !inlist(`__fi', 4, 5, 6, 7, 8) {
-				di "{err}behshape(): `__f' takes no parameter."
-				error 198
-			}
-			capture confirm integer number `__pp'
-			if _rc | real("`__pp'") < 0 | real("`__pp'") > 99 {
-				di "{err}behshape(): the parameter of `__f' must be an integer from 0 to 99."
-				error 198
-			}
-			local beheff "`beheff' sh`=`__fi'-1'_`__pp'"
-		}
-		// behnet2(effect[:#] ...): further RSiena behavior effects of the network (protocol 55): indegavgroup[:#] indegtotgroup[:#] avaltcc totaltcc avinaltdist2nc totinaltdist2nc avtinaltdist2nc
-		// totainaltdist2nc avinsimdist2 totinsimdist2 totgwdspffalt[:#] totgwdspfbalt[:#] totgwdspffaltnc[:#] totgwdspfbaltnc[:#] (the gwdsp parameter is RSiena's, default 69)
-		local __bu_fam "indegavgroup indegtotgroup avaltcc totaltcc avinaltdist2nc totinaltdist2nc avtinaltdist2nc totainaltdist2nc avinsimdist2 totinsimdist2 totgwdspffalt totgwdspfbalt totgwdspffaltnc totgwdspfbaltnc varalt avsimvaralt behdensetriads simdensetriads"
-		foreach __t of local behnet2 {
-			gettoken __f __pp : __t, parse(":")
-			local __pp = subinstr("`__pp'", ":", "", 1)
-			local __fi : list posof "`__f'" in __bu_fam
-			if `__fi' == 0 {
-				di "{err}behnet2(): `__t' is not an effect; effects: `__bu_fam'."
-				error 198
-			}
-			if "`__pp'" == "" {
-				if inlist(`__fi', 1, 2) local __pp 1
-				else if `__fi' >= 17 local __pp 5
-				else if `__fi' >= 15 local __pp 0
-				else if `__fi' >= 11 local __pp 69
-				else local __pp 0
-			}
-			capture confirm integer number `__pp'
-			if _rc | real("`__pp'") < 0 | real("`__pp'") > 99 {
-				di "{err}behnet2(): the parameter of `__f' must be an integer from 0 to 99."
-				error 198
-			}
-			local beheff "`beheff' bu`=`__fi'-1'_`__pp'"
-		}
+		// behshape() and behnet2(): RSiena behavior shape effects and further behavior effects of the network (parsed in _nwsaom_behshn.ado)
+		_nwsaom_behshn, behshape(`behshape') behnet2(`behnet2')
+		local beheff `beheff' `r(beheff)'
 		local __bcvall "`behfrom' `behavxalt' `behavsamexalt' `behtotxalt' `behtotsamexalt' `__bxvars'"
+		// covariate effects of the behaviors after the first (their covariates come after those of the first behavior in the slot table)
+		forvalues __b = 2/`__ns_nbehv' {
+			if "`__ns_mbc`__b''" != "" {
+				_nwsaom_mbcov, tokens(`__ns_mbc`__b'')
+				local __bcvall "`__bcvall' `r(vars)'"
+				_nwsaom_mbcov, check later
+			}
+		}
 		local __bcvall : list uniq __bcvall
 		if "`__bcvall'" != "" {
 			local __nbf : word count `__bcvall'
-			if `__nbf' > 8 {
-				di "{err}behfrom()/behavxalt()/...: at most 8 different covariates."
+			if `__nbf' > 16 {
+				di "{err}behfrom()/behavxalt()/behx() and the covariate effects of the behaviors: at most 16 different covariates."
 				error 198
 			}
+			if `__nbf' > 8 _nwsaom_mbcov, check
 			foreach __o in effcov:behfrom avxalt:behavxalt avsamexalt:behavsamexalt totxalt:behtotxalt totsamexalt:behtotsamexalt {
 				gettoken __pre __opt : __o, parse(":")
 				local __opt = subinstr("`__opt'", ":", "", 1)
@@ -2593,6 +2556,12 @@ program nwsaom, eclass
 				local __slot : list posof "`__vv'" in __bcvall
 				local __fi : list posof "`__f'" in __bxfam
 				local beheff "`beheff' bs`=`__fi'-1'_`__slot'"
+			}
+			forvalues __b = 2/`__ns_nbehv' {
+				if "`__ns_mbc`__b''" != "" {
+					_nwsaom_mbcov, tokens(`__ns_mbc`__b'') slots(`__bcvall')
+					local __ns_mbe`__b' "`__ns_mbe`__b'' `r(beheff)'"
+				}
 			}
 			mata: SaomBehCovInit()
 			foreach __v of local __bcvall {
@@ -2621,7 +2590,7 @@ program nwsaom, eclass
 		if "`beheff'" != "" {
 			local __ns_newbeh "indeg outdeg recipdeg isolate outisolate totalt avaltpop totaltpop maxalt minalt avrecalt totrecalt totsim avatthigher avattlower totatthigher totattlower avsimpopalt totsimpopalt avsimpopego avinsim totinsim avinsimpopalt totinsimpopalt avsimrecip totsimrecip avsimrecpop totsimrecpop popalt totpopalt avinalt totinalt avaltdist2 totaltdist2 avtaltdist2 totaaltdist2 avinaltdist2 totinaltdist2 avtinaltdist2 totainaltdist2"
 			foreach __e of local beheff {
-				if !`: list __e in __ns_newbeh' & !regexm("`__e'", "^(linear|quadratic|avalt|avsim)#(linear|quadratic|avalt|avsim)(#(linear|quadratic|avalt|avsim))?$") & !regexm("`__e'", "^((effcov|avxalt|avsamexalt|totxalt|totsamexalt)[1-8]|(bs|br)[0-9]+_[1-8]|sh[0-7]_[0-9]+|bu[0-9]+_[0-9]+)$") {
+				if !`: list __e in __ns_newbeh' & !regexm("`__e'", "^(linear|quadratic|avalt|avsim)#(linear|quadratic|avalt|avsim)(#(linear|quadratic|avalt|avsim))?$") & !regexm("`__e'", "^((effcov|avxalt|avsamexalt|totxalt|totsamexalt)([1-9]|1[0-6])|bs[0-9]+_([1-9]|1[0-6])|br[0-9]+_[1-8]|sh[0-7]_[0-9]+|bu[0-9]+_[0-9]+)$") {
 					di "{err}beheff(): unknown effect {bf:`__e'}; available: `__ns_newbeh'."
 					error 198
 				}
@@ -2918,6 +2887,7 @@ program nwsaom, eclass
 			mata: __ns_mbM`__b' = SaomBehaviorModel()
 			mata: __ns_mbM`__b'.init()
 			mata: st_local("__ns_mbeff`__b'", SaomMBAddTerms(__ns_mbM`__b', "`__ns_mbe`__b''", "beh_`__ns_mbname`__b''_"))
+			if "`__ns_mbc`__b''" != "" mata: SaomBehCovRename(__ns_mbM`__b', tokens("`__bcvall'"), "beh_`__ns_mbname`__b''_")
 			mata: st_local("__ns_mbp`__b'", strofreal(__ns_mbM`__b'.nparam()))
 			if `__ns_mbp`__b'' == 0 {
 				di "{p 0 0 2}{err}behavior `__b' of {bf:behavior()} needs at least one effect (a baseline {bf:linear} shape effect is required).{p_end}"
