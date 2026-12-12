@@ -125,6 +125,10 @@ typedef struct {
 /* protocol 380: the group code of the group that acts in each period, sent by CHAINGRP|P g_1 ... g_P before BAYESRUN / MLRUN; consumed by bctx_open() */
 static long *b_grp_req = NULL;
 static long b_grp_nreq = 0;
+/* protocol 480: groups with a two-mode network: an event (a node with no free alternative) is never an ego of the chain */
+/* the egos of a two-mode chain are drawn from the list of all actors, except with groups (then from the actors of the period's group) */
+#define B_TMEGO(B) ((B)->twomode && !(B)->grp)
+#define GRP_NOEGO(M, a, n) ((M)->nstruct > 0 && (M)->struct_off && (M)->struct_off[(a) + 1] - (M)->struct_off[(a)] >= (n) - 1)
 static long bna(const bctx_t *B, long pd) { return B->grp ? B->pna[pd] : B->n; }
 
 static double b_unif(bctx_t *B) {
@@ -155,9 +159,9 @@ static long b_randint(bctx_t *B, long m) {		/* 0 .. m-1 */
 
 static long bego(bctx_t *B, long pd) { return B->grp ? B->pact[pd][b_randint(B, B->pna[pd])] : 1 + b_randint(B, B->n); }
 /* the number of egos / a random ego of a ministep of dependent variable k (0 .. nnet-1 networks, then the behavior) in period pd */
-static long bnev(const bctx_t *B, long pd, int k) { return B->twomode ? B->ne : (B->pel && k < B->nnet ? B->enea[pd] : bna(B, pd)); }
+static long bnev(const bctx_t *B, long pd, int k) { return B_TMEGO(B) ? B->ne : (B->pel && k < B->nnet ? B->enea[pd] : bna(B, pd)); }
 static long begov(bctx_t *B, long pd, int k) {
-	if (B->twomode) return B->egos[b_randint(B, B->ne)];
+	if (B_TMEGO(B)) return B->egos[b_randint(B, B->ne)];
 	if (B->pel && k < B->nnet) return B->eact[pd][b_randint(B, B->enea[pd])];
 	return bego(B, pd);
 }
@@ -1037,11 +1041,11 @@ static int bctx_open(bctx_t *B, int nnet, long nend, long nbend, unsigned long l
 		B->pna = (long *)calloc((size_t)nper, sizeof(long)); B->pact = (long **)calloc((size_t)nper, sizeof(long *));
 		for (pd = 0; pd < nper; pd++) {
 			long cnt = 0;
-			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd]) cnt++;
+			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd] && !GRP_NOEGO(M, a, n)) cnt++;
 			B->pna[pd] = cnt;
 			B->pact[pd] = (long *)calloc((size_t)(cnt > 0 ? cnt : 1), sizeof(long));
 			cnt = 0;
-			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd]) B->pact[pd][cnt++] = a;
+			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd] && !GRP_NOEGO(M, a, n)) B->pact[pd][cnt++] = a;
 		}
 	}
 	free(b_grp_req); b_grp_req = NULL; b_grp_nreq = 0;

@@ -10092,6 +10092,53 @@ real rowvector SaomGroupsSizes() {
 	return(out)
 }
 
+/* groups with a two-mode network: 2 x G, the numbers of actors (row 1) and of events (row 2) of the groups; the nodes of a group are its actors and its events */
+real matrix SaomGroupsTmSizes() {
+	pointer(real rowvector) scalar pa
+	real colvector code
+	real rowvector isact
+	real scalar h
+	real matrix out
+	pa = findexternal("__nwsaom_tm_isactor")
+	code = SaomGroupsId()
+	if (pa == NULL | rows(code) == 0) return(J(2, 0, 0))
+	isact = (*pa)
+	out = J(2, max(code), 0)
+	for (h=1; h<=cols(out); h++) {
+		out[1, h] = sum((code :== h) :& isact')
+		out[2, h] = sum((code :== h) :& (1 :- isact'))
+	}
+	return(out)
+}
+
+/* groups with a two-mode network: RSiena's average in-degree (inPop.c; over the events) or out-degree (outAct.c; over the actors) of the data object of each group,
+   over all waves of the group: ties / (nodes of the mode * waves). Row vector over the groups. */
+real rowvector SaomGroupsTmAvgDeg(real scalar events) {
+	external pointer(class SaomGraph scalar) rowvector __nwsaom_last_Gwaves
+	pointer(real rowvector) scalar pa
+	real colvector code, nw
+	real rowvector isact, out
+	real matrix t
+	real scalar G, h, q, s, nm
+	pa = findexternal("__nwsaom_tm_isactor")
+	code = SaomGroupsId()
+	nw = SaomGroupsNW()
+	isact = (*pa)
+	G = rows(nw)
+	out = J(1, G, 0)
+	s = 0
+	for (h=1; h<=G; h++) {
+		nm = sum((code :== h) :& (events ? (1 :- isact') : isact'))
+		for (q=1; q<=nw[h]; q++) {
+			t = (*__nwsaom_last_Gwaves[s + q]).all_ties()
+			if (rows(t) > 0) out[h] = out[h] + rows(select(t, code[t[., 1]] :== h))
+		}
+		out[h] = out[h] / (nm * nw[h])
+		s = s + nw[h] - 1
+	}
+	return(out)
+}
+
 /* number of actors of the group of each actor (n x 1); 0 x 1 without groups */
 real colvector SaomGroupsNact() {
 	real colvector code, out
@@ -10558,6 +10605,11 @@ void SaomGroupsRegister(class SaomModel scalar M) {
 			reg = reg \ (t, 2)
 			pbal = findexternal("__nwsaom_groupbal")
 			val = val \ *pbal
+		}
+		else if (findexternal("__nwsaom_tm_isactor") != NULL & anyof(("inpopc", "outactc"), nm)) {
+			// a two-mode network: the average degree of the group over its events (inpopc) / its actors (outactc)
+			reg = reg \ (t, 2)
+			val = val \ SaomGroupsTmAvgDeg(nm == "inpopc")
 		}
 		else if (anyof(("inpopc", "outpopc", "outactc", "inactc", "degplus", "degplusc"), nm)) {
 			// RSiena (NetworkLongitudinalData::calculateProperties): the average degree is a property of the data object of the group

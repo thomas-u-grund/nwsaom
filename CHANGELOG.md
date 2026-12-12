@@ -13,6 +13,10 @@ project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 - With actors that cannot act (every dyad structural) the rates of `ml` differ from RSiena's: its rate score counts all actors and its rate estimates are biased downwards (50 actors, four frozen: RSiena 4.0 and 3.2, method of moments 6.2 and 4.1, `ml` 5.8 and 4.4); the effects agree.
 - Two-mode and non-directed networks, missing network data and the deprecated `structural()` with `ml` or `nwsaom bayes` stop with a message that says what is covered (`ml` and `nwsaom bayes` were refused with any code).
+- **`groups()` with a two-mode network.** Several groups of a two-mode (bipartite) network are estimated jointly, as RSiena's `sienaGroupCreate()` of bipartite data sets: every group has its own actors and its own events (the numbers may differ), the wave networks are the stacked bipartite networks, and the group variable has a value for every node, events as well as actors. Method of Moments (conditional and unconditional), `ml` and `nwsaom bayes` work after such a fit; `e(groupn_events)` gives the events per group, the centred degree effects `inpopc` and `outactc` use the averages of each group. Checked against RSiena 1.6.14: the observed statistics equal siena07's targets and the estimates and rates agree. Not available with groups and a two-mode network (r(198)): `ratecov()`, `behavior()`, `present()`/`joinat()`/`leaveat()`, `missnet()`, `dyadcov()`, `netx()`, `ownx()`, `avdeg()` and the `estat` commands that need the per-group model.
+
+### Fixed
+- A two-mode fit followed by a one-mode fit in the same session could leave the mark of the two-mode network behind (one `mata drop` list stopped at the first name that did not exist).
 
 ## [1.15.0] - 2026-12-12
 

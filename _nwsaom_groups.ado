@@ -14,18 +14,15 @@ program define _nwsaom_groups, rclass
 	gettoken sub 0 : 0, parse(" ,")
 	if "`sub'" == "build" {
 		syntax , GROUPS(string) NODES(integer) NWAVES(integer) MULTI(integer) TM(integer) COEV(integer) HASPRES(integer) HASMISSNET(integer) [GWAVES(string) BAD(string) TVCOV(string) JOINAT(string) LEAVEAT(string)]
-		if `tm' {
-			di "{err}groups() is not available with a two-mode network (one-mode directed or non-directed networks only)."
-			error 198
-		}
 		if "`bad'" != "" {
 			di "{err}groups() is not implemented together with: {bf:`bad'}."
 			error 198
 		}
-		if !`multi' | `tm' {
-			di "{err}groups() needs {bf:waves()} and a one-mode network."
+		if !`multi' {
+			di "{err}groups() needs {bf:waves()}."
 			error 198
 		}
+		capture matrix drop __ns_gnemat
 		confirm numeric variable `groups'
 		mata: __ns_ggrp = st_data(1::`nodes', "`groups'")
 		mata: __ns_gwl = SaomGroupsParseWaves(`"`gwaves'"', __ns_ggrp, `nwaves')
@@ -80,6 +77,16 @@ program define _nwsaom_groups, rclass
 		capture mata: mata drop __ns_gpres __ns_gwl __ns_ggrp __ns_gmp
 		* group sizes, waves per group and period names (RSiena numbers the periods of the glued series with the switching steps skipped)
 		mata: st_matrix("__ns_gnmat", SaomGroupsSizes())
+		if `tm' {
+			* a two-mode network: the group sizes are the numbers of actors and of events of the groups (the groups' nodes are both)
+			mata: st_matrix("__ns_gnmat", SaomGroupsTmSizes()[1, .])
+			mata: st_matrix("__ns_gnemat", SaomGroupsTmSizes()[2, .])
+			mata: st_local("pv", strofreal(SaomNativeAvailable() ? SaomNativePluginVersion() : 0))
+			if `pv' < 480 {
+				di "{p 0 0 2}{err}groups() with a two-mode network needs the native plugin of this version of nwsaom (update nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}"
+				error 198
+			}
+		}
 		mata: st_matrix("__ns_gwmat", SaomGroupsNW()')
 		mata: st_local("pn", invtokens("period" :+ strofreal(SaomGroupsRSienaPeriod())))
 		local tvnew ""
@@ -123,6 +130,14 @@ program define _nwsaom_groups, rclass
 		local wz ""
 		forvalues g = 1/`G' {
 			local wz "`wz'`=cond(`g'>1, ", ", "")'`=`gw'[1,`g']'"
+		}
+		capture confirm matrix __ns_gnemat
+		if _rc == 0 {
+			local ez ""
+			forvalues g = 1/`G' {
+				local ez "`ez'`=cond(`g'>1, ", ", "")'`=__ns_gnemat[1,`g']'"
+			}
+			local sz "`sz'; events per group: `ez'"
 		}
 		di as text "{p 0 0 2}Groups: " as result `G' as text " (variable " as result "`groups'" as text "), actors per group: " as result "`sz'" as text "; waves per group: " as result "`wz'{p_end}"
 	}
