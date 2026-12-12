@@ -1,5 +1,5 @@
 * The limits that the help files, the manual and the website state (what stops with which return code, what works), measured on a small
-* example of three groups of 20 actors and three waves: groups() with ml / bayes / structural / two-mode / multinet / tvdyadcov / estat,
+* example of three groups of 20 actors and three waves: groups() with ml / bayes / structural / two-mode / multinet / dyadx and netx / estat,
 * ml and bayes with missing data and other non-directed model types, nwsaom multinet with missing ties and composition change, gmm() with tvcov() (runs).
 * Return codes only (a refusal is r(198)); the numbers of the fits are not checked.
 cscript
@@ -97,7 +97,7 @@ capture nwsaom, waves(c1 c2 c3) groups(grp) outdegree reciprocity `o'
 assert _rc == 198
 capture nwsaom multinet, net1(g1 g2 g3) net2(h1 h2 h3) groups(grp) cross1(crprod) k0(5) k3(20) seed(1)
 assert _rc == 198
-foreach opt in "tvdyadcov(TD)" "tvdyadcovrecip(TD)" "tvdyadx(wwx:TD)" {
+foreach opt in "dyadx(wwx:TD)" "netx(indties:grp)" {
 	capture nwsaom, waves(g1 g2 g3) groups(grp) outdegree reciprocity `opt' `o'
 	assert _rc == 198
 }
