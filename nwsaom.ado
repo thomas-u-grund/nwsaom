@@ -522,7 +522,8 @@ program nwsaom, eclass
 
 	local __ns_tm = 0
 	// the marks of an earlier two-mode fit must not reach this one
-	capture mata: mata drop __nwsaom_tm_behB __nwsaom_tm_isactor
+	capture mata: mata drop __nwsaom_tm_behB
+	capture mata: mata drop __nwsaom_tm_isactor
 	local __ns_tm_na 0
 	local __ns_tm_ne 0
 	if `__ns_ntm' > 0 {
@@ -993,7 +994,7 @@ program nwsaom, eclass
 	local __ns_gW = 0
 	if `__ns_isgrp' {
 		local __ns_gbad ""
-		foreach __o in structural tvdyadcov tvdyadcovrecip tvdyadx dyadx netx {
+		foreach __o in `=cond(`__ns_tm', "ratecov behratecov behavior present missnet missbeh joinat leaveat dyadcov ownx avdeg", "structural")' tvdyadcov tvdyadcovrecip tvdyadx dyadx netx {
 			if `"``__o''"' != "" local __ns_gbad "`__ns_gbad' `__o'"
 		}
 		_nwsaom_groups build, groups(`groups') nodes(`nodes') nwaves(`__ns_nwaves') multi(`__ns_multi') tm(`__ns_tm') coev(`__ns_coev') haspres(`__ns_hpr') hasmissnet(`__ns_hasmissnet') gwaves(`gwaves') bad(`__ns_gbad') tvcov(`"`tvcov'"') joinat(`joinat') leaveat(`leaveat')
@@ -3206,12 +3207,12 @@ program nwsaom, eclass
 			// the two-mode embedding with covariate / structural rate effects
 			mata: __ns_mw_rcattr = SaomRateAttr(`nodes', "`__ns_rcvars'", `__ns_ctr', `__ns_nsr', __nwsaom_tm_actidx)
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
-				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', J(0, 0, 0), J(1, 0, NULL), __ns_rates0, J(1, 0, 0), 0, __ns_mw_rcattr, `ratecovcoef', __ns_structmat)
+				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', `=cond(`__ns_isgrp', "__nwsaom_presentmat", "J(0, 0, 0)")', J(1, 0, NULL), __ns_rates0, J(1, 0, 0), 0, __ns_mw_rcattr, `ratecovcoef', __ns_structmat)
 		}
 		else if `__ns_hasstructural' {
 			// structural dyads with waves() (the two-mode embedding): the trailing arguments are placeholders
 			mata: __nwsaom_fit = SaomEstimateRMMulti(__nwsaom_last_Gwaves, ///
-				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', J(0, 0, 0), J(1, 0, NULL), __ns_rates0, J(1, 0, 0), 0, J(0, 1, 0), J(1, 0, 0), __ns_structmat)
+				__nwsaom_last_M, __nwsaom_theta0, `k0', `k3', `firstg', `=cond(`__ns_isgrp', "__nwsaom_presentmat", "J(0, 0, 0)")', J(1, 0, NULL), __ns_rates0, J(1, 0, 0), 0, J(0, 1, 0), J(1, 0, 0), __ns_structmat)
 		}
 		else if `"`gmm'"' != "" _nwsaom_gmm run, k0(`k0') k3(`k3') firstg(`firstg') hasmiss(`__ns_hasmiss') haspres(`__ns_hpr') sym(`=cond("`symmetric'" != "", "0`__ns_symtypeval'", "0")')
 		else if "`symmetric'" != "" | `__ns_hasnetgate' | `__ns_hrc' {

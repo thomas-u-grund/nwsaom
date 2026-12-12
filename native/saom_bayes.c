@@ -120,6 +120,10 @@ typedef struct {
 /* protocol 380: the group code of the group that acts in each period, sent by CHAINGRP|P g_1 ... g_P before BAYESRUN / MLRUN; consumed by bctx_open() */
 static long *b_grp_req = NULL;
 static long b_grp_nreq = 0;
+/* protocol 480: groups with a two-mode network: an event (a node with no free alternative) is never an ego of the chain */
+/* the egos of a two-mode chain are drawn from the list of all actors, except with groups (then from the actors of the period's group) */
+#define B_TMEGO(B) ((B)->twomode && !(B)->grp)
+#define GRP_NOEGO(M, a, n) ((M)->nstruct > 0 && (M)->struct_off && (M)->struct_off[(a) + 1] - (M)->struct_off[(a)] >= (n) - 1)
 static long bna(const bctx_t *B, long pd) { return B->grp ? B->pna[pd] : B->n; }
 
 static double b_unif(bctx_t *B) {
@@ -453,11 +457,11 @@ static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 	double srho = bsumrho(B, pd);
 	for (r = 0; r < R; r++) if (b_isdiag(B, c->ek[r], c->ei[r], c->ej[r])) D++;
 	if (insert) {
-		long g = b_randint(B, R + 1), i = B->twomode ? B->egos[b_randint(B, B->ne)] : bego(B, pd);
+		long g = b_randint(B, R + 1), i = B_TMEGO(B) ? B->egos[b_randint(B, B->ne)] : bego(B, pd);
 		int k = bpickvar(B, pd);
 		bstate_t *st = bgoto(B, pd, g);
 		double lp = bstep_lp(B, st, k, i, k < B->nnet ? i : 0);
-		double la = lp + log(B->twomode ? (double)B->ne : (double)n) + log(srho) - log((double)(D + 1));
+		double la = lp + log(B_TMEGO(B) ? (double)B->ne : (double)n) + log(srho) - log((double)(D + 1));
 		mv->tried[0] += 1.0;
 		if (log(b_unif(B)) < la) {
 			bchain_ensure(c, R + 1);
@@ -474,7 +478,7 @@ static void bmove_diag(bctx_t *B, long pd, bmoves_t *mv, int insert) {
 		long t = b_randint(B, D), q = -1;
 		double la;
 		for (r = 0; r < R; r++) if (b_isdiag(B, c->ek[r], c->ei[r], c->ej[r])) { if (t-- == 0) { q = r; break; } }
-		la = -c->lp[q] - log(B->twomode ? (double)B->ne : (double)n) - log(srho) + log((double)D);
+		la = -c->lp[q] - log(B_TMEGO(B) ? (double)B->ne : (double)n) - log(srho) + log((double)D);
 		mv->tried[1] += 1.0;
 		if (log(b_unif(B)) < la) {
 			memmove(c->ei + q, c->ei + q + 1, (size_t)(R - q - 1) * sizeof(int));
@@ -537,7 +541,7 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 	if (R < 1 || na < 2) return;
 	msa = b_randint(B, R);
 	k0 = bpickvar(B, pd);
-	i0 = B->twomode ? B->egos[b_randint(B, B->ne)] : bego(B, pd);
+	i0 = B_TMEGO(B) ? B->egos[b_randint(B, B->ne)] : bego(B, pd);
 	if (k0 == c->ek[msa] && i0 == c->ei[msa]) return;
 	rho = B->rho[k0 * B->nper + pd];
 	st = bgoto(B, pd, msa);
@@ -611,7 +615,7 @@ static void bmove_insperm(bctx_t *B, long pd, bmoves_t *mv) {
 	B->ppos[pd] = msb;
 	Kp = bccp(B, B->tek, B->tei, B->tej, R + 2, 0);
 	if (Kp < 1) Kp = 1;
-	la = dl + log(rho) + log(srho) + log(B->twomode ? (double)B->ne : (double)na) + log((double)R) + lwoff - log((double)(R + 1)) - log((double)(R + 2)) - log((double)Kp);
+	la = dl + log(rho) + log(srho) + log(B_TMEGO(B) ? (double)B->ne : (double)na) + log((double)R) + lwoff - log((double)(R + 1)) - log((double)(R + 2)) - log((double)Kp);
 	mv->tried[3] += 1.0;
 	if (log(b_unif(B)) < la) {
 		bchain_ensure(c, R + 2);
@@ -675,7 +679,7 @@ static void bmove_delperm(bctx_t *B, long pd, bmoves_t *mv) {
 	Rc = R - 2;
 	if (CL < 1) CL = 1;
 	/* the inverse insertion has Delta = lp(X2) - dl */
-	la = -(c->lp[msb] - dl) - log(rho) - log(srho) - log(B->twomode ? (double)B->ne : (double)n) - log((double)Rc) - blwoffset(B, CL, m) + log((double)(Rc + 1)) + log((double)(Rc + 2)) + log((double)K);
+	la = -(c->lp[msb] - dl) - log(rho) - log(srho) - log(B_TMEGO(B) ? (double)B->ne : (double)n) - log((double)Rc) - blwoffset(B, CL, m) + log((double)(Rc + 1)) + log((double)(Rc + 2)) + log((double)K);
 	mv->tried[4] += 1.0;
 	if (log(b_unif(B)) < la) {
 		for (s = 0; s < m; s++) { c->ei[msa + s] = B->tei[s]; c->ej[msa + s] = B->tej[s]; c->ek[msa + s] = B->tek[s]; c->lp[msa + s] = B->tlp[s]; }
@@ -1021,11 +1025,11 @@ static int bctx_open(bctx_t *B, int nnet, long nend, long nbend, unsigned long l
 		B->pna = (long *)calloc((size_t)nper, sizeof(long)); B->pact = (long **)calloc((size_t)nper, sizeof(long *));
 		for (pd = 0; pd < nper; pd++) {
 			long cnt = 0;
-			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd]) cnt++;
+			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd] && !GRP_NOEGO(M, a, n)) cnt++;
 			B->pna[pd] = cnt;
 			B->pact[pd] = (long *)calloc((size_t)(cnt > 0 ? cnt : 1), sizeof(long));
 			cnt = 0;
-			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd]) B->pact[pd][cnt++] = a;
+			for (a = 1; a <= n; a++) if (B->gv[a] == (double)b_grp_req[pd] && !GRP_NOEGO(M, a, n)) B->pact[pd][cnt++] = a;
 		}
 	}
 	free(b_grp_req); b_grp_req = NULL; b_grp_nreq = 0;

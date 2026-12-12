@@ -32,6 +32,13 @@ program define _nwsaom_groupspost, eclass
 	capture matrix drop __ns_gwmat
 	ereturn matrix rates_group = `rg'
 	ereturn matrix rates_period = `rp'
+	capture confirm matrix __ns_gnemat
+	if _rc == 0 {
+		tempname ge
+		matrix `ge' = __ns_gnemat
+		capture matrix drop __ns_gnemat
+		ereturn matrix groupn_events = `ge'
+	}
 	ereturn matrix groupn = `gn'
 	ereturn matrix groupwaves = `gw'
 	ereturn scalar ngroups = `G'

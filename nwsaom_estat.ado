@@ -166,6 +166,10 @@ program define nwsaom_estat_run, rclass
 			exit 198
 		}
 	}
+	if `"`e(cmd)'"' == "nwsaom" & e(ngroups) < . & e(twomode) == 1 & inlist("`subcmd'", "gof", "simulate", "importance", "score", "timetest") {
+		di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit with groups() and a two-mode network.{p_end}"
+		exit 198
+	}
 	if `"`e(cmd)'"' == "nwsaom" & e(ngroups) < . & "`subcmd'" == "gof" & !strpos(`"`rest'"', "grp(") {
 		nwsaom_estat_gofgroups `rest'
 		return add

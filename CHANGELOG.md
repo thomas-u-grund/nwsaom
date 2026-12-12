@@ -3,6 +3,14 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **`groups()` with a two-mode network.** Several groups of a two-mode (bipartite) network are estimated jointly, as RSiena's `sienaGroupCreate()` of bipartite data sets: every group has its own actors and its own events (the numbers may differ), the wave networks are the stacked bipartite networks, and the group variable has a value for every node, events as well as actors. Method of Moments (conditional and unconditional), `ml` and `nwsaom bayes` work after such a fit; `e(groupn_events)` gives the events per group, the centred degree effects `inpopc` and `outactc` use the averages of each group. Checked against RSiena 1.6.14: the observed statistics equal siena07's targets and the estimates and rates agree. Not available with groups and a two-mode network (r(198)): `ratecov()`, `behavior()`, `present()`/`joinat()`/`leaveat()`, `missnet()`, `dyadcov()`, `netx()`, `ownx()`, `avdeg()` and the `estat` commands that need the per-group model.
+
+### Fixed
+- A two-mode fit followed by a one-mode fit in the same session could leave the mark of the two-mode network behind (one `mata drop` list stopped at the first name that did not exist).
+
 ## [1.15.0] - 2026-12-12
 
 ### Added

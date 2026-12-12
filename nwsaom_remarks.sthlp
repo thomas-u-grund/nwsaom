@@ -529,14 +529,25 @@ given for the waves of {cmd:waves()}; each group uses the values of its own peri
 
 {pstd}
 {bf:After the fit.} {cmd:estat timetest} gives, besides the joint and effect-wise tests, a test per group and per period (RSiena's sienaTimeTest with its group test), and
-{cmd:estat score} works for a model with {cmd:fix()}. {opt ml} and {cmd:nwsaom bayes} work after a fit with {opt groups()} for a directed network or a non-directed network of the forcing model, with
+{cmd:estat score} works for a model with {cmd:fix()}. {opt ml} and {cmd:nwsaom bayes} work after a fit with {opt groups()} for a directed network, a two-mode network (without behavior) or a non-directed network of the forcing model, with
 at most one co-evolving behavior, also with missing tie values; the
 hierarchical analysis ({cmd:nwsaom bayes, hierarchical}) needs data without missing values and without a behavior. With {opt present()}/{opt joinat()}/{opt leaveat()} (RSiena does not offer maximum
 likelihood with composition change) or several behaviors they stop with r(198).
-These stop with r(198) too: {opt structural()} and the structural codes 10/11, two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
+These stop with r(198) too: {opt structural()} and the structural codes 10/11, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
 {cmd:tvdyadcov()}, {cmd:tvdyadcovrecip()} and {cmd:tvdyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
 {cmd:estat gof}, {cmd:estat simulate}, {cmd:nwsaom simulate} and {cmd:estat importance} work per group. {opt joinat()}/{opt leaveat()} (times on the scale of the waves of the actor's group),
 {opt behrate()}, non-directed networks and the effects with data constants (the centred degree effects, {cmd:ownx()}) work.
+
+{marker groupstm}{...}
+{pstd}
+{bf:Two-mode networks.} {cmd:groups()} also works for a two-mode (bipartite) network (RSiena: {cmd:sienaGroupCreate()} of data sets with {cmd:type = "bipartite"}); every group has
+its own actors and its own events, and the groups may differ in the numbers of both. Give the wave networks as the stacked bipartite networks (all actors of all groups as the rows, all events as
+the columns, nothing between the blocks) and a group variable that has a value for every node of the two-mode network, the events as well as the actors: an event belongs to the group of the
+actors who can choose it. A tie between an actor and an event of another group stops the command. The actors of a group choose among the events of their own group only. Actor covariates
+({cmd:nodeocov()}, {cmd:egosqx()}) hold values in the rows of the actors, event covariates ({cmd:nodeicov()}, {cmd:altsqx()}) in the rows of the events; both are centred over all
+groups, as RSiena does. The average degrees of {cmd:inpopc} (over the events) and {cmd:outactc} (over the actors) are those of each group. {cmd:e(groupn)} and {cmd:e(groupn_events)} give the numbers
+of actors and of events of the groups. Not available with groups and a two-mode network (r(198)): {opt ratecov()}, {opt behavior()}, {opt present()}/{opt joinat()}/{opt leaveat()}, {opt missnet()},
+{opt dyadcov()}, {opt netx()}, {cmd:ownx()}, {cmd:avdeg()}, and {cmd:estat gof}, {cmd:estat simulate}, {cmd:estat importance}, {cmd:estat score} and {cmd:estat timetest} after such a fit.
 
 {pstd}
 {bf:Validation.} Against RSiena 1.6.14 (three groups of 15, 20 and 15 actors cut out of the s50 data, ten runs of each program, conditional and unconditional estimation) the estimates,
@@ -544,7 +555,9 @@ standard errors and rates agree within the simulation error for: density, recipr
 interaction, a dyadic covariate, joiners (composition change), missing ties, and a co-evolving behavior (linear and quadratic shape, average alter, average similarity, egoX/altX/simX
 of the behavior, a behavior rate covariate, composition change, joiners and leavers, missing behavior values). RSiena 1.6.14 itself stops with an error for groups with different numbers of waves; that
 case was checked against the
-equivalent object made of two-wave groups.
+equivalent object made of two-wave groups. For two-mode networks two groups of 25 actors by 10 events and 20 by 8 (three waves each) were compared in the same way: the observed statistics
+equal siena07's targets and the estimates agree for outdegree, 4-cycles, indegree popularity (sqrt), outdegree activity, the centred degree effects, out-isolates, anti-in-isolates, indegree at least 3, the covariate effects
+of actors and events and their squares, conditional and unconditional.
 
 {marker tvcov}{...}
 {pstd}
