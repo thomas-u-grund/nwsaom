@@ -73,10 +73,10 @@ patterns ({cmd:waves(glasgow*)}, {cmd:waves(w1-w3)}), which expand in the order 
 spelling{p_end}
 {synopt:{opt groups(varname)}}Joint estimation of several groups (RSiena's {cmd:sienaGroupCreate()} + {cmd:siena07()}): the actors of all groups are the observations of the data set, {it:varname}
 gives the group of each actor, and every wave network has no ties between groups. The effects are shared by all groups, every period of every group has its own rate (also of a behavior). Works with
-actor and dyadic covariates, changing covariates, a behavior, composition change, missing data and interactions; {opt ml} and {cmd:nwsaom bayes} for a directed network or a non-directed network of
+actor and dyadic covariates, changing covariates (also changing dyadic covariates: each group is centred by its own mean), a behavior, composition change, missing data and interactions; {opt ml} and {cmd:nwsaom bayes} for a directed network or a non-directed network of
 the forcing model, with at most one behavior. Stops with
 r(198):
-{opt ml}/{cmd:nwsaom bayes} with composition change or several behaviors, structural zeros and ones, two-mode networks, {cmd:nwsaom multinet}, {cmd:tvdyadcov()}. See
+{opt ml}/{cmd:nwsaom bayes} with composition change or several behaviors, structural zeros and ones, two-mode networks, {cmd:nwsaom multinet}, {opt netx()} and {opt dyadx()}. See
 {help nwsaom_remarks##groups:Several groups}{p_end}
 {synopt:{opt gwaves(spec)}}With {opt groups()}: the waves of the groups when they differ, e.g. {cmd:gwaves(2: 1 2 | 3: 2 3)} (group value, colon, indices into {opt waves()}); a group not named has all
 waves{p_end}
@@ -352,7 +352,8 @@ example {cmd:behavior(a1 a2 a3 : linear avalt | s1 s2 s3 : linear avalt avxinalt
 Estimates agree with siena07. {bf:Native plugin only}{p_end}
 {synopt:{opt tvdyadcov(stem ...)} {opt tvdyadcovrecip(stem ...)} {opt tvdyadx(effect:stem ...)}}Changing dyadic covariates (RSiena varDyadCovar): the
 matrices {it:stem}1 ... {it:stem}P (Stata matrices, P = waves - 1, the matrix of period p is the one of the period's start wave) for {opt dyadcov} /
-{opt dyadcovrecip} (centred by the overall mean, as RSiena) and for the {opt dyadx()} effects (raw). Directed and symmetric relations. Statistics and
+{opt dyadcovrecip} (centred by the overall mean, as RSiena; with {opt groups()} each group is centred by the mean of its own matrices) and for the {opt dyadx()} effects (raw). With {opt groups()} the matrices cover all actors
+and only the cells within a group are used; the matrix of a period is the one of its start wave in the group. Directed and symmetric relations. Statistics and
 estimates agree with siena07{p_end}
 {synopt:{opt history} [{opt historydecay(#)}] [{opt historystatic}]}Relational history (nwsaom only, no RSiena effect): a creation effect for a tie
 i->j that existed before. Its value for an absent tie is exp(-{it:lambda} x age) if i->j was present earlier and 0 if never; age is the time since the tie was
