@@ -530,11 +530,12 @@ given for the waves of {cmd:waves()}; each group uses the values of its own peri
 {pstd}
 {bf:After the fit.} {cmd:estat timetest} gives, besides the joint and effect-wise tests, a test per group and per period (RSiena's sienaTimeTest with its group test), and
 {cmd:estat score} works for a model with {cmd:fix()}. {opt ml} and {cmd:nwsaom bayes} work after a fit with {opt groups()} for a directed network or a non-directed network of the forcing model, with
-at most one co-evolving behavior, also with missing tie values; the
+at most one co-evolving behavior, also with missing tie values (not with the structural codes 10/11); the
 hierarchical analysis ({cmd:nwsaom bayes, hierarchical}) needs data without missing values and without a behavior. With {opt present()}/{opt joinat()}/{opt leaveat()} (RSiena does not offer maximum
 likelihood with composition change) or several behaviors they stop with r(198).
-These stop with r(198) too: {opt structural()} and the structural codes 10/11, two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
+These stop with r(198) too: {opt structural(matname)}, two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
 {cmd:tvdyadcov()}, {cmd:tvdyadcovrecip()} and {cmd:tvdyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
+The structural codes 10/11 work with {opt groups()} (Method of Moments; see {help nwsaom_remarks##structural:Structural zeros/ones}).
 {cmd:estat gof}, {cmd:estat simulate}, {cmd:nwsaom simulate} and {cmd:estat importance} work per group. {opt joinat()}/{opt leaveat()} (times on the scale of the waves of the actor's group),
 {opt behrate()}, non-directed networks and the effects with data constants (the centred degree effects, {cmd:ownx()}) work.
 
@@ -1116,7 +1117,9 @@ dyads change from wave to wave.{p_end}
 with or without missing data, composition change, covariates, interactions, endowment/creation and rate covariates, and with co-evolving
 behaviors (one or several). In a non-directed ({opt symmetric}) relation the codes must be given for both directions of a dyad, with the same value; all model types work. {cmd:nwsaom multinet} takes
 the codes in its one-mode directed networks (not with a two-mode or non-directed network or {opt behavior()}); the deprecated {cmd:nwsaom multiplex} takes them as {cmd:nwsaom multinet} does.
-{opt groups()}, {opt ml} and {cmd:nwsaom bayes} stop with r(198) when the data have the codes. {cmd:nwsaom describe} counts the structural zeros and ones of each wave and leaves them out of the
+{opt ml} and {cmd:nwsaom bayes} stop with r(198) when the data have the codes. With {opt groups()} the codes are given inside the groups, every group with its own sets in each of its waves (a code between
+actors of two groups is ignored: these dyads are no alternatives; a structural one between two groups is a tie between groups and is refused like any other); an actor with no free alternative in its
+group does not act, and the rate is that of the actors who can act, as without groups. {cmd:nwsaom describe} counts the structural zeros and ones of each wave and leaves them out of the
 distance (RSiena's data report);
 {cmd:estat gof}, {cmd:simulate}/{cmd:nwsaom simulate}, {cmd:mems}, {cmd:importance}, {cmd:score} and {cmd:timetest} work after a fit with codes: the observed end network has the start-structural dyads
 at their start value,

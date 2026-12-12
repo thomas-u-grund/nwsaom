@@ -84,7 +84,7 @@ static void sf_csr_free(sf_csr_t *c) {
 }
 
 /* the CSR (and the free-alternative lists) of the sorted unique keys (ego-1)*n + alter */
-static void sf_csr_build(sf_csr_t *c, long n, long m, const long *keys) {
+static void sf_csr_build(sf_csr_t *c, long n, long m, const long *keys, const long *gfo, const long *gfj) {
 	long k, i, e, tot;
 	unsigned char *mark;
 	c->cnt = m;
@@ -106,7 +106,8 @@ static void sf_csr_build(sf_csr_t *c, long n, long m, const long *keys) {
 		long cnt = 0;
 		if (c->off[e + 1] > c->off[e]) {
 			for (k = c->off[e]; k < c->off[e + 1]; k++) mark[c->j[k]] = 1;
-			for (i = 1; i <= n; i++) if (i != e && !mark[i]) cnt++;
+			if (gfo) { for (k = gfo[e]; k < gfo[e + 1]; k++) if (!mark[gfj[k]]) cnt++; }	/* protocol 450: with groups the alternatives are the other actors of the ego's group */
+			else for (i = 1; i <= n; i++) if (i != e && !mark[i]) cnt++;
 			for (k = c->off[e]; k < c->off[e + 1]; k++) mark[c->j[k]] = 0;
 		}
 		c->fro[e + 1] = c->fro[e] + cnt;
@@ -117,7 +118,8 @@ static void sf_csr_build(sf_csr_t *c, long n, long m, const long *keys) {
 		long w = c->fro[e];
 		if (c->off[e + 1] > c->off[e]) {
 			for (k = c->off[e]; k < c->off[e + 1]; k++) mark[c->j[k]] = 1;
-			for (i = 1; i <= n; i++) if (i != e && !mark[i]) c->frj[w++] = i;
+			if (gfo) { for (k = gfo[e]; k < gfo[e + 1]; k++) if (!mark[gfj[k]]) c->frj[w++] = gfj[k]; }
+			else for (i = 1; i <= n; i++) if (i != e && !mark[i]) c->frj[w++] = i;
 			for (k = c->off[e]; k < c->off[e + 1]; k++) mark[c->j[k]] = 0;
 		}
 	}
@@ -199,7 +201,7 @@ static ST_retcode saom_sf_set(char *arg) {
 	m0 = sf_base_keys(M, n, k0);
 	for (r = 0; r < nrows; r++) if (rk[r] == 1 && rpd[r] == 0) k0[m0++] = (ri[r] - 1) * n + (rj[r] - 1);
 	m0 = sf_unique(k0, m0);
-	sf_csr_build(&S->csr[0], n, m0, k0);
+	sf_csr_build(&S->csr[0], n, m0, k0, M->gfr_off, M->gfr_j);
 	S->ncsr = 1;
 	if (!batch_cur->Mpd) {
 		batch_cur->Mpd = (model_t *)malloc((size_t)P * sizeof(model_t));
@@ -219,7 +221,7 @@ static ST_retcode saom_sf_set(char *arg) {
 			m = m0;
 			for (r = 0; r < nrows; r++) if (rpd[r] == pd + 1 && rk[r] == 1) keys[m++] = (ri[r] - 1) * n + (rj[r] - 1);
 			m = sf_unique(keys, m);
-			sf_csr_build(&S->csr[S->ncsr], n, m, keys);
+			sf_csr_build(&S->csr[S->ncsr], n, m, keys, M->gfr_off, M->gfr_j);
 			use = &S->csr[S->ncsr];
 			S->ncsr++;
 		}
@@ -303,7 +305,7 @@ static void sf1_attach(model_t *M) {
 	m = sf_base_keys(M, n, keys);
 	memcpy(keys + m, sf1.akey, (size_t)sf1.na * sizeof(long));
 	m = sf_unique(keys, m + sf1.na);
-	sf_csr_build(&sf1.csr, n, m, keys);
+	sf_csr_build(&sf1.csr, n, m, keys, M->gfr_off, M->gfr_j);
 	sf1.hascsr = 1;
 	free(keys);
 	/* the model's own lists (from the trailer) stay allocated and are freed by the caller; the merged ones are ours */

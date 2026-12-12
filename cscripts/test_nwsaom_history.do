@@ -484,12 +484,12 @@ estat simulate, nsim(10) seed(3)
 nwsaom, waves(g1 g2 g3) groups(group) gwaves(2: 2 3) outdegree reciprocity history historystatic seed(1) noallowonly k3(20)
 mata: st_numscalar("__ht", __gtarget())
 assert reldif(scalar(__ht), 9 - 2) < 1e-10
-* groups() together with structural codes is not available (P5)
+* groups() together with structural codes works (the memory network has the structural ones as ties, the structural zeros as no ties; the check against the groups alone is in test_nwsaom_groups_struct)
 forvalues w = 1/3 {
 	matrix GC`w' = G`w'
 	matrix GC`w'[1,2] = 10
 	nwset, mat(GC`w') directed name(gc`w') nooutput
 }
-capture noisily nwsaom, waves(gc1 gc2 gc3) groups(group) outdegree reciprocity history historystatic seed(1) noallowonly
-assert _rc == 198
+nwsaom, waves(gc1 gc2 gc3) groups(group) outdegree reciprocity history historystatic seed(1) noallowonly
+assert e(tconv_max) < .
 di "PASS history"

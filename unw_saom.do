@@ -8692,7 +8692,7 @@ void SaomNetCtxInit(struct SaomNetCtx scalar C, pointer(class SaomGraph scalar) 
 	else if (!C.cfg.eligible) why = C.cfg.whynot
 	else why = SaomPluginWhy()
 	SaomSetEngine(C.use_native, why)
-	if (SaomStructOn() & ver < 150) {
+	if (SaomStructOn() & ver < (SaomGroupsMode() ? 450 : 150)) {
 		errprintf("{p 0 2 2}nwsaom: structural zeros and ones (the codes 10 and 11) need the native plugin of this release (update nwsaom: net install ... replace, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)); there is no Mata implementation.{p_end}\n")
 		exit(198)
 	}

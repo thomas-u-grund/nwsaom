@@ -256,6 +256,55 @@ void SaomStructBuild(real scalar W, real scalar n) {
 	*p = 1
 }
 
+/* ---- groups(): the raw store is indexed by the waves of waves(); the estimator sees the glued chain of virtual waves (SaomGroupsWave()).  Rewrite the
+   store to virtual waves with the same rule: at virtual wave k the block of group h holds the structural dyads of its wave c_h(k) (both actors in group h;
+   a code between two groups never counts, the dyads between groups are not alternatives).  Called by _nwsaom_groups build after the wave graphs were glued ---- */
+void SaomStructGroups() {
+	real matrix raw, wl, out, S
+	real colvector code, nw, sel
+	real scalar G, h, c, k, s, Wv
+	if (!SaomStructOn()) return
+	raw = SaomStructRaw()
+	code = SaomGroupsId()
+	wl = SaomGroupsWL()
+	nw = SaomGroupsNW()
+	G = rows(nw)
+	Wv = sum(nw :- 1) + 1
+	out = J(0, 4, 0)
+	for (k=1; k<=Wv; k++) {
+		s = 0
+		for (h=1; h<=G; h++) {
+			c = min((max((k - s, 1)), nw[h]))
+			s = s + nw[h] - 1
+			S = SaomStructWave(raw, wl[h, c])
+			if (rows(S) == 0) continue
+			sel = (code[S[., 1]] :== h) :& (code[S[., 2]] :== h)
+			S = select(S, sel)
+			if (rows(S) > 0) out = out \ (J(rows(S), 1, k), S)
+		}
+	}
+	if (rows(out) > 0) out = out[order(out, (1, 2, 3)), .]
+	SaomStructSetRaw(out)
+}
+
+/* postestimation of one group of a fit with groups(): the working sets (restored from the last fit by the estat dispatcher) are cut down to the group:
+   the virtual waves s+1 .. s+nW become the waves 1 .. nW of the group's own data, the actor numbers the positions inside the group (as SaomGroupsSubGraph()) */
+void SaomStructGroupBegin(real scalar h, real scalar s, real scalar nW) {
+	real matrix raw
+	real colvector code, pos, idx
+	if (!SaomStructOn()) return
+	raw = SaomStructRaw()
+	code = SaomGroupsKept("groupid")
+	idx = selectindex(code :== h)
+	pos = J(rows(code), 1, 0)
+	pos[idx] = 1::rows(idx)
+	if (rows(raw) > 0) {
+		raw = select(raw, (raw[., 1] :> s) :& (raw[., 1] :<= s + nW) :& (code[raw[., 2]] :== h) :& (code[raw[., 3]] :== h))
+		if (rows(raw) > 0) raw = (raw[., 1] :- s, pos[raw[., 2]], pos[raw[., 3]], raw[., 4])
+	}
+	SaomStructSetRaw(raw)
+}
+
 /* the number of structural zeros and ones per wave: W x 2 */
 real matrix SaomStructCounts(real scalar W) {
 	real matrix raw, out
@@ -400,7 +449,7 @@ real matrix SaomStructEligPd(real scalar P, real scalar n, real matrix presentPd
 /* the plugin needs the batch path for the sets; version and path checks of a context that sends them */
 void SaomStructNeedBatch(real scalar use_batch) {
 	if (!SaomStructOn()) return
-	if (!use_batch | SaomNativePluginVersion() < 150) {
+	if (!use_batch | SaomNativePluginVersion() < (SaomGroupsMode() ? 450 : 150)) {
 		errprintf("{p 0 2 2}nwsaom: structural zeros and ones (the codes 10 and 11) need the native plugin of this release (update nwsaom: net install ... replace); there is no Mata implementation.{p_end}\n")
 		exit(198)
 	}

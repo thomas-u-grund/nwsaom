@@ -27,7 +27,6 @@ program define _nwsaom_structural_build
 	// the combinations that are not supported yet
 	local bad ""
 	if "`ml'" != "" local bad "`bad' ml"
-	if "`groups'" != "" local bad "`bad' groups()"
 	if "`structural'" != "" & !(`tm' & "`structural'" == "__nwsaom_tm_structmat") local bad "`bad' structural()"
 	if "`bad'" != "" {
 		di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11 in the wave networks) are not implemented together with:`bad'.{p_end}"

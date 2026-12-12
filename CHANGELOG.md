@@ -3,6 +3,11 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **`groups()` together with structural zeros and ones** (the codes 10 and 11 in the wave networks), for the Method of Moments, conditional and unconditional, also with `gwaves()`, `history`, endowment/creation and the other options that work with the codes. Every group carries its own sets in each of its waves; a code between two groups is ignored (those dyads are no alternatives); an actor with no free alternative in its group does not act. The targets and the observed distances of the periods equal RSiena's `siena07` on a group object and the estimates agree within the Monte Carlo error. `estat gof`, `estat simulate`, `nwsaom simulate` and `estat importance` run per group with the sets of the group. `ml` and `nwsaom bayes` with the codes (with or without `groups()`) and the deprecated `structural(matname)` with `groups()` stop with r(198) as before. Needs the current native plugin (the free alternatives of an actor with structural dyads are those of its own group).
+
 ## [1.15.0] - 2026-12-12
 
 ### Added
