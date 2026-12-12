@@ -13626,6 +13626,13 @@ real matrix SaomMNRun(real scalar P, real scalar K, real scalar want_score, real
 	return(out)
 }
 /* the end networks of nsim simulated runs of a multinet model (network-only), from the observed first wave of each period: one dense matrix per run, period and network */
+/* a multinet model with a two-mode member (protocol 90/410): the structural dyads of both members, as the estimators set them (used by estat gof / simulate after the fit) */
+real matrix SaomMNStructTM(real scalar slot, real scalar n) {
+	real scalar nA
+	nA = SaomMNnA(n)
+	if (nA >= n) return(J(0, 2, 0))
+	return(SaomMaskToDyadList(SaomMNStructMask(n, nA, *findexternal(slot == 1 ? "__nwsaom_mn_tm1" : "__nwsaom_mn_tm2")) :== 1))
+}
 /* the plugin's batch state of a network-only multinet model, as SaomEstimateMN sets it up (the fit cleans it up at its end) */
 void SaomMNSetupBatch(real scalar sym1, real scalar sym2) {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
@@ -13637,6 +13644,8 @@ void SaomMNSetupBatch(real scalar sym1, real scalar sym2) {
 	n = (*__nwsaom_mn_Gs1[1]).n
 	cfg1 = SaomNativeSetup(__nwsaom_mn_M1)
 	cfg2 = SaomNativeSetup(__nwsaom_mn_M2)
+	cfg1.structpairs = SaomMNStructTM(1, n)
+	cfg2.structpairs = SaomMNStructTM(2, n)
 	SaomSetEngine(1, "")
 	noev = J(1, P, NULL)
 	SaomSetBatchSlot(0)

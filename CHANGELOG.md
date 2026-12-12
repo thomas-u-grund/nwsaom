@@ -23,6 +23,10 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Refusals inside `nwsaom multinet` say exactly what remains: a leaving time inside a period (`leaveat()` not a whole wave number) with a two-mode member; a composition change given for the event nodes of a two-mode network (RSiena stops there too); structural codes 10/11 in a two-mode or non-directed member, together with missing ties, or with `behavior()`.
+- **`estat gof` and `estat simulate` after `nwsaom multinet` with a two-mode network**, with or without a behavior of the actors (RSiena's `sienaGOF` with `OutdegreeDistribution` / `IndegreeDistribution` / `BehaviorDistribution`, and `siena07` simulation). The two-mode network is judged on its outdegree (events per actor) and indegree (actors per event) distributions, the one-mode network on its actors (outdegree, indegree, geodesic), the behavior on the actors. A geodesic row of the two-mode network is marked n/a (no `r(p_net#_geodesic)`); a triad census is not offered after `nwsaom multinet`. `generate()` saves the two-mode network as a two-mode network. The goodness-of-fit p-values, the simulated tie counts and the simulated behavior means agree with RSiena 1.6.14 within Monte Carlo error. No change of the native plugin.
+
+### Changed
+- `estat importance` after `nwsaom multinet` with a two-mode network stops with a message that says why: RSiena's own importance function (`sienaRI`) does not support two-mode networks.
 
 ## [1.15.0] - 2026-12-12
 
