@@ -237,6 +237,7 @@ program define nwsaom_multinet, eclass
 	mata: __nwsaom_mn_mw1 = J(1, 0, NULL)
 	mata: __nwsaom_mn_mw2 = J(1, 0, NULL)
 	local __mnmiss = 0
+	local __mnmisstm = 0
 	local __mnmisscount ""
 	capture mata: mata drop __nwsaom_compstart __nwsaom_compev
 	local __mnhpr = 0
@@ -266,6 +267,7 @@ program define nwsaom_multinet, eclass
 			mata: st_local("__mk", strofreal(SaomMNAddMiss(`mn`__s'_`__w'netobj', `__s', `__wtm', `=cond(`actormode' == 0, 2, `actormode')')))
 			local __mnmisscount "`__mnmisscount' `__mk'"
 			if `__mk' > 0 local __mnmiss = 1
+			if `__mk' > 0 & `__wtm' local __mnmisstm = 1
 			if `__mk' > 0 & `__mnsc_`__s'_`__w'' > 0 {
 				di "{p 0 0 2}{err}network {bf:`__wname'} has missing tie values and structural zeros or ones (the codes 10 and 11); nwsaom multinet does not combine the two.{p_end}"
 				error 198
@@ -311,6 +313,10 @@ program define nwsaom_multinet, eclass
 				local __evbeh 1
 				mata: __nwsaom_mn_evb = 1
 			}
+		}
+		if `__evbeh' & `__mnmisstm' {
+			di "{p 0 0 2}{err}missing ties of the two-mode network are not implemented together with a behavior of the events of that network (the second node set); they are available with a behavior of the actors and without a behavior.{p_end}"
+			error 416
 		}
 		if `__evbeh' & "`ml'" != "" {
 			di "{p 0 0 2}{err}maximum likelihood estimation is not implemented for a behavior of the events of a two-mode network (the second node set); it is available for a two-mode network without a behavior.{p_end}"

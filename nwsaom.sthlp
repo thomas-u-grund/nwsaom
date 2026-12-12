@@ -73,10 +73,12 @@ patterns ({cmd:waves(glasgow*)}, {cmd:waves(w1-w3)}), which expand in the order 
 spelling{p_end}
 {synopt:{opt groups(varname)}}Joint estimation of several groups (RSiena's {cmd:sienaGroupCreate()} + {cmd:siena07()}): the actors of all groups are the observations of the data set, {it:varname}
 gives the group of each actor, and every wave network has no ties between groups. The effects are shared by all groups, every period of every group has its own rate (also of a behavior). Works with
-actor and dyadic covariates, changing covariates (also changing dyadic covariates: each group is centred by its own mean), a behavior, composition change, missing data and interactions; {opt ml} and {cmd:nwsaom bayes} for a directed network or a non-directed network of
-the forcing model, with at most one behavior. Stops with
+actor and dyadic covariates, changing covariates (also changing dyadic covariates: each group is centred by its own mean), a behavior, composition change, missing data, structural zeros and ones (the codes 10 and 11, Method of Moments) and interactions; also with a two-mode network (the group variable has a value for the
+events as well as for the actors; network effects and the covariate effects of actors and events, see {help nwsaom_remarks##groupstm:Two-mode networks in groups}); {opt ml} and {cmd:nwsaom bayes} for a directed
+network, a two-mode network or a non-directed network of the forcing model, with at most one behavior. Stops with
 r(198):
-{opt ml}/{cmd:nwsaom bayes} with composition change or several behaviors, structural zeros and ones, two-mode networks, {cmd:nwsaom multinet}, {opt netx()} and {opt dyadx()}. See
+{opt ml}/{cmd:nwsaom bayes} with composition change, several behaviors or the structural codes 10 and 11, {opt structural()}, {cmd:nwsaom multinet}, {opt netx()} and {opt dyadx()}; with a two-mode network also {opt ratecov()},
+{opt behavior()}, {opt present()}/{opt joinat()}/{opt leaveat()}, {opt missnet()}, {opt dyadcov()}, {opt ownx()}, {opt avdeg()} and the {cmd:estat} commands. See
 {help nwsaom_remarks##groups:Several groups}{p_end}
 {synopt:{opt gwaves(spec)}}With {opt groups()}: the waves of the groups when they differ, e.g. {cmd:gwaves(2: 1 2 | 3: 2 3)} (group value, colon, indices into {opt waves()}); a group not named has all
 waves{p_end}

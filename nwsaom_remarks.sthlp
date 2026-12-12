@@ -529,12 +529,12 @@ given for the waves of {cmd:waves()}; each group uses the values of its own peri
 
 {pstd}
 {bf:After the fit.} {cmd:estat timetest} gives, besides the joint and effect-wise tests, a test per group and per period (RSiena's sienaTimeTest with its group test), and
-{cmd:estat score} works for a model with {cmd:fix()}. {opt ml} and {cmd:nwsaom bayes} work after a fit with {opt groups()} for a directed network or a non-directed network of the forcing model, with
+{cmd:estat score} works for a model with {cmd:fix()}. {opt ml} and {cmd:nwsaom bayes} work after a fit with {opt groups()} for a directed network, a two-mode network (no behavior) or a non-directed network of the forcing model, with
 at most one co-evolving behavior, also with missing tie values (not with the structural codes 10/11); the
 hierarchical analysis ({cmd:nwsaom bayes, hierarchical}) needs data without missing values and without a behavior. With {opt present()}/{opt joinat()}/{opt leaveat()} (RSiena does not offer maximum
 likelihood with composition change) or several behaviors they stop with r(198).
-These stop with r(198) too: {opt structural()} (also with {opt ml} and {cmd:nwsaom bayes}), two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
-{cmd:tvdyadcov()}, {cmd:tvdyadcovrecip()} and {cmd:tvdyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
+These stop with r(198) too: {opt structural()}, {opt ml} and {cmd:nwsaom bayes} with the structural codes 10/11, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
+{cmd:netx()} and {cmd:dyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
 {cmd:estat gof}, {cmd:estat simulate}, {cmd:nwsaom simulate} and {cmd:estat importance} work per group. {opt joinat()}/{opt leaveat()} (times on the scale of the waves of the actor's group),
 {opt behrate()}, non-directed networks and the effects with data constants (the centred degree effects, {cmd:ownx()}) work.
 
@@ -611,7 +611,7 @@ similarity constant of the behavior. The effects of the two-mode network on the 
 network), the effect of the behavior on the two-mode network is {cmd:behegox} in {opt eff1()} / {opt eff2()}; the one-mode network keeps all its behavior effects. The observed statistics equal
 siena07's targets (RSiena 1.6.14: a one-mode network and a bipartite network on the node sets A and E and a behavior on A); estimates agree within Monte Carlo error. {cmd:behsim}, {cmd:behaltx},
 {cmd:behegoplusalt} and {cmd:netbeh:} effects of the two-mode network, {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} and {cmd:estat importance}
-are not available then; {cmd:estat gof} and {cmd:estat simulate} are (the behavior distribution and the mean of the behavior are those of the actors). Needs the native plugin of protocol 410 (rebuilt Linux and Windows plugins come with the release).
+are not available then; {cmd:estat gof} and {cmd:estat simulate} are (the behavior distribution and the mean of the behavior are those of the actors). Needs the current native plugin.
 
 {p 4 4 2}
 {bf:A behavior of the events together with a two-mode network.} When the variables of {opt behavior()} have values for the event nodes only (missing for every actor), the behavior belongs to the second node
@@ -623,7 +623,7 @@ cross-network effect, {opt missbeh()} (a missing value of an event), {opt behint
 ties of the two-mode network stay refused (r(416)), those of the one-mode network are treated as without a behavior. RSiena 1.6.14 (one-mode network of 30 actors, two-mode network of 30 actors and 12 events,
 behavior of the events with the values 1 to 4, three waves): the observed statistics equal the siena07 targets (outdegree 203, altX 33.1667, altSqX 300.3056, one-mode outdegree 241, quadratic shape 31.3333),
 and the estimates of three nwsaom runs agree with three siena07 runs within Monte Carlo error (two-mode density 0.17 against 0.17, altX 0.16 against 0.16, altSqX -0.11 against -0.10, linear shape -0.33
-against -0.33, quadratic shape 0.27 against 0.27, rates 0.99 / 1.47 against 0.99 / 1.46, 1.72 / 1.65 against 1.72 / 1.64, 1.70 / 0.37 against 1.70 / 0.38). Needs the native plugin of protocol 500.
+against -0.33, quadratic shape 0.27 against 0.27, rates 0.99 / 1.47 against 0.99 / 1.46, 1.72 / 1.65 against 1.72 / 1.64, 1.70 / 0.37 against 1.70 / 0.38). Needs the current native plugin.
 For a one-mode network that depends on a two-mode one, a covariate of the events (a variable of the node data that is missing for the actors) is available for {cmd:altdist2w totdist2w simdist2w} and,
 with at least as many events as actors, {cmd:outactintnx outpopintnx};
 for a two-mode network that depends on a one-mode one, {cmd:diffwxclosure inactintnx outactintnx samexinactintn samexoutactintn altdist2w totdist2w simdist2w} are available with a covariate of the

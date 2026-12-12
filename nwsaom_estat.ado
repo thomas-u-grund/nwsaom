@@ -166,6 +166,10 @@ program define nwsaom_estat_run, rclass
 			exit 198
 		}
 	}
+	if e(behevents) == 1 & inlist("`subcmd'", "gof", "simulate") {
+		di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit with a behavior of the events of a two-mode network (the second node set); it is available after a two-mode fit without such a behavior and after a behavior of the actors.{p_end}"
+		exit 198
+	}
 	if `"`e(cmd)'"' == "nwsaom" & e(ngroups) < . & e(twomode) == 1 & inlist("`subcmd'", "gof", "simulate", "importance", "score", "timetest") {
 		di as err "{p 0 0 2}estat `subcmd' is not implemented after a fit with groups() and a two-mode network.{p_end}"
 		exit 198

@@ -6223,7 +6223,7 @@ static int simulate_period(const model_t *M, const period_t *PD, const simparams
 					alt = NULL;
 					nalt = n;
 					if (M->gfr_off) {	/* protocol 141: multi-group, the other actors of the ego's own group */
-						if (M->fr_off && M->nstruct > 0 && M->struct_off[actor + 1] > M->struct_off[actor]) {	/* protocol 450: structural dyads of the ego: the free alternatives of its group (sf_csr_build() with the group lists) */
+						if (M->sflag && M->fr_off && M->nstruct > 0 && M->struct_off[actor + 1] > M->struct_off[actor]) {	/* protocol 450 (only the lists made by sf_csr_build() with the group lists, not the trailer lists of a two-mode mask, which cover all groups; groups() + two-mode, protocol 480, uses gfr_off that already leaves the mask out): structural dyads of the ego: the free alternatives of its group (sf_csr_build() with the group lists) */
 							alt = M->fr_j + M->fr_off[actor];
 							nalt = M->fr_off[actor + 1] - M->fr_off[actor];
 						}

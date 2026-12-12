@@ -41,9 +41,9 @@ alternatives of an actor to its own group. Status = state at the last commit of 
 | 31 | Score tests / importance / simulate | via `sienaFit` objects | `estat score` done and validated; `estat importance`, `estat simulate`, `nwsaom simulate` work per group (network-only); importance checked against the group fitted alone (sienaRI has no group version) | partly |
 | 32 | Output | rate rows numbered by period of the glued series | done | done |
 | 33 | Effects object | `sienaGroupEffects`, `group`/`groupName`/`period` columns for rate rows | `e(rates_group)`, `e(rates_period)`, `e(groupn)`, `e(groupwaves)` | done |
-| 34 | Two-mode networks | allowed | refused (clear message) | remaining: not implemented with groups |
+| 34 | Two-mode networks | allowed | Method of Moments, `ml`, `nwsaom bayes` (not with ratecov, behavior, composition change, missnet, dyadcov, netx, ownx, avdeg, estat) | remaining: those options; groups + two-mode + codes 10/11 runs but is not validated against RSiena |
 | 35 | Non-directed (symmetric) networks | allowed | `symmetric`, `symtype()` done; validated (modelType 2, 3 and 6) | done |
-| 36 | `structural` values | per group | the codes 10/11 and `structural()`: refused with groups (a message from both sides) | remaining: separate project (docs/STRUCTURAL_P5_P6_NOTES.md) |
+| 36 | `structural` values | per group | the codes 10/11: Method of Moments with groups (each group its own sets); `ml`/`nwsaom bayes` with the codes and groups, and `structural()` with groups: refused | remaining: ml/bayes with groups and codes |
 | 37 | Continuous behaviour | new in 1.6.14 | nwsaom has no continuous behaviour | n/a |
 | 38 | Parallel estimation | by period x group | threads over replicates and periods | automatic |
 

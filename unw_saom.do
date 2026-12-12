@@ -14083,6 +14083,8 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	}
 	if (SaomMNTwoModePres() & ver < 460) {
 		errprintf("{p 0 2 2}nwsaom multinet with composition change and a two-mode network needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
 	if (SaomMNEvb() & ver < 500) {
 		errprintf("{p 0 2 2}nwsaom multinet: a behavior of the events of a two-mode network needs the native (C) plugin of this release (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
