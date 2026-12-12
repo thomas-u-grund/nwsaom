@@ -182,9 +182,12 @@ program define _nwsaom_nx, rclass
 	}
 	// tvdyadcov(stem ...) / tvdyadcovrecip(stem ...): the matrices stem1 .. stem`P' (P = waves - 1, the period's START wave), centred by their overall
 	// mean; tvdyadx(effect:stem ...): RSiena's WWX ... XXW with changing W, raw. Native plugin only (the matrices travel as time-varying attribute columns).
+	// with groups() the periods are the virtual periods of the chain: the matrices needed are those of the start waves of the groups' own periods, checked in Mata (SaomDycTVPrepG)
+	mata: st_local("__isg", strofreal(SaomGroupsMode()))
+	local __np = cond(`__isg', 0, `=`__nwsaom_nwaves'-1')
 	foreach __dk in tvdyadcov tvdyadcovrecip {
 		foreach __st of local `__dk' {
-			forvalues __p = 1/`=`__nwsaom_nwaves'-1' {
+			forvalues __p = 1/`__np' {
 				capture confirm matrix `__st'`__p'
 				if _rc {
 					di "{p 0 0 2}{err}{bf:`__dk'()}: matrix {bf:`__st'`__p'} not found (a matrix for each of the `=`__nwsaom_nwaves'-1' periods: `__st'1 ...).{p_end}"
@@ -204,7 +207,7 @@ program define _nwsaom_nx, rclass
 			di "{err}tvdyadx(): `__t' is not effect:stem; effects: `__dx_names'."
 			error 198
 		}
-		forvalues __p = 1/`=`__nwsaom_nwaves'-1' {
+		forvalues __p = 1/`__np' {
 			capture confirm matrix `__vv'`__p'
 			if _rc {
 				di "{err}tvdyadx(): matrix {bf:`__vv'`__p'} not found."

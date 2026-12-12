@@ -534,7 +534,7 @@ at most one co-evolving behavior, also with missing tie values; the
 hierarchical analysis ({cmd:nwsaom bayes, hierarchical}) needs data without missing values and without a behavior. With {opt present()}/{opt joinat()}/{opt leaveat()} (RSiena does not offer maximum
 likelihood with composition change) or several behaviors they stop with r(198).
 These stop with r(198) too: {opt structural()} and the structural codes 10/11, two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
-{cmd:tvdyadcov()}, {cmd:tvdyadcovrecip()} and {cmd:tvdyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
+{cmd:netx()}, {cmd:dyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
 {cmd:estat gof}, {cmd:estat simulate}, {cmd:nwsaom simulate} and {cmd:estat importance} work per group. {opt joinat()}/{opt leaveat()} (times on the scale of the waves of the actor's group),
 {opt behrate()}, non-directed networks and the effects with data constants (the centred degree effects, {cmd:ownx()}) work.
 

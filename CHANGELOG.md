@@ -3,6 +3,11 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **`groups()` together with changing dyadic covariates** (`tvdyadcov()`, `tvdyadcovrecip()`, `tvdyadx()`), for the Method of Moments, `ml` and `nwsaom bayes`, as RSiena's `varDyadCovar` in every group's data object. The matrices `stem1`, `stem2`, ... cover all actors; a period of a group takes the matrix of its start wave, cut down to the cells within the group, and `tvdyadcov()` / `tvdyadcovrecip()` centre each group by the mean of its own matrices. The observed statistics equal siena07's targets. `estat gof`, `estat simulate` and `estat importance` run per group after such a fit.
+
 ## [1.15.0] - 2026-12-12
 
 ### Added
