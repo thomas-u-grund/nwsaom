@@ -13235,6 +13235,10 @@ void SaomMNImputeMiss() {
 		Gs = (slot == 1 ? __nwsaom_mn_Gs1 : __nwsaom_mn_Gs2)
 		mw = (slot == 1 ? __nwsaom_mn_mw1 : __nwsaom_mn_mw2)
 		P = cols(Gs) - 1
+		if (cols(mw) != P + 1) continue		// a two-mode member has no masks (its missing ties are refused): only the other network is imputed
+		for (w=1; w<=P+1; w++) if (rows(*mw[w]) < (*Gs[1]).n) {	// the one-mode network next to a two-mode member lives on the actors, the graph has the events too: no missing tie among them
+			mw[w] = &(blockdiag(*mw[w], J((*Gs[1]).n - rows(*mw[w]), (*Gs[1]).n - rows(*mw[w]), 0)))
+		}
 		last = J((*Gs[1]).n, (*Gs[1]).n, 0)
 		for (w=1; w<=P+1; w++) last = SaomImputeNetworkWave(*Gs[w], *mw[w], last)
 		mp = J(1, P, NULL)
@@ -13406,6 +13410,10 @@ void SaomMNConstraintSend() {
 	}
 	if (SaomNativePluginVersion() >= 161) {
 		stata("plugin call saomnativesim, " + char(34) + "CONSTR|" + strofreal((*pc)[1]) + " " + strofreal((*pc)[2]) + char(34))
+	}
+	// protocol 500: the behavior of the events of a two-mode member (an older plugin has no such flag and the fit is refused before)
+	if (SaomNativePluginVersion() >= 500) {
+		stata("plugin call saomnativesim, " + char(34) + "MNEVB|" + strofreal(SaomMNEvb()) + char(34))
 	}
 }
 
@@ -13869,6 +13877,10 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 		errprintf("{p 0 2 2}nwsaom multinet with missing ties or composition change needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
 	}
+	if (SaomMNEvb() & ver < 500) {
+		errprintf("{p 0 2 2}nwsaom multinet: a behavior of the events of a two-mode network needs the native (C) plugin of this release (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
 	if (SaomMNnA(n) < n & ver < 410) {
 		errprintf("{p 0 2 2}nwsaom multinet: a two-mode network together with a behavior needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
@@ -13964,6 +13976,8 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 		for (k=1; k<=pb; k++) if (cfgB.termcodes[k] >= 20000 & cfgB.termcodes[k] < 30000) C.target[pd, p1 + p2 + k] = SaomMNBothStat(*Behwaves[pd+1] :* (missPd[., pd] :== 0) :+ overallMean :* (missPd[., pd] :!= 0), *Gm1[pd], *Gm2[pd], cfgB.termcodes[k], overallMean)
 		C.trb[pd] = sum(abs(*Behwaves[pd+1] - *Behwaves[pd]) :* (missPd[., pd] :== 0))
 		rateb0[pd] = (hasmissb ? SaomBehaviorRateStartMasked(*Behwaves[pd], *Behwaves[pd+1], missPd[., pd]) : SaomBehaviorRateStart(*Behwaves[pd], *Behwaves[pd+1]))
+		// protocol 500: the actors' rows are padding with no change; the start value is that of the events only
+		if (SaomMNEvb()) rateb0[pd] = SaomBehaviorRateStart((*Behwaves[pd])[(SaomMNnA(n)+1)::n], (*Behwaves[pd+1])[(SaomMNnA(n)+1)::n])
 	}
 	rate10 = J(1, P, 0)
 	rate20 = J(1, P, 0)
@@ -14508,7 +14522,13 @@ void SaomMNAddBeh(string scalar vn, real scalar n, | string scalar mvn) {
 	real colvector x, m
 	real scalar nAct
 	nAct = SaomMNnA(n)
-	if (nAct < n) {
+	if (nAct < n & SaomMNEvb()) {
+		// protocol 500: a behavior of the events: one value per event; the actors get the events' overall mean later (SaomMNPadBeh)
+		x = SaomMNEventValues(vn, nAct, n)
+		x = J(nAct, 1, 0) \ x
+		m = J(n, 1, 0)
+	}
+	else if (nAct < n) {
 		// a two-mode member: one value per actor; the events get the actors' overall mean later (SaomMNPadBeh)
 		x = SaomMNActorData(vn, nAct, n) \ J(n - nAct, 1, 0)
 		m = J(n, 1, 0)
@@ -14549,6 +14569,17 @@ void SaomMNPadBeh(real scalar n) {
 	nA = SaomMNnA(n)
 	if (nA >= n) return
 	allb = J(0, 1, 0)
+	if (SaomMNEvb()) {
+		// protocol 500: the actors carry the overall mean of the events' behavior
+		for (w=1; w<=cols(__nwsaom_mn_Bw); w++) allb = allb \ (*__nwsaom_mn_Bw[w])[(nA+1)::n]
+		mu = mean(allb)
+		for (w=1; w<=cols(__nwsaom_mn_Bw); w++) {
+			v = *__nwsaom_mn_Bw[w]
+			v[1::nA] = J(nA, 1, mu)
+			__nwsaom_mn_Bw[w] = &(v :+ 0)
+		}
+		return
+	}
 	for (w=1; w<=cols(__nwsaom_mn_Bw); w++) allb = allb \ (*__nwsaom_mn_Bw[w])[1::nA]
 	mu = mean(allb)
 	for (w=1; w<=cols(__nwsaom_mn_Bw); w++) {
@@ -14564,8 +14595,20 @@ pointer(real colvector) rowvector SaomMNBwActors(pointer(real colvector) rowvect
 	nA = SaomMNnA(rows(*Bw[1]))
 	if (nA >= rows(*Bw[1])) return(Bw)
 	out = J(1, 0, NULL)
+	// protocol 500: a behavior of the events: the values of the events (rows nA+1..n)
+	if (SaomMNEvb()) {
+		for (w=1; w<=cols(Bw); w++) out = (out, &((*Bw[w])[(nA+1)::rows(*Bw[w])] :+ 0))
+		return(out)
+	}
 	for (w=1; w<=cols(Bw); w++) out = (out, &((*Bw[w])[1::nA] :+ 0))
 	return(out)
+}
+/* protocol 500: 1 when the behavior of the fit belongs to the events of the two-mode member of nwsaom multinet (the external is set by nwsaom_multinet.ado) */
+real scalar SaomMNEvb() {
+	pointer(real scalar) scalar p
+	p = findexternal("__nwsaom_mn_evb")
+	if (p == NULL) return(0)
+	return(*p == 1)
 }
 real scalar SaomMNSimMean(pointer(real colvector) rowvector Bw, real scalar rng) {
 	return(saom_similarity_mean(SaomMNBwActors(Bw), rng))
@@ -15130,6 +15173,48 @@ real scalar SaomTmBehDetect(pointer(class nw_def scalar) scalar netobj, real sca
 		if (!any(select(x, 1 :- isactor) :< .)) return(0)
 	}
 	return(1)
+}
+/* protocol 500: the values of a variable for the events of the two-mode member, in the order of the events of the graph (the node data hold one observation per node) */
+real colvector SaomMNEventValues(string scalar vn, real scalar nact, real scalar n) {
+	real colvector x, ie
+	string colvector md
+	real scalar am
+	am = 2
+	if (findexternal("__nwsaom_mn_actmode") != NULL) am = *findexternal("__nwsaom_mn_actmode")
+	if (st_nobs() == n) {
+		md = st_sdata(., "_nwmode")
+		ie = selectindex(md :!= strofreal(am))
+		if (rows(ie) == n - nact) {
+			x = st_data(., vn)
+			return(x[ie])
+		}
+	}
+	errprintf("nwsaom multinet: the behavior of the events " + vn + " needs the node data of the two-mode network (" + strofreal(n) + " observations).\n")
+	exit(198)
+}
+/* protocol 500: the variables of a behavior of the events for nwsaom multinet: the events' values, the mean of the events' values of the wave for every actor (no missing value) */
+void SaomMNEvFill(pointer(class nw_def scalar) scalar netobj, real scalar actormode, string rowvector vars, string rowvector newvars, real scalar nodes) {
+	real colvector isactor, x
+	real scalar k, m
+	isactor = vec(netobj->get_modes() :== strofreal(actormode))
+	for (k=1; k<=cols(vars); k++) {
+		x = st_data(1::nodes, vars[k])
+		m = mean(select(x, 1 :- isactor))
+		x = editmissing(x, 0) :* (1 :- isactor) :+ m :* isactor
+		(void) st_addvar("double", newvars[k])
+		st_store(1::nodes, newvars[k], x)
+	}
+}
+/* protocol 500: 1 when a behavior of the events (nwsaom multinet) has a missing value for an event */
+real scalar SaomTmBehMissEvents(pointer(class nw_def scalar) scalar netobj, real scalar actormode, string rowvector vars, real scalar nodes) {
+	real colvector isactor, x
+	real scalar k
+	isactor = vec(netobj->get_modes() :== strofreal(actormode))
+	for (k=1; k<=cols(vars); k++) {
+		x = st_data(1::nodes, vars[k])
+		if (any(select(x, 1 :- isactor) :>= .)) return(1)
+	}
+	return(0)
 }
 /* the values of the actors of such a behavior are placeholders: they take the mean of the events' values of the wave (missing event values stay missing) */
 void SaomTmBehFill(pointer(class nw_def scalar) scalar netobj, real scalar actormode, string rowvector vars, string rowvector newvars, real scalar nodes) {

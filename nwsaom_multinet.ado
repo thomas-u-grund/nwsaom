@@ -228,6 +228,8 @@ program define nwsaom_multinet, eclass
 	// a two-mode (bipartite) member: the actors (mode actormode(), default 2 = the rows of the affiliation matrix of nwset, bipartite) choose among the events;
 	// every member is embedded in the graph on all nodes of the two-mode network (actors first), see SaomMNAddWave()
 	local __tmany = 0
+	local __evbeh 0
+	capture mata: mata drop __nwsaom_mn_evb
 	local __mnsc 0
 	mata: SaomStructReset()
 	// missing tie values and composition change (Method of Moments): the masks, the imputed waves, the actors present in each period
@@ -298,19 +300,55 @@ program define nwsaom_multinet, eclass
 			di "{err}actormode() must be 1 or 2 (the mode whose nodes are the actors)."
 			error 198
 		}
+		// a behavior that is given for the event nodes only (no value for any actor) is a behavior of the second node set (RSiena: sienaDependent(type = "behavior", nodeSet = events)); the behavior of a one-mode and a two-mode network on the actors is the other case
+		if "`behavior'" != "" {
+			local __am = cond(`actormode' == 0, 2, `actormode')
+			local __nevonly 0
+			foreach __v of local behavior {
+				capture mata: md = st_sdata(., "_nwmode"); st_local("__nact", strofreal(sum((st_data(., "`__v'") :< .) :& (md :== "`__am'")))); st_local("__nev", strofreal(sum((st_data(., "`__v'") :< .) :& (md :!= "`__am'"))))
+				if _rc == 0 & real("`__nact'") == 0 & real("`__nev'") > 0 local ++__nevonly
+			}
+			if `__nevonly' > 0 & `__nevonly' < `: word count `behavior'' {
+				di "{p 0 0 2}{err}behavior(): some waves have values for the event nodes only and others have values for actors; the behavior belongs either to the events or to the actors in all waves.{p_end}"
+				error 198
+			}
+			if `__nevonly' > 0 {
+				local __evbeh 1
+				mata: __nwsaom_mn_evb = 1
+			}
+		}
+		if `__evbeh' & "`ml'" != "" {
+			di "{p 0 0 2}{err}maximum likelihood estimation is not implemented for a behavior of the events of a two-mode network (the second node set); it is available for a two-mode network without a behavior.{p_end}"
+			error 198
+		}
 		if "`behavior'" != "" & "`missbeh'`behint'`beheff12'`beheff21'" != "" {
 			di "{p 0 0 2}{err}with a two-mode network, behavior() does not take missbeh(), behint(), beheff12() or beheff21().{p_end}"
 			error 198
 		}
 		if "`behavior'" != "" {
 			foreach __t in `cross1' `cross2' {
-				if strpos("`__t'", ":behavior") & !strpos("`__t'", "samewxclosure:behavior") {
+				if strpos("`__t'", ":behavior") & (!strpos("`__t'", "samewxclosure:behavior") | `__evbeh') {
 					di "{p 0 0 2}{err}`__t': the behavior is not available as the covariate of a cross-network effect together with a two-mode network.{p_end}"
 					error 198
 				}
 			}
 			forvalues __s = 1/2 {
-				if `__tm`__s'' {
+				if `__evbeh' {
+					// the behavior of the events: RSiena offers the network effects altX and altSqX of the behavior (alter = event) for the two-mode network; the one-mode network has none
+					foreach __t of local eff`__s' {
+						if inlist("`__t'", "behsim", "behegox", "behegoplusalt") | (inlist("`__t'", "behaltx") & !`__tm`__s'') | (substr("`__t'", 1, 7) == "netbeh:" & ("`__t'" != "netbeh:altsqx" | !`__tm`__s'')) {
+							di "{p 0 0 2}{err}eff`__s'(): `__t' is not available for the behavior of the events of a two-mode network (available for the two-mode network: behaltx and netbeh:altsqx; the one-mode network has no effect of this behavior).{p_end}"
+							error 198
+						}
+					}
+					foreach __t of local beheff`__s' {
+						if !inlist("`__t'", "linear", "quadratic") {
+							di "{p 0 0 2}{err}beheff`__s'(): `__t' is not available for the behavior of the events of a two-mode network (available: linear and quadratic).{p_end}"
+							error 198
+						}
+					}
+				}
+				else if `__tm`__s'' {
 					foreach __t of local eff`__s' {
 						if inlist("`__t'", "behsim", "behaltx", "behegoplusalt") | substr("`__t'", 1, 7) == "netbeh:" {
 							di "{p 0 0 2}{err}eff`__s'(): `__t' is not available for a two-mode network (the behavior effect on the two-mode network is behegox).{p_end}"
@@ -320,16 +358,7 @@ program define nwsaom_multinet, eclass
 				}
 			}
 		}
-		if "`behavior'" != "" {
-			// a behavior that is given for the event nodes only (no value for any actor) is refused: the behavior always belongs to the actors
-			local __am = cond(`actormode' == 0, 2, `actormode')
-			foreach __v of local behavior {
-				capture mata: md = st_sdata(., "_nwmode"); st_local("__nact", strofreal(sum((st_data(., "`__v'") :< .) :& (md :== "`__am'")))); st_local("__nev", strofreal(sum((st_data(., "`__v'") :< .) :& (md :!= "`__am'"))))
-				if _rc == 0 & real("`__nact'") == 0 & real("`__nev'") > 0 {
-					di "{p 0 0 2}{err}behavior variable `__v' has values for the event nodes only: with a two-mode network the behavior belongs to the actors (the mode given by actormode()); a behavior of the events is not available.{p_end}"
-					error 198
-				}
-			}
+		if "`behavior'" != "" & !`__evbeh' {
 			// the behavior effects driven by a two-mode member: only those that read the actor's own ties or the degrees of the events
 			forvalues __s = 1/2 {
 				if `__tm`__s'' {
@@ -444,6 +473,22 @@ program define nwsaom_multinet, eclass
 				error 198
 			}
 		}
+		if `__evbeh' {
+			// a behavior of the events: the actors' values are placeholders (the events' mean of the wave), as in _nwsaom_tmbeh of a single network; missing values of the events are not available
+			local __evnew ""
+			forvalues __iw = 1/`nb' {
+				tempvar __evb`__iw'
+				local __evnew "`__evnew' `__evb`__iw''"
+			}
+			local __evnet = cond(`__tm1', "`mn1_1netobj'", "`mn2_1netobj'")
+			mata: st_local("__evmiss", strofreal(SaomTmBehMissEvents(`__evnet', `=cond(`actormode' == 0, 2, `actormode')', tokens(st_local("behavior")), `nodes')))
+			if `__evmiss' {
+				di "{p 0 0 2}{err}the behavior of the events has missing values; they are not available in nwsaom multinet (missbeh() and missing behavior values need a behavior of the actors).{p_end}"
+				error 198
+			}
+			mata: SaomMNEvFill(`__evnet', `=cond(`actormode' == 0, 2, `actormode')', tokens(st_local("behavior")), tokens("`__evnew'"), `nodes')
+			local behavior "`__evnew'"
+		}
 		local __mnamb ""
 		forvalues __iw = 1/`nb' {
 			tempvar __mnmb`__iw'
@@ -481,7 +526,7 @@ program define nwsaom_multinet, eclass
 		mata: __nwsaom_mn_M`__s'.init()
 		foreach __t of local eff`__s' {
 			gettoken __e __v : __t, parse(":")
-			if `__tm`__s'' & !inlist("`__e'", "outdegree", "indegpop", "outact", "cycle4") & !("`__e'" == "behegox" & "`behavior'" != "") {
+			if `__tm`__s'' & !inlist("`__e'", "outdegree", "indegpop", "outact", "cycle4") & !("`__e'" == "behegox" & "`behavior'" != "" & !`__evbeh') & !(inlist("`__e'", "behaltx", "netbeh") & `__evbeh') {
 				di "{p 0 0 2}{err}`__e' is not available for a two-mode network in nwsaom multinet (available: outdegree indegpop outact cycle4).{p_end}"
 				error 198
 			}
@@ -549,7 +594,8 @@ program define nwsaom_multinet, eclass
 	local hasbeh = ("`behavior'" != "")
 	if `hasbeh' {
 		if "`beheff1'`beheff2'`beheff12'`beheff21'" == "" {
-			if `__tm1' {
+			if `__evbeh' local beheff1 "linear quadratic"
+			else if `__tm1' {
 				local beheff1 "linear quadratic"
 				local beheff2 "avalt"
 			}
@@ -623,6 +669,7 @@ program define nwsaom_multinet, eclass
 	ereturn matrix target = `tg'
 	ereturn scalar nwaves = `nw1'
 	ereturn scalar has_behavior = `hasbeh'
+	ereturn scalar behevents = `__evbeh'
 	ereturn scalar twomode1 = `__tm1'
 	ereturn scalar twomode2 = `__tm2'
 	if `__tmany' {

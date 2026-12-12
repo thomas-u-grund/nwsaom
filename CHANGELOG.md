@@ -3,6 +3,15 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **`nwsaom multinet`: a behavior of the events of a two-mode network** (RSiena `sienaDependent(type = "behavior", nodeSet = <events>)` next to a one-mode network and a two-mode network), Method of Moments. Recognised from the data: the `behavior()` variables have values for the event nodes only. Behavior effects `linear` and `quadratic` (`beheff1()` / `beheff2()`); network effects of the behavior on the two-mode network `behaltx` and `netbeh:altsqx` (RSiena's `altX`, `altSqX`); the one-mode network has no effect of it. The events change their behavior with a rate per event; the actors carry the events' mean as a placeholder. Refused with r(198), with a message: `behegox`, `behsim`, `behegoplusalt`, the behavior as covariate of a cross-network effect, `missbeh()` and missing values of the events, `behint()`, `beheff12()` / `beheff21()`, `ml`, `nwsaom bayes`, `estat gof` / `simulate`. RSiena 1.6.14 (`dev/saom_rsiena_mn2m_evbeh.R`, 30 actors, 12 events, 3 waves): observed statistics equal the siena07 targets (two-mode outdegree 203, altX 33.1667, altSqX 300.3056, one-mode outdegree 241, quadratic shape 31.3333) and the estimates of three seeds agree with three siena07 seeds (two-mode density 0.17 / 0.17, altX 0.16 / 0.16, altSqX -0.11 / -0.10, linear -0.33 / -0.33, quadratic 0.27 / 0.27). Needs the native plugin of protocol 500 (Linux and Windows plugins come from the CI rebuild) and rebuilt Mata libraries. Test `test_nwsaom_mn_evbeh` (quick list).
+- **`nwsaom multinet`: missing ties of the one-mode network next to a two-mode network.** It stopped with r(3301) (a subscript error in the imputation); the missing ties of the one-mode network are now imputed and left out of the statistics as without a two-mode network (RSiena 1.6.14, `MISS=2` of `dev/saom_rsiena_mn2m_evbeh.R`: target 237, estimates agree). Missing ties of the two-mode network stay refused (r(416)).
+
+### Changed
+- `nwsaom_ml` and `nwsaom bayes` after `nwsaom multinet` with a behavior of the events say so (they said that two-mode networks are not implemented).
+
 ## [1.15.0] - 2026-12-12
 
 ### Added

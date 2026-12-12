@@ -208,7 +208,7 @@ capture nwsaom bayes, `bay'
 assert _rc == 198
 capture nwsaom multinet, net1(nbm1 nbm2 nbm3) net2(nf1 nf2 nf3) cross1(inactintn) k0(5) k3(20) seed(1)
 assert _rc == 416
-* groups() with a two-mode network: refused with its own message; a behavior given for the events only: refused
+* groups() with a two-mode network: refused with its own message; a behavior given for the events only with an effect that does not exist for it (outdeg): refused
 gen grp = 1 + (_n > 21)
 capture nwsaom, waves(nb1 nb2 nb3) groups(grp) outdegree `o'
 assert _rc == 198

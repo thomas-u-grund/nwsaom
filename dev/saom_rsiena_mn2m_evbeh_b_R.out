@@ -1,0 +1,26 @@
+  effectNumber effectName      shortName include fix   test  initialValue parm
+1 15           Fd: reciprocity recip     TRUE    FALSE FALSE          0   0   
+  effectNumber effectName   shortName include fix   test  initialValue parm
+1 461          Bd: bE alter altX      TRUE    FALSE FALSE          0   0   
+  effectNumber effectName           shortName include fix   test  initialValue
+1 464          Bd: bE squared alter altSqX    TRUE    FALSE FALSE          0  
+  parm
+1 0   
+  effectNumber effectName         shortName include fix   test  initialValue
+1 595          bE linear shape    linear    TRUE    FALSE FALSE          0  
+2 598          bE quadratic shape quad      TRUE    FALSE FALSE          0  
+  parm
+1 0   
+2 0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpRcAUkb/Siena119253b294ec4.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd Rate@Bd Rate@Bd density@Bd altX@Bd altSqX@Bd Rate@bE Rate@bE linear@bE quad@bE 
+RSIENA seed 1 theta 1.732 1.641 -0.052 -0.056 0.99 1.459 0.315 0.213 -0.105 1.66 0.381 -0.318 0.267 se 0.261 0.258 0.18 0.327 0.208 0.261 0.299 0.158 0.183 1.051 0.288 0.366 0.323 tmax 0.086 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpRcAUkb/Siena1192514f24434.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd Rate@Bd Rate@Bd density@Bd altX@Bd altSqX@Bd Rate@bE Rate@bE linear@bE quad@bE 
+RSIENA seed 2 theta 1.729 1.643 -0.053 -0.058 1.006 1.463 0.29 0.212 -0.101 1.685 0.375 -0.317 0.263 se 0.244 0.254 0.178 0.333 0.196 0.25 0.293 0.154 0.185 1.097 0.274 0.382 0.316 tmax 0.074 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpRcAUkb/Siena119252d5bbcaa.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd Rate@Bd Rate@Bd density@Bd altX@Bd altSqX@Bd Rate@bE Rate@bE linear@bE quad@bE 
+RSIENA seed 3 theta 1.723 1.644 -0.047 -0.06 0.983 1.451 0.332 0.213 -0.111 1.664 0.369 -0.327 0.262 se 0.27 0.252 0.171 0.329 0.195 0.266 0.279 0.149 0.168 1.009 0.304 0.381 0.314 tmax 0.042 

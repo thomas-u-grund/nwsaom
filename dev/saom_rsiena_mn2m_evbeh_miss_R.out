@@ -1,0 +1,23 @@
+missing cells per wave: B 0 0 0  F 0 26 26 
+  effectNumber effectName      shortName include fix   test  initialValue parm
+1 15           Fd: reciprocity recip     TRUE    FALSE FALSE          0   0   
+  effectNumber effectName   shortName include fix   test  initialValue parm
+1 461          Bd: bE alter altX      TRUE    FALSE FALSE          0   0   
+  effectNumber effectName         shortName include fix   test  initialValue
+1 595          bE linear shape    linear    TRUE    FALSE FALSE          0  
+2 598          bE quadratic shape quad      TRUE    FALSE FALSE          0  
+  parm
+1 0   
+2 0   
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpKUUsdf/Siena124dd37e9dcca.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd Rate@Bd Rate@Bd density@Bd altX@Bd Rate@bE Rate@bE linear@bE quad@bE 
+RSIENA seed 1 theta 1.764 1.606 0.002 -0.033 0.993 1.457 0.173 0.157 1.699 0.374 -0.311 0.263 se 0.268 0.263 0.187 0.339 0.209 0.251 0.168 0.123 1.114 0.29 0.37 0.308 tmax 0.084 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpKUUsdf/Siena124dd5a9e6e73.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd Rate@Bd Rate@Bd density@Bd altX@Bd Rate@bE Rate@bE linear@bE quad@bE 
+RSIENA seed 2 theta 1.773 1.616 -0.014 -0.031 0.999 1.472 0.159 0.157 1.687 0.381 -0.322 0.257 se 0.259 0.256 0.186 0.343 0.201 0.248 0.168 0.121 1.027 0.31 0.388 0.311 tmax 0.092 
+If you use this algorithm object, siena07 will create/use an output file /var/folders/hx/2zp2k5ps2y7d_6hx015fcr1h0000gn/T//RtmpKUUsdf/Siena124dd57656e7f.txt .
+This is a temporary file for this R session.
+RSIENA names Rate@Fd Rate@Fd density@Fd recip@Fd Rate@Bd Rate@Bd density@Bd altX@Bd Rate@bE Rate@bE linear@bE quad@bE 
+RSIENA seed 3 theta 1.761 1.607 0.011 -0.04 0.99 1.457 0.177 0.158 1.684 0.374 -0.312 0.25 se 0.257 0.252 0.185 0.345 0.197 0.249 0.164 0.117 1.346 0.303 0.381 0.335 tmax 0.08 

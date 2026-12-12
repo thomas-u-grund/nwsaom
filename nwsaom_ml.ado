@@ -71,7 +71,7 @@ program nwsaom_ml, eclass
 			exit 198
 		}
 	}
-	if !`mn' & e(behevents) == 1 {
+	if e(behevents) == 1 {
 		di as err "{p 0 0 2}maximum likelihood estimation is not implemented for a behavior of the events of a two-mode network (the second node set); it is available for a two-mode network without a behavior.{p_end}"
 		exit 198
 	}
