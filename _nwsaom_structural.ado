@@ -16,6 +16,10 @@ program define _nwsaom_structural, rclass
 		_nwsaom_structural_build `0'
 		exit
 	}
+	if "`sub'" == "mlgate" {
+		_nwsaom_structural_mlgate `0'
+		exit
+	}
 	di "{err}_nwsaom_structural: unknown subcommand `sub'"
 	error 198
 end
@@ -26,7 +30,12 @@ program define _nwsaom_structural_build
 	syntax , [USTRUCT(string)] NODES(integer) NWAVES(integer) HASMISSNET(integer) TM(integer) [ML(string) SYMMETRIC(string) SYMTYPE(string) GROUPS(string) BEHAVIOR(string) STRUCTURAL(string) MB(string) RATE(string)]
 	// the combinations that are not supported yet
 	local bad ""
-	if "`ml'" != "" local bad "`bad' ml"
+	if "`ml'" != "" & (`tm' | "`symmetric'`symtype'" != "" | `hasmissnet') {
+		// maximum likelihood (and Bayes after the fit) with the codes: a directed one-mode network without missing network data
+		if `tm' local bad "`bad' ml (two-mode network)"
+		else if "`symmetric'`symtype'" != "" local bad "`bad' ml (non-directed network)"
+		else local bad "`bad' ml (missing network data)"
+	}
 	if "`groups'" != "" local bad "`bad' groups()"
 	if "`structural'" != "" & !(`tm' & "`structural'" == "__nwsaom_tm_structmat") local bad "`bad' structural()"
 	if "`bad'" != "" {
@@ -56,4 +65,15 @@ program define _nwsaom_structural_build
 		}
 	}
 	mata: SaomStructBuild(`nwaves', `nodes')
+end
+
+* The gate of nwsaom ml and nwsaom bayes after a fit with the codes 10 and 11: what is covered (a directed one-mode network, no missing data; behavior as without codes)
+capture program drop _nwsaom_structural_mlgate
+program define _nwsaom_structural_mlgate
+	version 14
+	syntax , WHAT(string) [MLMISS(string)]
+	if `"`e(twomode)'"' == "1" | `"`e(symtype)'"' != "" | `"`e(groupvar)'"' != "" | "`mlmiss'" == "1" {
+		di as err "{p 0 0 2}`what' with structural zeros and ones (the codes 10 and 11 in the wave networks) covers a directed one-mode network without missing data, without {bf:groups()}; it is not implemented for a two-mode or a non-directed network, with missing data, or with {bf:groups()}.{p_end}"
+		exit 198
+	}
 end

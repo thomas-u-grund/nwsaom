@@ -79,10 +79,6 @@ program nwsaom_bayes, eclass
 	}
 	if `mn' scalar __nwsaom_sflast = 0
 	else mata: st_numscalar("__nwsaom_sflast", SaomStructLastOn())
-	if scalar(__nwsaom_sflast) == 1 {
-		di as err "{p 0 0 2}nwsaom bayes is not implemented with structural zeros or ones (the codes 10 and 11 in the wave networks).{p_end}"
-		exit 198
-	}
 	if e(behabs) < . {
 		di as err "{p 0 0 2}nwsaom bayes is not available after a fit with behmodeltype(2) (absorbing boundaries of the behavior).{p_end}"
 		exit 198
@@ -133,6 +129,8 @@ program nwsaom_bayes, eclass
 	}
 	local __nsm_mlmiss ""
 	_nwsaom_mlmiss, mn(`mn') symval(`symval')
+	local __nsm_sf = (scalar(__nwsaom_sflast) == 1)
+	if `__nsm_sf' _nwsaom_structural mlgate, what(nwsaom bayes) mlmiss(`__nsm_mlmiss')
 	if `nprewarm' < 0 | `nwarm' < 0 | `nmain' < 1 | `nrunmh' < 1 | `nsampconst' < 0 | `nsamprates' < 0 | `nmh' < 0 | `nimprovemh' < 0 | `mult' <= 0 {
 		di as err "{p 0 0 2}nprewarm(), nwarm(), nimprovemh() must be >= 0 and nmain(), nrunmh(), nsampconst(), mult() positive.{p_end}"
 		exit 198
@@ -316,6 +314,7 @@ program nwsaom_bayes, eclass
 		local mbs "__nwsaom_by_Mb0, __nwsaom_by_Bw0, 0, 0"
 	}
 	if !`mn' mata: __nwsaom_by_Gs = (`gs')
+	if `__nsm_sf' mata: SaomStructMLCheck(__nwsaom_by_Gs, `nper', "Bayesian estimation")
 	mata: __nwsaom_by_names = tokens("`vn'")
 	mata: __nwsaom_by_th = st_matrix("`b'")
 	mata: __nwsaom_by_V = st_matrix("`Vp'")
@@ -337,6 +336,7 @@ program nwsaom_bayes, eclass
 		local __rc = _rc
 		global NWSAOM_MLMISS
 		global NWSAOM_MLTM
+		if `__nsm_sf' mata: SaomStructReset()
 		if `__rc' exit `__rc'
 	}
 	capture mata: mata drop __nwsaom_by_Mb0 __nwsaom_by_Bw0 __nwsaom_by_Gs __nwsaom_by_names __nwsaom_by_th __nwsaom_by_V __nwsaom_by_rho __nwsaom_by_pm __nwsaom_by_ps __nwsaom_by_rpm __nwsaom_by_rps __nwsaom_by_rsd

@@ -723,4 +723,53 @@ void SaomStructSendMN(real scalar P, real scalar n) {
 		stata("capture frame drop __saom_struct")
 	}
 }
+
+/* ---- maximum likelihood and Bayesian estimation (the chain): RSiena's checks of initializeFRAN() (checkImpossibleChanges(), checkZeroChanges()) for the
+   codes 10 and 11.  Gs: the wave graphs (the codes 10/11 carry the tie value 0/1), P periods.  A dyad that is structural at the start of a period keeps its
+   start value, so an observed end value that differs (10 -> 1, 11 -> 0, i.e. a structural zero that is a tie at the end or a structural one that is no tie
+   at the end) cannot be reached by a chain of ministeps; a period without any change (structural values counted as their values) has an empty chain.
+   Both stop with RSiena's message.  The working sets are the last fit's (restored here); the caller removes them with SaomStructReset(). ---- */
+void SaomStructMLCheck(pointer(class SaomGraph scalar) rowvector Gs, real scalar P, string scalar what) {
+	real matrix raw, A, B, t1, t2
+	real colvector in1, in2
+	real scalar pd, k, n, nzs, nso, nch
+
+	SaomStructRestoreLast()
+	raw = SaomStructRaw()
+	n = (*Gs[1]).n
+	nzs = 0
+	nso = 0
+	for (pd=1; pd<=P; pd++) {
+		SaomStructPeriod(raw, pd, n, A, B)
+		for (k=1; k<=rows(A); k++) {
+			if ((*Gs[pd+1]).has_edge(A[k,1], A[k,2]) != A[k,3]) {
+				if (A[k,3] == 0) nzs++
+				else nso++
+			}
+		}
+	}
+	if (nzs + nso > 0) {
+		if (nzs > 0) errprintf("There are some changes from structural zero to observed 1.\n")
+		if (nso > 0) errprintf("There are some changes from structural one to observed 0.\n")
+		errprintf("{p 0 2 2}This is not allowed for " + what + " (RSiena stops with: Impossible changes). Change the offending values, or represent the periods by several groups.{p_end}\n")
+		SaomStructReset()
+		exit(198)
+	}
+	for (pd=1; pd<=P; pd++) {
+		t1 = (*Gs[pd]).all_ties()
+		t2 = (*Gs[pd+1]).all_ties()
+		if (rows(t1) != rows(t2)) continue
+		if (rows(t1) == 0) nch = 0
+		else {
+			in1 = SaomStructInSet(SaomStructKeys(t1, n), SaomStructKeys(t2, n))
+			nch = rows(t1) - sum(in1)
+		}
+		if (nch == 0) {
+			errprintf("For some period, there is no change.\n")
+			errprintf("{p 0 2 2}This is not allowed for " + what + " (RSiena stops with: Impossible changes).{p_end}\n")
+			SaomStructReset()
+			exit(198)
+		}
+	}
+}
 end

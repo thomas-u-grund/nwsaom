@@ -45,10 +45,6 @@ program nwsaom_ml, eclass
 	}
 	if `mn' scalar __nwsaom_sflast = 0
 	else mata: st_numscalar("__nwsaom_sflast", SaomStructLastOn())
-	if scalar(__nwsaom_sflast) == 1 {
-		di as err "{p 0 0 2}maximum likelihood estimation is not implemented with structural zeros or ones (RSiena allows them) (the codes 10 and 11 in the wave networks).{p_end}"
-		exit 198
-	}
 	scalar __nwsaom_hist = 0
 	if !`mn' mata: st_numscalar("__nwsaom_hist", SaomHasHistory())
 	if scalar(__nwsaom_hist) == 1 {
@@ -95,6 +91,8 @@ program nwsaom_ml, eclass
 	}
 	local __nsm_mlmiss ""
 	_nwsaom_mlmiss, mn(`mn') symval(`symval')
+	local __nsm_sf = (scalar(__nwsaom_sflast) == 1)
+	if `__nsm_sf' _nwsaom_structural mlgate, what(maximum likelihood estimation) mlmiss(`__nsm_mlmiss')
 	local nwaves = e(nwaves)
 	local nper = `nwaves' - 1
 	// joint estimation of several groups: the chain of virtual waves of the fit, one period per period of every group (see the groups chapter of the manual)
@@ -152,6 +150,7 @@ program nwsaom_ml, eclass
 		local mbs "__nwsaom_ml_Mb0, __nwsaom_ml_Bw0, 0, 0"
 	}
 	if !`mn' mata: __nwsaom_ml_Gs = (`gs')
+	if `__nsm_sf' mata: SaomStructMLCheck(__nwsaom_ml_Gs, `nper', "maximum likelihood estimation")
 	di as txt "{p 0 0 2}Maximum likelihood (iterations: phase 1 `n1', phase 2 `nsub' x `nstart2', phase 3 `n3') ...{p_end}"
 	if `isg' mata: st_numscalar("__nwsaom_g_ok", SaomGroupsRestore())
 	if `mn' mata: st_matrix("`out'", SaomMNMLRun(`nper', st_matrix("`b'"), st_matrix("`rt'"), `n1', `nsub', `nstart2', `n3', `nmh', `seed', `mult', `gain', `mhgeom', `pbmb'))
@@ -162,6 +161,7 @@ program nwsaom_ml, eclass
 		local __rc = _rc
 		global NWSAOM_MLMISS
 		global NWSAOM_MLTM
+		if `__nsm_sf' mata: SaomStructReset()
 		if `__rc' exit `__rc'
 	}
 	capture mata: mata drop __nwsaom_ml_Gs __nwsaom_ml_Mb0 __nwsaom_ml_Bw0

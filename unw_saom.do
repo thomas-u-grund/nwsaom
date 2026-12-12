@@ -21740,6 +21740,14 @@ void SaomChainPrepare(pointer(class SaomGraph scalar) rowvector Gall, real scala
 		SaomBatchSetup(Gstart, P, cfg, J(1,0,0), J(1,0,NULL), 0, 0, 0, 0, 0, J(0,3,0), J(n,P,0), 0, J(n,P,1), J(1,0,0), symtype, J(0,0,0), noev)
 	}
 	else SaomBatchSetup(Gstart, P, cfg, J(1,0,0), J(1,0,NULL), 0, 0, 0, 0, 0, J(0,3,0), J(n,P,0), 0, J(n,P,1))
+	// structural zeros and ones (the codes 10 and 11 of the fit): the fixed dyads are not alternatives of the chain, an actor without a free alternative has rate 0
+	if (SaomStructOn()) {
+		if (SaomNativePluginVersion() < 490) {
+			errprintf("{p 0 2 2}structural zeros and ones in maximum likelihood and Bayesian estimation need the native plugin of this release (update nwsaom: net install ... replace).{p_end}\n")
+			exit(198)
+		}
+		SaomStructSend(P, n)
+	}
 	// RSiena's allowOnly: a period that only gains (loses) ties or only increases (decreases) the behavior is simulated in that direction only
 	if (coev) SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0, Behwaves)
 	else SaomUpDownApply(Gall, P, (args() >= 14 ? symtype : 0), 0, J(1, 0, NULL), 0)
