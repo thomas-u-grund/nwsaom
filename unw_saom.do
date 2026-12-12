@@ -8173,14 +8173,17 @@ struct SaomNetCtx {
    (unpackCompositionChange(): time > 1e-10). */
 void SaomTimedFromVars(real scalar n, real scalar W, string scalar jv, string scalar lv) {
 	real colvector join, leave
-	real matrix act, ev
-	real scalar i, w, per, tm
-	pointer(real matrix) scalar pc, pe, pp
-
 	join = J(n, 1, 1)
 	leave = J(n, 1, W)
 	if (jv != "") join = st_data(1::n, jv)
 	if (lv != "") leave = st_data(1::n, lv)
+	SaomTimedFromVecs(n, W, join, leave)
+}
+void SaomTimedFromVecs(real scalar n, real scalar W, real colvector join, real colvector leave) {
+	real matrix act, ev
+	real scalar i, w, per, tm
+	pointer(real matrix) scalar pc, pe, pp
+
 	for (i=1; i<=n; i++) {
 		if (join[i] >= .) join[i] = 1
 		if (leave[i] >= .) leave[i] = W
@@ -13209,10 +13212,19 @@ void SaomMNExtraReset() {
 	rmexternal("__nwsaom_mn_inchain")
 }
 /* appends the missing-tie mask of one wave of network `slot' (called once per wave, in the order of the waves); returns the number of missing ordered pairs */
-real scalar SaomMNAddMiss(pointer(class nw_def scalar) scalar netobj, real scalar slot) {
+real scalar SaomMNAddMiss(pointer(class nw_def scalar) scalar netobj, real scalar slot, | real scalar tm, real scalar actmode) {
 	external pointer(real matrix) rowvector __nwsaom_mn_mw1, __nwsaom_mn_mw2
 	real matrix m
-	m = SaomDataMiss(netobj, 0, 2)
+	real rowvector isact, ord
+	if (args() < 3) tm = 0
+	if (args() < 4) actmode = 2
+	m = SaomDataMiss(netobj, tm, actmode)
+	if (tm) {
+		// the graphs of a two-mode member have the actors first, then the events (SaomMNAddWave): the mask in the same order
+		isact = (netobj->get_modes() :== strofreal(actmode))
+		ord = (select(1..cols(isact), isact), select(1..cols(isact), 1 :- isact))
+		m = m[ord, ord]
+	}
 	if (slot == 1) __nwsaom_mn_mw1 = (__nwsaom_mn_mw1, &(m :+ 0))
 	else __nwsaom_mn_mw2 = (__nwsaom_mn_mw2, &(m :+ 0))
 	return(sum(m))
@@ -13236,12 +13248,56 @@ void SaomMNImputeMiss() {
 		mw = (slot == 1 ? __nwsaom_mn_mw1 : __nwsaom_mn_mw2)
 		P = cols(Gs) - 1
 		last = J((*Gs[1]).n, (*Gs[1]).n, 0)
+		// a one-mode member next to a two-mode one is embedded in the graph on all nodes (actors first): its masks are padded with zeros
+		for (w=1; w<=P+1; w++) if (rows(*mw[w]) < (*Gs[1]).n) mw[w] = &(blockdiag(*mw[w], J((*Gs[1]).n - rows(*mw[w]), (*Gs[1]).n - rows(*mw[w]), 0)))
+		if (slot == 1) __nwsaom_mn_mw1 = mw
+		else __nwsaom_mn_mw2 = mw
 		for (w=1; w<=P+1; w++) last = SaomImputeNetworkWave(*Gs[w], *mw[w], last)
 		mp = J(1, P, NULL)
 		for (w=1; w<=P; w++) mp[w] = &((*mw[w] :| *mw[w+1]) :+ 0)
 		if (slot == 1) __nwsaom_mn_mp1 = mp
 		else __nwsaom_mn_mp2 = mp
 	}
+}
+/* a two-mode member: composition change belongs to the actors. The variables of present(), joinat() and leaveat() that carry values for the event nodes (the dataset of
+   the two-mode network) must not announce a change for them (kind 1 present: an event coded 0; kind 2 joinat: an event joining after the first wave; kind 3 leaveat: an event
+   leaving before the last wave). RSiena's sienaCompositionChange() of the second node set stops with an error in siena07. */
+void SaomMNEventCompCheck(string scalar vn, real scalar kind, real scalar W, real scalar nA, real scalar n) {
+	real colvector x, ie
+	string colvector md
+	real scalar am, bad
+	if (st_nobs() != n | nA >= n) return
+	am = 2
+	if (findexternal("__nwsaom_mn_actmode") != NULL) am = *findexternal("__nwsaom_mn_actmode")
+	md = st_sdata(., "_nwmode")
+	ie = selectindex(md :!= strofreal(am))
+	if (rows(ie) == 0) return
+	x = st_data(., vn)[ie]
+	bad = 0
+	if (kind == 1) bad = any(x :== 0)
+	else if (kind == 2) bad = any(x :> 1 :& x :< .)
+	else bad = any(x :< W)
+	if (bad) {
+		errprintf("{p 0 2 2}composition change of the events (the second node set of a two-mode network) is not available: " + vn + " gives a composition change for event nodes. RSiena does not run it either (sienaCompositionChange() of the second node set stops in siena07). Give present(), joinat() and leaveat() for the actors; the events are always present.{p_end}\n")
+		exit(198)
+	}
+}
+/* joinat() / leaveat() of a multinet run: as SaomTimedFromVars(), the times of the actors (a variable with one observation per actor or the node data of a two-mode
+   network, see SaomMNActorData()); the events of a two-mode member are always present (they sit behind the actors in the graphs, SaomMNAddWave()) */
+void SaomMNTimedFromVars(real scalar n, real scalar W, string scalar jv, string scalar lv) {
+	real colvector join, leave
+	real scalar nA
+	nA = n
+	if (findexternal("__nwsaom_mn_nA") != NULL) if (*findexternal("__nwsaom_mn_nA") > 0) nA = *findexternal("__nwsaom_mn_nA")
+	join = J(n, 1, 1)
+	leave = J(n, 1, W)
+	if (jv != "") join[1::nA] = (nA == n ? st_data(1::n, jv) : SaomMNActorData(jv, nA, n))
+	if (lv != "") leave[1::nA] = (nA == n ? st_data(1::n, lv) : SaomMNActorData(lv, nA, n))
+	if (nA < n) if (any(leave[1::nA] :< W :& leave[1::nA] :!= floor(leave[1::nA]) :& leave[1::nA] :< .)) {
+		errprintf("{p 0 2 2}joinat()/leaveat() with a two-mode network: an actor can join at any time inside a period, but leaveat() must be a whole wave number (the actor is then present up to that wave); leaving times inside a period are not available together with a two-mode network.{p_end}\n")
+		exit(198)
+	}
+	SaomTimedFromVecs(n, W, join, leave)
 }
 /* the actors present at the start of every period (n x P) and the composition events (present(), or joinat() / leaveat() through the externals of SaomTimedFromVars()) */
 void SaomMNSetPresent(real matrix presentPd, real scalar n, real scalar P) {
@@ -13302,6 +13358,13 @@ real scalar SaomMNExtra(pointer(class SaomGraph scalar) rowvector Gw, real scala
 /* 1 when the current multinet run has missing ties or composition change */
 real scalar SaomMNHasExtra() {
 	return(findexternal("__nwsaom_mn_mp1") != NULL | findexternal("__nwsaom_mn_mp2") != NULL | findexternal("__nwsaom_mn_xpres") != NULL)
+}
+/* 1 when the current multinet run has a two-mode member and composition change (plugin protocol 460) */
+real scalar SaomMNTwoModePres() {
+	pointer scalar pa
+	pa = findexternal("__nwsaom_mn_nA")
+	if (pa == NULL) return(0)
+	return(*pa > 0 & findexternal("__nwsaom_mn_xpres") != NULL)
 }
 /* the number of missing behavior values of the multinet run (the indicators of missbeh() and of the data) */
 real scalar _SaomMNMissCount() {
@@ -13638,6 +13701,10 @@ struct SaomMNFit scalar SaomEstimateMN(pointer(class SaomGraph scalar) rowvector
 		errprintf("{p 0 2 2}nwsaom multinet with missing ties or composition change needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
 	}
+	if (SaomMNTwoModePres() & ver < 460) {
+		errprintf("{p 0 2 2}nwsaom multinet with composition change and a two-mode network needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
 	if ((args() >= 10 ? (sym1 | sym2) : 0) & ver < 62) {
 		errprintf("{p 0 2 2}nwsaom multinet with a non-directed network needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
@@ -13867,6 +13934,10 @@ struct SaomMNBFit scalar SaomEstimateMNB(pointer(class SaomGraph scalar) rowvect
 	}
 	if (SaomMNHasExtra() & ver < 430) {
 		errprintf("{p 0 2 2}nwsaom multinet with missing ties or composition change needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
+		exit(198)
+	}
+	if (SaomMNTwoModePres() & ver < 460) {
+		errprintf("{p 0 2 2}nwsaom multinet with composition change and a two-mode network needs a newer native plugin (update nwcommands and nwsaom, or compile the plugin on this computer with: nwinstall, buildplugin(nwsaom)).{p_end}\n")
 		exit(198)
 	}
 	if (SaomMNnA(n) < n & ver < 410) {

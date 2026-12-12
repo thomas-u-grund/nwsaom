@@ -3,6 +3,16 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **`nwsaom multinet`: missing tie values in a two-mode or non-directed member** (Method of Moments). The statistics equal siena07's targets and the estimates agree with RSiena 1.6.14 within seed noise (two-mode with directed, two-mode with non-directed, directed with non-directed). The missing masks of a two-mode member are permuted to the actors-first order of the combined node set; masks of one-mode members next to a two-mode member are padded with the isolated events.
+- **`nwsaom multinet`: composition change (`present()`, `joinat()`, `leaveat()`) with a two-mode member**, also next to a non-directed member (Method of Moments). Needs the native plugin of the new protocol (460; with an older plugin the fit stops with a message that asks for the update).
+- Test `cscripts/test_nwsaom_mn2mode.do` (in the quick list).
+
+### Changed
+- Refusals inside `nwsaom multinet` say exactly what remains: a leaving time inside a period (`leaveat()` not a whole wave number) with a two-mode member; a composition change given for the event nodes of a two-mode network (RSiena stops there too); structural codes 10/11 in a two-mode or non-directed member, together with missing ties, or with `behavior()`.
+
 ## [1.15.0] - 2026-12-12
 
 ### Added
