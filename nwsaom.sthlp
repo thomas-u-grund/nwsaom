@@ -100,7 +100,7 @@ effects
 ({opt linear}, {opt quadratic}, {opt behshape()}, {opt behx()} and their endowment/creation versions) and acts on the network through {opt behaltx} and {opt netbeh(altsqx)} (the alter effects); the
 effects tied to the direction of the
 network ({opt avalt}, {opt avsim}, {opt behsim}, {opt behegox}) do not exist for it (r(198)), and it is not available with {opt ml}, {cmd:nwsaom bayes}, rate covariates, several behaviors or
-{cmd:estat gof}/{cmd:simulate}. Missing ties of a two-mode network (a Stata missing value in the affiliation matrix, or a 0/1 {it:na} x {it:ne} matrix per wave in {opt missnet()}, one row per actor
+{cmd:estat gof}/{cmd:simulate}. ({cmd:nwsaom multinet} takes a behavior of the events too; see there.) Missing ties of a two-mode network (a Stata missing value in the affiliation matrix, or a 0/1 {it:na} x {it:ne} matrix per wave in {opt missnet()}, one row per actor
 and one column per event) are treated as RSiena treats them: imputed for the simulation, left out of the statistics; also with {opt ml} and {cmd:nwsaom bayes}.
 See {help nwsaom_remarks##twomode:Two-mode networks}{p_end}
 
@@ -745,13 +745,19 @@ state, as RSiena. {opt sym1} / {opt sym2} declare the first / second network non
 siena07.
 {bf:A two-mode network.} One of the two networks may be two-mode ({cmd:nwset, bipartite}, detected from the data): its actors (the mode given by {opt actormode()}, default 2 = the rows)
 choose among the events, and the other network is a one-mode network among the same actors. See {help nwsaom_remarks##twomode:the remarks on two-mode networks}.
-{bf:A two-mode network and a behavior.} With {opt behavior()} the behavior belongs to the actors (RSiena: a behavior on the node set of the actors; {cmd:nwsaom multinet} does not offer a behavior of
-the events: a behavior variable with values for the event nodes only stops with r(198);
-the single-network {cmd:nwsaom} does, see {opt actormode()}). The events never change a behavior value and do not enter its mean, range or
+{bf:A two-mode network and a behavior.} With {opt behavior()} the behavior belongs to the actors (RSiena: a behavior on the node set of the actors; a behavior variable with values for the event
+nodes only is the behavior of the events, see below). The events never change a behavior value and do not enter its mean, range or
 similarity constants. Of the two-mode network the
 behavior effects {cmd:outdeg outisolate popalt totpopalt} (RSiena's {cmd:outdeg}, {cmd:outIsolate}, {cmd:popAlt}, {cmd:totPopAlt} with the two-mode network as the interaction
 variable) can be listed in {opt beheff1()} / {opt beheff2()}, and {cmd:behegox} in {opt eff1()} / {opt eff2()}; the other behavior effects of the one-mode network work as without a
 two-mode network. Not with {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} or {cmd:estat importance} (RSiena's importance function does not support two-mode networks); {cmd:estat gof}, {cmd:estat simulate}, {cmd:estat score} and {cmd:estat timetest} are available.
+
+{bf:A behavior of the events.} When the behavior variables have values for the event nodes only (missing for every actor), the behavior belongs to the second node set of the two-mode network
+(RSiena: {cmd:sienaDependent(type = "behavior", nodeSet = ...)} for the events): the actors change their ties to the events and the events change their behavior, in the Method of Moments.
+The behavior effects are {cmd:linear} and {cmd:quadratic} in {opt beheff1()} / {opt beheff2()}; RSiena has no behavior effect that reads the ties of such a behavior. The behavior acts on the two-mode
+network through {cmd:behaltx} and {cmd:netbeh:altsqx} in {opt eff1()} / {opt eff2()} (RSiena's {cmd:altX} and {cmd:altSqX}); the one-mode network has no effect of it. The rate of the behavior is a rate
+per event. Not with {opt missbeh()} (a missing value of an event stops with r(198)), {opt ml}, {cmd:nwsaom bayes}, {cmd:estat gof} / {cmd:simulate}, the behavior as covariate of a cross-network effect,
+{cmd:behegox}, {cmd:behsim}, covariate and endowment/creation effects of the behavior, or missing ties of the two-mode network. Needs the native plugin of this release.
 
 {p 4 4 2}
 {bf:A co-evolving behavior.} {cmd:behavior(}{it:b1 b2 ...}{cmd:)} adds one behavior variable (one variable per wave, as in {cmd:nwsaom}) that
