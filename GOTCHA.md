@@ -4,7 +4,7 @@ Known, already diagnosed pitfalls. Entries copied from the nwcommands notes at t
 
 ## Merged line: plugin protocol 151 (groups 144 + structural codes 150)
 
-Groups need plugin >= 144 (`ver < 151` check in `SaomNetCtxInit`) and the structural codes >= 150; the merged plugin reports 151. The two features exclude each other: `_nwsaom_structural` refuses `groups()`. `estat gof/simulate` read the observed graph through `SaomStructObsDense(<graph name prefix>...)` with the group prefix `__nwsaom_gofg_G`.
+Groups need plugin >= 144 (`ver < 151` check in `SaomNetCtxInit`) and the structural codes >= 150; the merged plugin reports 151. Groups together with structural codes need plugin >= 450 (the sampler used the group alternatives and ignored the free-alternative lists of the codes; symptom: unconditional rates 30-40 percent too low and fixed dyads still chosen, no error); `SaomStructGroups()` (called in `_nwsaom_groups build`) rewrites the store of the codes from the waves of `waves()` to the virtual waves of the glued chain, `SaomStructGroupBegin()` cuts it to one group for the estat commands. `estat gof/simulate` read the observed graph through `SaomStructObsDense(<graph name prefix>...)` with the group prefix `__nwsaom_gofg_G`.
 
 ## Which constants are per group in RSiena (and here)
 

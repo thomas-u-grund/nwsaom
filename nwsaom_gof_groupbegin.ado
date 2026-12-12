@@ -50,5 +50,6 @@ program define nwsaom_gof_groupbegin, rclass
 	matrix `gnn' = e(groupn)
 	return scalar nodes = `gnn'[1, `group']
 	mata: SaomModelSubsetBegin(__nwsaom_last_M, `group')
+	mata: SaomStructGroupBegin(`group', `s', `nW')
 	if e(has_behavior) == 1 mata: SaomGroupsBehBegin(`group', `s', `nW')
 end

@@ -73,6 +73,8 @@ program define _nwsaom_groups, rclass
 			local ptrs `ptrs'`=cond(`k' > 1, ", ", "")'&__nwsaom_last_G`k'
 		}
 		mata: __nwsaom_last_Gwaves = (`ptrs')
+		* structural zeros and ones (codes 10 and 11): the sets of the waves become the sets of the virtual waves (called after the group tables exist)
+		mata: SaomStructGroups()
 		capture mata: mata drop __nwsaom_presentmat __ns_present1
 		mata: __nwsaom_presentmat = __ns_gpres
 		capture mata: mata drop __ns_gpres __ns_gwl __ns_ggrp __ns_gmp

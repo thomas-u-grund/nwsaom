@@ -93,8 +93,10 @@ capture nwsaom, waves(g1 g2 g3) groups(grp) outdegree reciprocity present(p1 p2 
 assert _rc == 198
 capture nwsaom, waves(g1 g2 g3) groups(grp) outdegree reciprocity structural(SM) `o'
 assert _rc == 198
-capture nwsaom, waves(c1 c2 c3) groups(grp) outdegree reciprocity `o'
+* structural codes: ml / bayes stop, the method of moments works with groups
+capture nwsaom, waves(c1 c2 c3) groups(grp) outdegree reciprocity `o' `ml'
 assert _rc == 198
+nwsaom, waves(c1 c2 c3) groups(grp) outdegree reciprocity `o'
 capture nwsaom multinet, net1(g1 g2 g3) net2(h1 h2 h3) groups(grp) cross1(crprod) k0(5) k3(20) seed(1)
 assert _rc == 198
 foreach opt in "dyadx(wwx:TD)" "netx(indties:grp)" {
