@@ -3,7 +3,7 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.15.0] - 2026-12-12
 
 ### Added
 - **Covariate effects on every behavior of a model with several behaviors.** The covariate effects of the behavior (`behfrom()`, `behavxalt()`, `behavsamexalt()`, `behtotxalt()`, `behtotsamexalt()`, `behx()`; RSiena's effFrom, avXAlt, avSameXAlt, totXAlt, totSameXAlt and the behavior-by-covariate families) can be given in the effect list of any behavior, as tokens `from:var`, `avxalt:var`, `avsamexalt:var`, `totxalt:var`, `totsamexalt:var` and `family:var`: `behavior(a1 a2 a3 : linear avalt from:sex | s1 s2 s3 : linear avalt from:sex avxalt:age)`. Coefficients `beh_<name>_from_sex` and so on. In the list of the first behavior a token is the same as the option (`behfrom(sex)` and `from:sex` give identical fits); the options keep working as before. Constant covariates and `tvcov()` stems; a covariate used by several behaviors is one covariate. Estimates agree with RSiena 1.6.14 (effFrom on both behaviors, avXAlt, a model with twelve covariate effects).

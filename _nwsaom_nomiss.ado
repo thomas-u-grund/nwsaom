@@ -1,4 +1,4 @@
-*! version 1.14.0  11dec2026 _nwsaom_nomiss - for the commands that cannot treat missing tie values: stop, never read them as no tie
+*! version 1.15.0  12dec2026 _nwsaom_nomiss - for the commands that cannot treat missing tie values: stop, never read them as no tie
 * Copyright (C) 2026 Thomas U. Grund
 * This file is part of nwsaom, a Stata package derived from the R package 'RSiena' (Ripley, R. M., Snijders, T. A. B., Boda, Z., Voros, A., Preciado, P. and contributors; GPL-2 | GPL-3).
 * nwsaom is free software: you can redistribute it and/or modify it under the terms of the GNU General

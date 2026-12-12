@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 1.14.0  11dec2026 author: Thomas Grund}{...}
+{* *! version 1.15.0  12dec2026 author: Thomas Grund}{...}
 {marker topic}
 {helpb nwtopical##analysis_statmodels:[NW-2.6.6] Statistical Estimation of Networks}
 
@@ -1352,4 +1352,4 @@ Then read {browse "https://nwcommands.org/nwsaom/tutorial-4-selection-influence/
 	{help nwergm}, {help nwset}, {help nwrandom}
 
 {hline}
-{pstd}{it:nwsaom version 1.14.0, 11 December 2026}{p_end}{* nwversion}
+{pstd}{it:nwsaom version 1.15.0, 12 December 2026}{p_end}{* nwversion}
