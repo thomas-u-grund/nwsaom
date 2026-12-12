@@ -1,0 +1,27 @@
+# twelve covariate slots over two behaviors (more than the former limit of eight): RSiena reference for nwsaom
+# behavior(a1 a2 a3 : linear quadratic avalt from:c1 from:c2 from:c3 from:c4 from:c5 | s1 s2 s3 : linear quadratic avalt from:c6 from:c7 from:c8 from:c9 from:c10 avxalt:c9 totxinalt:c8)
+# run from the repository root: Rscript dev/saom_rsiena_behcov12.R
+library(RSiena)
+data(s501); data(s502); data(s503); data(s50a); data(s50s)
+set.seed(99)
+cc <- matrix(round(rnorm(500), 3), 50, 10)
+write.csv(data.frame(a1 = s50a[,1], a2 = s50a[,2], a3 = s50a[,3], s1 = s50s[,1], s2 = s50s[,2], s3 = s50s[,3], setNames(as.data.frame(cc), paste0("c", 1:10))), "dev/saom_rsiena_behcov12_data.csv", row.names = FALSE)
+net <- sienaDependent(array(c(s501, s502, s503), dim = c(50, 50, 3)))
+alc <- sienaDependent(s50a, type = "behavior")
+smk <- sienaDependent(s50s, type = "behavior")
+cv <- lapply(1:10, function(j) coCovar(cc[, j]))
+names(cv) <- paste0("c", 1:10)
+d <- do.call(sienaDataCreate, c(list(net = net, alc = alc, smk = smk), cv))
+e <- getEffects(d)
+e <- includeEffects(e, recip, transTrip)
+for (nm in c("alc", "smk")) e <- includeEffects(e, avAlt, name = nm, interaction1 = "net")
+for (j in 1:5) e <- includeEffects(e, effFrom, name = "alc", interaction1 = paste0("c", j))
+for (j in 6:10) e <- includeEffects(e, effFrom, name = "smk", interaction1 = paste0("c", j))
+e <- includeEffects(e, avXAlt, name = "smk", interaction1 = "c9", interaction2 = "net")
+e <- includeEffects(e, totXInAlt, name = "smk", interaction1 = "c8", interaction2 = "net")
+for (sd in 1:3) {
+	alg <- sienaAlgorithmCreate(projname = NULL, seed = sd, n3 = 1000, nsub = 4)
+	ans <- try(siena07(alg, data = d, effects = e, batch = TRUE, silent = TRUE), silent = TRUE)
+	if (inherits(ans, "try-error")) cat(sprintf("RSIENA seed %d failed\n", sd))
+	else cat(sprintf("RSIENA seed %d\n  est: %s\n  names: %s\n", sd, paste(round(c(ans$rate, ans$theta), 3), collapse = " "), paste(ans$effects$effectName, collapse = " | ")))
+}

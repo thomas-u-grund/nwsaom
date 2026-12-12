@@ -195,7 +195,8 @@ static void bset_period(bctx_t *B, long pd) {
 	}
 	{
 		const period_t *PD = &bbs(B, 0)->per[pd];
-		for (jc = 0; jc < 8; jc++) { saom_tl_cov[jc] = PD->bcov[jc]; saom_tl_bdy[jc] = PD->bdy[jc]; }
+		for (jc = 0; jc < SAOM_NBCOV; jc++) saom_tl_cov[jc] = PD->bcov[jc];
+		for (jc = 0; jc < 8; jc++) saom_tl_bdy[jc] = PD->bdy[jc];
 		saom_tl_beh0 = PD->beh0;
 	}
 	saom_tl_behscale = (M->behrange > 0.0) ? 1.0 / M->behrange : 1.0;

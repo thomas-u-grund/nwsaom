@@ -321,7 +321,9 @@ totInSimPopAlt, avSimRecip, totSimRecip, avSimRecPop, totSimRecPop, popAlt, totP
 Estimates agree with siena07. Native only{p_end}
 {synopt:{opt behfrom(varlist)}}Covariate main effects on the co-evolving behavior (RSiena's {cmd:effFrom}): for each numeric variable the behavior's tendency to be higher where the
 covariate is higher (contribution = change x centred covariate; coefficient {cmd:beh_from_}{it:var}). Constant covariates or {opt tvcov()} covariates (use the stem; period {it:p}
-takes wave {it:p}), the first behavior, at most 8; missing values are set to the mean. Observed statistics and estimates equal siena07. Requires {opt behavior()}{p_end}
+takes wave {it:p}), the first behavior; missing values are set to the mean. The other behaviors of {opt behavior()} take their covariates in their own effect list, as {cmd:from:}{it:var}
+(see {help nwsaom_remarks##multibeh:Several behaviors}); {cmd:from:}{it:var} in the list of the first behavior is the same as {opt behfrom()}. At most 16 different covariates in all behavior covariate
+effects ({opt behfrom()}, {opt behx()}, {opt behavxalt()} ... and the covariate effects in the effect lists). Observed statistics and estimates equal siena07. Requires {opt behavior()}{p_end}
 {synopt:{opt netx(effect:var ...)}, {opt xparam(#)}}Further covariate network effects, native only: {it:effect} is one of
 {cmd:crossxoutact homxoutact2 outxmore indties transtripx jumpxtranstrip altdist2 totdist2 simdist2 simegodist2 sameegodist2 altindist2 totindist2 simegoindist2 sameegoindist2 homxtransrectrip}
 {cmd:samextransrectrip diffxtransrectrip egoxaltxrecip samexcycle4 sameinxcycle4 avgroupegox totgroupegox}
@@ -343,9 +345,10 @@ actors as events are needed) are available besides {cmd:egosqx altindist2 totind
 siena07. {bf:Native plugin only}{p_end}
 {synopt:{opt behx(family:var ...)}}Behavior effects of the network x a covariate (RSiena's avXInAlt, totXInAlt, avXRecAlt, totXRecAlt, avSameXInAlt, totSameXInAlt, avSameXRecAlt,
 totSameXRecAlt, avAltSameX, totAltSameX, avRecAltSameX, totRecAltSameX, avAltAltX, avSimAltX, totSimAltX, minXAlt, maxXAlt, degAbsContrX, degPosContrX, degNegContrX): {it:family}
-is the lower-case effect name, {it:var} a numeric variable or a {opt tvcov()} stem, e.g. {cmd:behx(avsamexinalt:sex maxxalt:age)}; shares the covariate slots (at most 8 different
-covariates) with {opt behfrom()}. {it:var} may also be {cmd:beh2}, {cmd:beh3}, ...: another {it:co-evolving behavior} of {opt behavior()} as the covariate (the statistics read its
-start-of-period values, the ministeps its current values; same for {opt behfrom()}, {opt behavxalt()} ...). Coefficients {cmd:beh_}{it:family}{cmd:_}{it:var}.
+is the lower-case effect name, {it:var} a numeric variable or a {opt tvcov()} stem, e.g. {cmd:behx(avsamexinalt:sex maxxalt:age)}; shares the covariate slots (at most 16 different
+covariates) with {opt behfrom()}. With several behaviors {opt behx()} is the first behavior's; the other behaviors write {it:family}{cmd::}{it:var} in their own effect list, for
+example {cmd:behavior(a1 a2 a3 : linear avalt | s1 s2 s3 : linear avalt avxinalt:sex maxxalt:age)}. {it:var} may also be {cmd:beh2}, {cmd:beh3}, ...: another {it:co-evolving behavior} of {opt behavior()} as the covariate
+(the statistics read its start-of-period values, the ministeps its current values; same for {opt behfrom()}, {opt behavxalt()} ...). Coefficients {cmd:beh_}{it:family}{cmd:_}{it:var}.
 Estimates agree with siena07. {bf:Native plugin only}{p_end}
 {synopt:{opt tvdyadcov(stem ...)} {opt tvdyadcovrecip(stem ...)} {opt tvdyadx(effect:stem ...)}}Changing dyadic covariates (RSiena varDyadCovar): the
 matrices {it:stem}1 ... {it:stem}P (Stata matrices, P = waves - 1, the matrix of period p is the one of the period's start wave) for {opt dyadcov} /
@@ -448,7 +451,8 @@ altXOutAct, inPopX, outPopX, inActX, outActX, sameXInPop, diffXInPop; internal p
 statistics and estimates equal siena07. {bf:Native plugin only}: there is no Mata implementation of the simulation{p_end}
 {synopt:{opt behavxalt(varlist)}, {opt behavsamexalt(varlist)}, {opt behtotxalt(varlist)}, {opt behtotsamexalt(varlist)}}Covariate-moderated influence on the co-evolving behavior
 (RSiena's {cmd:avXAlt}, {cmd:avSameXAlt}, {cmd:totXAlt}, {cmd:totSameXAlt}): the ego's behavior times the average (av) or sum (tot) over its out-alters of the centred covariate (X)
-or of the indicator that the alter has the ego's covariate value (SameX). Constant covariates, first behavior; together with {opt behfrom()} at most 8 different covariates.
+or of the indicator that the alter has the ego's covariate value (SameX). Constant covariates, first behavior (the other behaviors give {cmd:avxalt:}{it:var}, {cmd:avsamexalt:}{it:var}, {cmd:totxalt:}{it:var},
+{cmd:totsamexalt:}{it:var} in their effect list); together with {opt behfrom()} and {opt behx()} at most 16 different covariates.
 Coefficients {cmd:beh_avxalt_}{it:var} etc.; estimates equal siena07{p_end}
 {synopt:{opt behtheta0(numlist)}}Starting values for the behavior-side eval-parameter vector, one per requested behavior effect in the order {opt linear} (or
 {opt linearendow}/{opt linearcreation})/{opt quadratic}/{opt avalt}/{opt avsim} appear above; default all zero{p_end}

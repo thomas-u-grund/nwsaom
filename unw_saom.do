@@ -18638,6 +18638,7 @@ void SaomBatchSetupMB(pointer(class SaomGraph scalar) rowvector Gwaves, real sca
 	}
 
 	stata("capture program saomnativesim, plugin using(" + char(34) + SaomNativePluginPath() + char(34) + ")")
+	argstr = SaomSendTail(argstr)		// several behaviors with many covariates: a long setup string is sent in pieces
 	stata("plugin call saomnativesim " + invtokens(names) + ", " + char(34) + argstr + char(34))
 	st_framecurrent(origframe)
 	stata("capture frame drop __saom_batch")
@@ -19890,31 +19891,33 @@ real scalar _sb_cv(real scalar i, real scalar j) {
 	external real scalar __saom_behcov_pd
 	return(__saom_behcov[i, __saom_behcovoff[j] + (__saom_behcovper[j] > 1 ? __saom_behcov_pd - 1 : 0)])
 }
-void SaomBehCovRename(class SaomBehaviorModel scalar Mbeh, string rowvector vars) {
+void SaomBehCovRename(class SaomBehaviorModel scalar Mbeh, string rowvector vars, | string scalar pre) {
 	external string rowvector __saom_behdynames
-	real scalar j, t, v, q
+	real scalar j, t, v, q, pl
 	string rowvector fam
+	if (args() < 3) pre = "beh_"
+	pl = strlen(pre)
 	fam = _sb_bsfamilies()
 	for (t=1; t<=Mbeh.nterms; t++) {
-		if (_sb_buparse(substr(Mbeh.coefnames[t], 5, .))[1] >= 0) {
-			Mbeh.coefnames[t] = "beh_" + _sb_buname(substr(Mbeh.coefnames[t], 5, .))
+		if (_sb_buparse(substr(Mbeh.coefnames[t], pl + 1, .))[1] >= 0) {
+			Mbeh.coefnames[t] = pre + _sb_buname(substr(Mbeh.coefnames[t], pl + 1, .))
 			continue
 		}
-		if (_sb_shparse(substr(Mbeh.coefnames[t], 5, .))[1] >= 0) {
-			Mbeh.coefnames[t] = "beh_" + _sb_shname(substr(Mbeh.coefnames[t], 5, .))
+		if (_sb_shparse(substr(Mbeh.coefnames[t], pl + 1, .))[1] >= 0) {
+			Mbeh.coefnames[t] = pre + _sb_shname(substr(Mbeh.coefnames[t], pl + 1, .))
 			continue
 		}
-		if (_sb_brparse(substr(Mbeh.coefnames[t], 5, .))[1] >= 0) {
-			Mbeh.coefnames[t] = "beh_" + _sb_brfamilies()[mod(_sb_brparse(substr(Mbeh.coefnames[t], 5, .))[1], 10) + 1] + (_sb_brparse(substr(Mbeh.coefnames[t], 5, .))[1] < 10 & anyof((0, 2, 8), _sb_brparse(substr(Mbeh.coefnames[t], 5, .))[1]) ? "_p1" : "") + "_" + __saom_behdynames[_sb_brparse(substr(Mbeh.coefnames[t], 5, .))[2]]
+		if (_sb_brparse(substr(Mbeh.coefnames[t], pl + 1, .))[1] >= 0) {
+			Mbeh.coefnames[t] = pre + _sb_brfamilies()[mod(_sb_brparse(substr(Mbeh.coefnames[t], pl + 1, .))[1], 10) + 1] + (_sb_brparse(substr(Mbeh.coefnames[t], pl + 1, .))[1] < 10 & anyof((0, 2, 8), _sb_brparse(substr(Mbeh.coefnames[t], pl + 1, .))[1]) ? "_p1" : "") + "_" + __saom_behdynames[_sb_brparse(substr(Mbeh.coefnames[t], pl + 1, .))[2]]
 			continue
 		}
-		q = _sb_bsparse(substr(Mbeh.coefnames[t], 5, .))[1]
-		if (q >= 0) Mbeh.coefnames[t] = "beh_" + fam[q + 1] + "_" + vars[_sb_bsparse(substr(Mbeh.coefnames[t], 5, .))[2]]
+		q = _sb_bsparse(substr(Mbeh.coefnames[t], pl + 1, .))[1]
+		if (q >= 0) Mbeh.coefnames[t] = pre + fam[q + 1] + "_" + vars[_sb_bsparse(substr(Mbeh.coefnames[t], pl + 1, .))[2]]
 	}
 	string rowvector pf, lab
 	pf = ("effcov", "avxalt", "avsamexalt", "totxalt", "totsamexalt")
 	lab = ("from", "avxalt", "avsamexalt", "totxalt", "totsamexalt")
-	for (j=1; j<=cols(vars); j++) for (t=1; t<=Mbeh.nterms; t++) for (v=1; v<=5; v++) if (Mbeh.coefnames[t] == "beh_" + pf[v] + strofreal(j)) Mbeh.coefnames[t] = "beh_" + lab[v] + "_" + vars[j]
+	for (j=1; j<=cols(vars); j++) for (t=1; t<=Mbeh.nterms; t++) for (v=1; v<=5; v++) if (Mbeh.coefnames[t] == pre + pf[v] + strofreal(j)) Mbeh.coefnames[t] = pre + lab[v] + "_" + vars[j]
 }
 /* protocol 37: avXAlt / avSameXAlt / totXAlt / totSameXAlt (RSiena AltersCovariateAverageEffect) on covariate column j of __saom_behcov:
    contribution diff * T_i, statistic z_i * T_i, T_i = average (av) or sum (tot) over i's out-alters of the centred covariate (X)
@@ -20015,7 +20018,7 @@ real rowvector _sb_xaltparse(string scalar nm) {
 	for (v=1; v<=4; v++) {
 		if (substr(nm, 1, strlen(pf[v])) == pf[v]) {
 			sl = strtoreal(substr(nm, strlen(pf[v]) + 1, .))
-			if (sl >= 1 & sl <= 8 & sl == floor(sl)) return((v - 1, sl))
+			if (sl >= 1 & sl <= 16 & sl == floor(sl)) return((v - 1, sl))
 		}
 	}
 	return((-1, 0))
@@ -20479,7 +20482,7 @@ real rowvector _sb_bsparse(string scalar nm) {
 	if (u == 0) return((-1, 0))
 	f = strtoreal(substr(nm, 3, u - 3))
 	sl = strtoreal(substr(nm, u + 1, .))
-	if (f >= 0 & f < 32 & sl >= 1 & sl <= 8 & f == floor(f) & sl == floor(sl)) return((f, sl))
+	if (f >= 0 & f < 32 & sl >= 1 & sl <= 16 & f == floor(f) & sl == floor(sl)) return((f, sl))
 	return((-1, 0))
 }
 
@@ -20782,7 +20785,19 @@ real rowvector _sb_brparse(string scalar nm) {
 string scalar _sb_label(string scalar base) {
 	external string rowvector __saom_behcovnames
 	external string rowvector __saom_behdynames
-	real scalar j
+	real scalar j, code, sl
+	string scalar lb
+	// covariate slots 9 to 16 of effFrom and of avXAlt, avSameXAlt, totXAlt, totSameXAlt: bn_<code>_<slot>
+	if (substr(base, 1, 3) == "bn_" & strpos(substr(base, 4, .), "_") > 0) {
+		code = strtoreal(substr(substr(base, 4, .), 1, strpos(substr(base, 4, .), "_") - 1))
+		sl = strtoreal(substr(substr(base, 4, .), strpos(substr(base, 4, .), "_") + 1, .))
+		if ((code >= 8000 & code < 8008) | (code >= 8100 & code < 8132)) {
+			lb = (code < 8100 ? "effFrom" : (("avXAlt", "avSameXAlt", "totXAlt", "totSameXAlt"))[floor((code - 8100) / 8) + 1])
+			return(lb + (findexternal("__saom_behcovnames") != NULL ? (sl <= cols(__saom_behcovnames) ? " " + __saom_behcovnames[sl] : "") : ""))
+		}
+		// the behavior effects of the network x a covariate in a covariate slot above 8 (or of the families from 20 on): bs<family>_<slot>
+		if (code >= 300 & code < 812) return(_sb_bsfamilies()[floor((code - 300) / 16) + 1] + (findexternal("__saom_behcovnames") != NULL ? (sl <= cols(__saom_behcovnames) ? " " + __saom_behcovnames[sl] : "") : ""))
+	}
 	if (_sb_buparse(base)[1] >= 0) return(_sb_buname(base))
 	if (_sb_shparse(base)[1] >= 0) return(_sb_shname(base))
 	if (_sb_brparse(base)[1] >= 0) {
@@ -20978,7 +20993,9 @@ string scalar SaomMBAddTerms(class SaomBehaviorModel scalar Mbeh, string scalar 
 		else if (_sb_shparse(nm)[1] >= 0) Mbeh.addterm("bn_" + strofreal(2000 + 100 * _sb_shparse(nm)[1] + _sb_shparse(nm)[2]) + "_0", &stat_saom_bn(), &change_saom_bs0_1(), pre + nm)
 		else if (_sb_brparse(nm)[1] >= 0) Mbeh.addterm("bn_" + strofreal(840 + 80 * (_sb_brparse(nm)[1] >= 10) + 8 * mod(_sb_brparse(nm)[1], 10) + _sb_brparse(nm)[2] - 1) + "_0", &stat_saom_bn(), &change_saom_bs0_1(), pre + nm)
 		else if (_sb_bnqcode(nm) > 0) Mbeh.addterm("bn_" + strofreal(_sb_bnqcode(nm)) + "_0", &stat_saom_bn(), &change_saom_bs0_1(), pre + nm)
-		else if (_sb_bsparse(nm)[1] >= 20) Mbeh.addterm("bn_" + strofreal(300 + 16 * _sb_bsparse(nm)[1] + _sb_bsparse(nm)[2] - 1) + "_" + strofreal(_sb_bsparse(nm)[2]), &stat_saom_bn(), &change_saom_bs0_1(), pre + nm)
+		else if (nm == "effcov9" | nm == "effcov10" | nm == "effcov11" | nm == "effcov12" | nm == "effcov13" | nm == "effcov14" | nm == "effcov15" | nm == "effcov16") Mbeh.addterm("bn_" + strofreal(8000 + strtoreal(substr(nm, 7, .)) - 9) + "_" + substr(nm, 7, .), &stat_saom_bn(), &change_saom_bs0_1(), pre + nm)
+		else if (_sb_xaltparse(nm)[2] > 8) Mbeh.addterm("bn_" + strofreal(8100 + 8 * _sb_xaltparse(nm)[1] + _sb_xaltparse(nm)[2] - 9) + "_" + strofreal(_sb_xaltparse(nm)[2]), &stat_saom_bn(), &change_saom_bs0_1(), pre + nm)
+		else if (_sb_bsparse(nm)[1] >= 20 | _sb_bsparse(nm)[2] > 8) Mbeh.addterm("bn_" + strofreal(300 + 16 * _sb_bsparse(nm)[1] + _sb_bsparse(nm)[2] - 1) + "_" + strofreal(_sb_bsparse(nm)[2]), &stat_saom_bn(), &change_saom_bs0_1(), pre + nm)
 		else if (nm == "bs0_1") Mbeh.addterm("bs0_1", &stat_saom_bs0_1(), &change_saom_bs0_1(), pre + "bs0_1")
 		else if (nm == "bs0_2") Mbeh.addterm("bs0_2", &stat_saom_bs0_2(), &change_saom_bs0_2(), pre + "bs0_2")
 		else if (nm == "bs0_3") Mbeh.addterm("bs0_3", &stat_saom_bs0_3(), &change_saom_bs0_3(), pre + "bs0_3")
