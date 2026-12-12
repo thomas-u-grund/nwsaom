@@ -1,0 +1,11 @@
+"name","target"
+"constant net rate (period 1)",19
+"constant net rate (period 2)",11
+"constant net rate (period 4)",42
+"constant net rate (period 5)",23
+"constant net rate (period 7)",8
+"constant net rate (period 8)",12
+"outdegree (density)",140
+"reciprocity",104
+"transitive triplets",117
+"WW=>X closure of dv",1002

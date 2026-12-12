@@ -5902,13 +5902,81 @@ real matrix SaomDycTVPrep(string scalar stem, real scalar P, real scalar n, real
 	m = (cnt > 0 ? tot / cnt : 0)
 	return(W)
 }
+/* groups(): the changing dyadic covariate of the virtual periods of the chain. Virtual period pd is period pi of group g: it takes the matrix of the START
+   wave of that period (stem<k>, k = the wave of the group), cut down to the block of the group (RSiena: every group has its own varDyadCovar, so there are no
+   cells between two groups; the W effects must not see them). center: each group is centred by ITS OWN mean (the non-missing off-diagonal cells of the matrices
+   of its periods), as RSiena centres the varDyadCovar of each group's data object. A missing cell stays 0. */
+real matrix SaomDycTVPrepG(string scalar stem, real scalar n, real scalar center) {
+	real matrix W, X, ok, wl, blk
+	real rowvector pg, pi, kk
+	real colvector gid
+	real scalar pd, P, i, h, tot, cnt, m
+	wl = SaomGroupsWL()
+	pg = SaomGroupsPeriodGroup()
+	pi = SaomGroupsPeriodIdx()
+	gid = SaomGroupsId()
+	P = cols(pg)
+	if (rows(gid) != n) {
+		errprintf("nwsaom: the groups do not match the number of actors.\n")
+		exit(498)
+	}
+	kk = J(1, P, 0)
+	for (pd=1; pd<=P; pd++) kk[pd] = wl[pg[pd], pi[pd]]
+	for (pd=1; pd<=P; pd++) {
+		X = st_matrix(stem + strofreal(kk[pd]))
+		if (rows(X) == 0 & cols(X) == 0) {
+			errprintf("{p 0 2 2}nwsaom: matrix " + stem + strofreal(kk[pd]) + " not found (a changing dyadic covariate needs the matrix " + stem + "<k> for the start wave k of every period of every group).{p_end}\n")
+			exit(111)
+		}
+		if (rows(X) != n | cols(X) != n) {
+			errprintf("nwsaom: the matrix " + stem + strofreal(kk[pd]) + " must be " + strofreal(n) + " x " + strofreal(n) + "\n")
+			exit(198)
+		}
+	}
+	W = J(n, 0, 0)
+	for (pd=1; pd<=P; pd++) {
+		X = st_matrix(stem + strofreal(kk[pd]))
+		blk = (gid :== pg[pd]) * (gid :== pg[pd])'
+		ok = (X :< .) :* blk
+		for (i=1; i<=n; i++) ok[i,i] = 0
+		W = (W, editmissing(X, 0) :* ok)
+	}
+	if (center) {
+		for (h=1; h<=rows(wl); h++) {
+			tot = 0
+			cnt = 0
+			blk = (gid :== h) * (gid :== h)'
+			for (pd=1; pd<=P; pd++) {
+				if (pg[pd] != h) continue
+				X = st_matrix(stem + strofreal(kk[pd]))
+				ok = (X :< .) :* blk
+				for (i=1; i<=n; i++) ok[i,i] = 0
+				tot = tot + sum(editmissing(X, 0) :* ok)
+				cnt = cnt + sum(ok)
+			}
+			m = (cnt > 0 ? tot / cnt : 0)
+			for (pd=1; pd<=P; pd++) {
+				if (pg[pd] != h) continue
+				X = st_matrix(stem + strofreal(kk[pd]))
+				ok = (X :< .) :* blk
+				for (i=1; i<=n; i++) ok[i,i] = 0
+				W[., ((pd-1)*n+1)..(pd*n)] = (W[., ((pd-1)*n+1)..(pd*n)] :- m) :* ok
+			}
+		}
+	}
+	return(W)
+}
 /* registers a changing dyadic covariate effect: kind "dyadcov", "dyadcovrecip" or a W effect code (3250 + v) */
 void SaomRegDycTV(class SaomModel scalar M, string scalar kind, real scalar code, string scalar stem, real scalar n, real scalar P, real scalar center) {
 	class SaomTermData scalar td
 	real matrix W, X, ok
 	real scalar m, pd, i
 	td = SaomTermData()
-	W = SaomDycTVPrep(stem, P, n, 0, m)
+	if (SaomGroupsMode()) {
+		W = SaomDycTVPrepG(stem, n, center)
+		center = 0
+	}
+	else W = SaomDycTVPrep(stem, P, n, 0, m)
 	if (center) {
 		// centre the non-missing off-diagonal cells by the overall mean (a missing cell stays 0)
 		for (pd=1; pd<=P; pd++) {
@@ -9891,7 +9959,15 @@ void SaomModelSubsetBegin(class SaomModel scalar M, real scalar h) {
 		if (rows((*tdp).edgecovmat) == N & cols((*tdp).edgecovmat) == N) (*tdp).edgecovmat = (*tdp).edgecovmat[idx, idx]
 		ishist = 0
 		if (rows((*tdp).edgecovpd) == N & rows((*tdp).levels) >= 1) ishist = ((*tdp).levels[1] >= 760 & (*tdp).levels[1] <= 763)
-		if (ishist) {
+		if (rows((*tdp).edgecovpd) == N & cols((*tdp).edgecovpd) > 0 & !ishist) {
+			// a changing dyadic covariate (tvdyadcov, tvdyadcovrecip, tvdyadx): the matrices of the group's periods, cut down to its actors (the matrices of the
+			// chain are already centred and cut to the block of the group)
+			tmp = J(rows(idx), 0, 0)
+			for (q=1; q<=cols(perh); q++) tmp = (tmp, (*tdp).edgecovpd[idx, (perh[q]-1)*N :+ idx'])
+			(*tdp).edgecovpd = tmp
+			(*tdp).edgecovmat = tmp[., 1..rows(idx)]
+		}
+		else if (ishist) {
 			// the history memory: the period-start matrices of the group's periods, cut down to its actors; the settings lambda, tau, w
 			// travel on the first three diagonal cells
 			tmp = J(rows(idx), 0, 0)
