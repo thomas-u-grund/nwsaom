@@ -591,8 +591,8 @@ non-directed network of the forcing model, one two-mode network (no behavior), o
 values are allowed for a directed network, for two directed networks in {cmd:nwsaom multinet} and (missing ties) for a two-mode network (not for a non-directed network: r(198)); with {opt groups()} for a directed network (with at
 most one behavior) or a non-directed network of the forcing model, also with missing
 ties: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change, the other non-directed model types, endowment/creation effects, rate
-covariates,
-structural zeros and ones); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
+covariates;
+the codes 10 and 11 for structural zeros and ones are covered for a directed one-mode network without missing network data); see {help nwsaom_remarks##ml:Maximum likelihood}{p_end}
 {synopt:{opt mloptions(string)}}controls of the maximum likelihood estimator: {opt n1(#)}, {opt nsub(#)}, {opt nstart2(#)}, {opt n3(#)}, {opt mult(#)}, {opt gain(#)}, {opt seed(#)}{p_end}
 {synopt:{opt firstg(real)}}Phase-2 starting gain (Robbins-Monro step size); default 0.2, matching RSiena's own default{p_end}
 {synopt:{opt rmoptions(string)}}Controls of the Robbins-Monro algorithm of the Method of Moments, with the names and meaning of RSiena's {cmd:sienaAlgorithmCreate()} arguments:

@@ -3,6 +3,15 @@
 All notable changes to nwsaom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
 project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **`ml` and `nwsaom bayes` with structural zeros and ones (the codes 10 and 11 in the wave networks).** Directed one-mode network, with or without one co-evolving behavior, no missing network data. In the chain of ministeps the dyads that are structural at the start of a period are not alternatives, an actor with no free alternative cannot act (rate 0, the rate density and the rate score count the actors that can act), a dyad that is structural at the end only is free during the period, as RSiena's `maxlike`. As RSiena the estimators stop with r(198) when a structural zero at the start of a period is a tie at its end (or a structural one is no tie) and when a period has no change. Needs the compiled plugin of this release (plugin protocol 490); fits without codes are unchanged (identical to the last digit). On 50 actors with structural blocks (two classes with cross-class dyads coded 10 and 24 dyads coded 11, also with sets that change from wave to wave) the estimates agree with `siena07(maxlike = TRUE)` of RSiena 1.6.14 within the seed variation (three seeds each; outdegree -3.02 and -3.03, reciprocity 2.50 and 2.48, transitive triplets 0.63 and 0.65), and the mean score of the chain of a four-actor model with structural dyads and a frozen actor equals the exact score from enumeration. Test `test_nwsaom_ml_struct.do`.
+
+### Changed
+- With actors that cannot act (every dyad structural) the rates of `ml` differ from RSiena's: its rate score counts all actors and its rate estimates are biased downwards (50 actors, four frozen: RSiena 4.0 and 3.2, method of moments 6.2 and 4.1, `ml` 5.8 and 4.4); the effects agree.
+- Two-mode and non-directed networks, missing network data and the deprecated `structural()` with `ml` or `nwsaom bayes` stop with a message that says what is covered (`ml` and `nwsaom bayes` were refused with any code).
+
 ## [1.15.0] - 2026-12-12
 
 ### Added

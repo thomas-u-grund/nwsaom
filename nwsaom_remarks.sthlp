@@ -533,7 +533,7 @@ given for the waves of {cmd:waves()}; each group uses the values of its own peri
 at most one co-evolving behavior, also with missing tie values; the
 hierarchical analysis ({cmd:nwsaom bayes, hierarchical}) needs data without missing values and without a behavior. With {opt present()}/{opt joinat()}/{opt leaveat()} (RSiena does not offer maximum
 likelihood with composition change) or several behaviors they stop with r(198).
-These stop with r(198) too: {opt structural()} and the structural codes 10/11, two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
+These stop with r(198) too: {opt structural()} (also with {opt ml} and {cmd:nwsaom bayes}), two-mode networks, {cmd:nwsaom multinet} and {cmd:nwsaom multiplex} ({opt groups()} is not an option of them),
 {cmd:tvdyadcov()}, {cmd:tvdyadcovrecip()} and {cmd:tvdyadx()}, {cmd:estat mems}, and, after a fit with several behaviors, every {cmd:estat} command except {cmd:estat convergence}.
 {cmd:estat gof}, {cmd:estat simulate}, {cmd:nwsaom simulate} and {cmd:estat importance} work per group. {opt joinat()}/{opt leaveat()} (times on the scale of the waves of the actor's group),
 {opt behrate()}, non-directed networks and the effects with data constants (the centred degree effects, {cmd:ownx()}) work.
@@ -1116,7 +1116,7 @@ dyads change from wave to wave.{p_end}
 with or without missing data, composition change, covariates, interactions, endowment/creation and rate covariates, and with co-evolving
 behaviors (one or several). In a non-directed ({opt symmetric}) relation the codes must be given for both directions of a dyad, with the same value; all model types work. {cmd:nwsaom multinet} takes
 the codes in its one-mode directed networks (not with a two-mode or non-directed network or {opt behavior()}); the deprecated {cmd:nwsaom multiplex} takes them as {cmd:nwsaom multinet} does.
-{opt groups()}, {opt ml} and {cmd:nwsaom bayes} stop with r(198) when the data have the codes. {cmd:nwsaom describe} counts the structural zeros and ones of each wave and leaves them out of the
+{opt groups()} stops with r(198) when the data have the codes. {opt ml} and {cmd:nwsaom bayes} take them for a directed one-mode network (one co-evolving behavior possible) without missing network data: the dyads that are structural at the start of a period are not alternatives of the chain, an actor with no free alternative has rate 0 and the chain of ministeps has the rate density of the actors that can act; a dyad that is structural at the end of a period only is free during the period and keeps its observed end value in the chain, as RSiena's. As RSiena, they stop (r(198)) with an {it:impossible change} (a structural zero at the start of a period that is a tie at its end, or a structural one that is no tie) and with a period without any change. The rate score of RSiena's maximum likelihood uses all actors even when some cannot act, which biases its rates downwards in that case; {cmd:nwsaom} uses the actors that can act (the likelihood is exact: checked by enumeration), so the rates differ from RSiena's then (the effects agree). The method-of-moments rates are the reference. Two-mode and non-directed networks, missing network data and {opt structural()} with {opt ml} stop with r(198). {cmd:nwsaom describe} counts the structural zeros and ones of each wave and leaves them out of the
 distance (RSiena's data report);
 {cmd:estat gof}, {cmd:simulate}/{cmd:nwsaom simulate}, {cmd:mems}, {cmd:importance}, {cmd:score} and {cmd:timetest} work after a fit with codes: the observed end network has the start-structural dyads
 at their start value,
@@ -1234,7 +1234,7 @@ The estimator covers one directed one-mode network, with or without one co-evolv
 {cmd:e(rates_beh_ml)}), one non-directed network of the forcing model, one two-mode network (the actors act and choose among the events; no behavior of the actors and none of the events with a two-mode network),
 two directed networks with {cmd:nwsaom multinet} (also with one behavior; not with a two-mode network) and several groups ({opt groups()}) of a directed network with at most one behavior or of a non-directed network of the forcing model, without
 endowment/creation
-effects, rate covariates, structural zeros or composition change. It takes several minutes for the default controls.
+effects, rate covariates or composition change; structural zeros and ones (the codes 10 and 11) for a directed one-mode network without missing network data (see {help nwsaom_remarks##structural:Structural zeros/ones}). It takes several minutes for the default controls.
 
 {pstd}
 {it:Missing data.} Missing tie values and missing behavior values are allowed for one directed network (with or without one behavior), for the groups of {opt groups()} and for the two directed networks of {cmd:nwsaom multinet}, and missing tie values for a two-mode network.
