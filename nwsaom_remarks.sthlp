@@ -597,8 +597,8 @@ dataset of the two-mode network; the values of the event rows are ignored), as i
 similarity constant of the behavior. The effects of the two-mode network on the behavior are {cmd:outdeg outisolate popalt totpopalt} ({opt beheff1()} or {opt beheff2()}, whichever is the two-mode
 network), the effect of the behavior on the two-mode network is {cmd:behegox} in {opt eff1()} / {opt eff2()}; the one-mode network keeps all its behavior effects. The observed statistics equal
 siena07's targets (RSiena 1.6.14: a one-mode network and a bipartite network on the node sets A and E and a behavior on A); estimates agree within Monte Carlo error. {cmd:behsim}, {cmd:behaltx},
-{cmd:behegoplusalt} and {cmd:netbeh:} effects of the two-mode network, {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} and {cmd:estat gof},
-{cmd:simulate} and {cmd:importance} are not available then. Needs the native plugin of protocol 410 (rebuilt Linux and Windows plugins come with the release).
+{cmd:behegoplusalt} and {cmd:netbeh:} effects of the two-mode network, {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} and {cmd:estat importance}
+are not available then; {cmd:estat gof} and {cmd:estat simulate} are (the behavior distribution and the mean of the behavior are those of the actors). Needs the native plugin of protocol 410 (rebuilt Linux and Windows plugins come with the release).
 For a one-mode network that depends on a two-mode one, a covariate of the events (a variable of the node data that is missing for the actors) is available for {cmd:altdist2w totdist2w simdist2w} and,
 with at least as many events as actors, {cmd:outactintnx outpopintnx};
 for a two-mode network that depends on a one-mode one, {cmd:diffwxclosure inactintnx outactintnx samexinactintn samexoutactintn altdist2w totdist2w simdist2w} are available with a covariate of the
@@ -609,6 +609,10 @@ divinaltintn, joutmix and gwespfbmix of a two-mode network, and outoutactintn an
 than actors,
 as in RSiena. avalt2mtie needs the parameter 1 or 2 (RSiena refuses the centred versions); give it as {cmd:avalt2mtie:2}.
 The observed statistics of these effects equal siena07's, and the estimates agree within the Monte Carlo error of both programs.
+After such a fit {cmd:estat gof} (outdegree and indegree of the two-mode network, all three statistics of the one-mode network, the behavior distribution with a behavior), {cmd:estat simulate},
+{cmd:estat score} and {cmd:estat timetest} are available; {cmd:estat importance} is not, because RSiena's importance function does not support two-mode networks. The goodness-of-fit
+p-values, the simulated tie counts and the simulated behavior means agree with {cmd:sienaGOF} and the simulations of RSiena 1.6.14 within Monte Carlo error (data without ties from actor {it:i} to event {it:i}: RSiena sets the diagonal of the observed
+actors-by-events matrix to zero in {cmd:sienaGOF}, {cmd:nwsaom} counts all observed ties).
 
 
 {marker multinetbeh}{...}

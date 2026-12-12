@@ -749,7 +749,7 @@ the single-network {cmd:nwsaom} does, see {opt actormode()}). The events never c
 similarity constants. Of the two-mode network the
 behavior effects {cmd:outdeg outisolate popalt totpopalt} (RSiena's {cmd:outdeg}, {cmd:outIsolate}, {cmd:popAlt}, {cmd:totPopAlt} with the two-mode network as the interaction
 variable) can be listed in {opt beheff1()} / {opt beheff2()}, and {cmd:behegox} in {opt eff1()} / {opt eff2()}; the other behavior effects of the one-mode network work as without a
-two-mode network. Not with {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} or the {cmd:estat} commands other than score and timetest.
+two-mode network. Not with {opt missbeh()}, {opt behint()}, {opt beheff12()} / {opt beheff21()}, {opt ml}, {cmd:nwsaom bayes} or {cmd:estat importance} (RSiena's importance function does not support two-mode networks); {cmd:estat gof}, {cmd:estat simulate}, {cmd:estat score} and {cmd:estat timetest} are available.
 
 {p 4 4 2}
 {bf:A co-evolving behavior.} {cmd:behavior(}{it:b1 b2 ...}{cmd:)} adds one behavior variable (one variable per wave, as in {cmd:nwsaom}) that
@@ -767,7 +767,7 @@ behavior on tie formation, endowment/creation, {opt behint()} and {opt missbeh()
 {opt theta0()} gives the starting values of all effects in the order of the coefficients ({cmd:net1_*}, {cmd:net2_*}, then the behavior effects);
 without it, each one-mode network's {opt outdegree} and the behavior's {opt linear} effect start at RSiena's data-derived values and the other
 effects at 0. {opt fix()} holds the named effects (coefficient names, or {cmd:_all}) at those values, as in the single-network fit. After a {cmd:multinet} fit,
-{help nwsaom_estat##estat_score:estat score} and {help nwsaom_estat##estat_timetest:estat timetest} are available.
+{help nwsaom_estat##estat_score:estat score}, {help nwsaom_estat##estat_timetest:estat timetest}, {help nwsaom_estat:estat gof} and {help nwsaom_estat##estat_simulate:estat simulate} are available (also when one of the networks is two-mode), and {cmd:estat importance} for two one-mode networks.
 
 {p 4 4 2}
 Further cross-network effects (all validated against siena07; the names are RSiena's short names in lower case): the degree and distance-two

@@ -200,10 +200,11 @@ estat importance
 estat timetest
 nwsaom multinet, net1(nb1 nb2 nb3) net2(nf1 nf2 nf3) cross1(inactintn) k0(5) k3(20) seed(1)
 estat timetest
-foreach e in "estat gof, nsim(5) seed(1)" "estat simulate, nsim(2) seed(1)" "estat importance" {
-	capture `e'
-	assert _rc == 198
-}
+* estat gof and estat simulate work after a multinet fit with a two-mode member (test_nwsaom_mn_estat2mode); estat importance is refused (RSiena's sienaRI does not support two-mode networks)
+estat gof, nsim(5) seed(1)
+estat simulate, nsim(2) seed(1)
+capture estat importance
+assert _rc == 198
 capture nwsaom bayes, `bay'
 assert _rc == 198
 capture nwsaom multinet, net1(nbm1 nbm2 nbm3) net2(nf1 nf2 nf3) cross1(inactintn) k0(5) k3(20) seed(1)

@@ -1040,6 +1040,9 @@ capture mata: mata drop SaomMNGof()
 capture mata: mata drop SaomMNImportance()
 capture mata: mata drop SaomMNSimulate()
 capture mata: mata drop SaomMNSimNet()
+capture mata: mata drop SaomMNMember()
+capture mata: mata drop SaomMNIsTM()
+capture mata: mata drop SaomMNSimStats()
 capture mata: mata drop SaomMNSetupBatchB()
 capture mata: mata drop SaomMNFinalsB()
 capture mata: mata drop SaomMNSimBeh()
@@ -1350,6 +1353,8 @@ void SaomMNSetupBatchB(real scalar sym1, real scalar sym2) {
 	}
 	cfg1 = SaomNativeSetup(__nwsaom_mn_M1)
 	cfg2 = SaomNativeSetup(__nwsaom_mn_M2)
+	cfg1.structpairs = SaomMNStructTM(1, n)
+	cfg2.structpairs = SaomMNStructTM(2, n)
 	cfgB = SaomBehaviorNativeSetup(__nwsaom_mn_Mbeh)
 	allb = *__nwsaom_mn_Bw[1]
 	for (pd=2; pd<=P+1; pd++) allb = allb \ *__nwsaom_mn_Bw[pd]
@@ -1409,7 +1414,9 @@ pointer(real matrix) colvector SaomMNFinalsB(real scalar nsim, real rowvector pa
 }
 void SaomMNSimBeh(real scalar k, real scalar pd, real scalar P, string scalar vname) {
 	external pointer(real colvector) colvector __nwsaom_mnsim_FB
-	st_store((1::rows(*__nwsaom_mnsim_FB[(k-1) * P + pd])), vname, *__nwsaom_mnsim_FB[(k-1) * P + pd])
+	real scalar nA
+	nA = SaomMNnA(rows(*__nwsaom_mnsim_FB[(k-1) * P + pd]))
+	st_store((1::nA), vname, (*__nwsaom_mnsim_FB[(k-1) * P + pd])[1::nA])
 }
 /* nwsaom continuous (RSiena's continuous behavior, SDE model): the plugin's batch state as SaomEstimateCont() sets it up; returns the number of periods */
 real scalar SaomCtSetup() {
@@ -1564,6 +1571,11 @@ void SaomCtSimVar(real scalar k, real scalar pd, real scalar P, string scalar mn
 	external pointer(real matrix) colvector __nwsaom_ctsim_F
 	st_matrix(mname, *__nwsaom_ctsim_F[(k-1) * P + pd])
 }
+/* ties, mutual dyads and transitive triples of a member (the last two are missing for a two-mode network) */
+real rowvector SaomMNSimStats(real matrix D, real scalar net) {
+	if (SaomMNIsTM(net)) return((sum(D), ., .))
+	return((sum(D), sum(D :* D') / 2, sum((D * D) :* D)))
+}
 /* estat simulate after nwsaom multinet (network-only): nsim runs from the observed first wave of every period; ties, mutual dyads and transitive triples of both networks */
 void SaomMNSimulate(real scalar nsim, real scalar sym1, real scalar sym2) {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
@@ -1585,8 +1597,8 @@ void SaomMNSimulate(real scalar nsim, real scalar sym1, real scalar sym2) {
 		__nwsaom_mnsim_F = SaomMNFinalsB(nsim, par, p1, p2, P, n, sym1, sym2, __nwsaom_mnsim_FB)
 		bm = J(P, 2, 0)
 		for (pd=1; pd<=P; pd++) {
-			bm[pd, 2] = mean(*__nwsaom_mn_Bw[pd+1])
-			for (k=1; k<=nsim; k++) bm[pd, 1] = bm[pd, 1] + mean(*__nwsaom_mnsim_FB[(k-1) * P + pd]) / nsim
+			bm[pd, 2] = mean((*__nwsaom_mn_Bw[pd+1])[1::SaomMNnA(n)])
+			for (k=1; k<=nsim; k++) bm[pd, 1] = bm[pd, 1] + mean((*__nwsaom_mnsim_FB[(k-1) * P + pd])[1::SaomMNnA(n)]) / nsim
 		}
 		st_matrix("__nwsaom_mnsim_beh", bm)
 	}
@@ -1597,11 +1609,11 @@ void SaomMNSimulate(real scalar nsim, real scalar sym1, real scalar sym2) {
 	simm = J(2 * P, 3, 0); obsm = J(2 * P, 3, 0)
 	for (net=1; net<=2; net++) for (pd=1; pd<=P; pd++) {
 		r = (net - 1) * P + pd
-		D = (net == 1 ? (*__nwsaom_mn_Gs1[pd+1]).to_dense() : (*__nwsaom_mn_Gs2[pd+1]).to_dense())
-		obsm[r,.] = (sum(D), sum(D :* D') / 2, sum((D * D) :* D))
+		D = SaomMNMember(net == 1 ? (*__nwsaom_mn_Gs1[pd+1]).to_dense() : (*__nwsaom_mn_Gs2[pd+1]).to_dense(), net)
+		obsm[r,.] = SaomMNSimStats(D, net)
 		for (k=1; k<=nsim; k++) {
-			D = *__nwsaom_mnsim_F[((k-1) * P + pd - 1) * 2 + net]
-			simm[r,.] = simm[r,.] + (sum(D), sum(D :* D') / 2, sum((D * D) :* D)) / nsim
+			D = SaomMNMember(*__nwsaom_mnsim_F[((k-1) * P + pd - 1) * 2 + net], net)
+			simm[r,.] = simm[r,.] + SaomMNSimStats(D, net) / nsim
 		}
 	}
 	st_matrix("__nwsaom_mnsim_sim", simm)
@@ -1609,7 +1621,7 @@ void SaomMNSimulate(real scalar nsim, real scalar sym1, real scalar sym2) {
 }
 void SaomMNSimNet(real scalar k, real scalar pd, real scalar net, real scalar P, string scalar mname) {
 	external pointer(real matrix) colvector __nwsaom_mnsim_F
-	st_matrix(mname, *__nwsaom_mnsim_F[((k-1) * P + pd - 1) * 2 + net])
+	st_matrix(mname, SaomMNMember(*__nwsaom_mnsim_F[((k-1) * P + pd - 1) * 2 + net], net))
 }
 /* estat importance after nwsaom multinet (network-only): RSiena's sienaRI for each of the two networks, the other network held at its observed start of the period */
 void SaomMNImportance(real scalar sym1, real scalar sym2) {
@@ -1695,6 +1707,23 @@ void SaomMNImportance(real scalar sym1, real scalar sym2) {
 	SaomBatchCleanup()
 	SaomNativeCleanupFrame()
 }
+/* the part of the embedded matrix D of member `net' that is the network itself: with a two-mode member the actors come first (rows 1..nA), the events after them;
+   the two-mode member is the actors-by-events block, the one-mode member the actors-by-actors block; without a two-mode member D itself */
+real matrix SaomMNMember(real matrix D, real scalar net) {
+	real scalar n, nA
+	n = rows(D)
+	nA = SaomMNnA(n)
+	if (nA >= n) return(D)
+	if (*findexternal(net == 1 ? "__nwsaom_mn_tm1" : "__nwsaom_mn_tm2")) return(D[1::nA, (nA+1)::n])
+	return(D[1::nA, 1::nA])
+}
+/* 1 when member `net' of the multinet model in memory is a two-mode network */
+real scalar SaomMNIsTM(real scalar net) {
+	pointer(real scalar) scalar p
+	p = findexternal(net == 1 ? "__nwsaom_mn_tm1" : "__nwsaom_mn_tm2")
+	if (p == NULL) return(0)
+	return(*p != 0)
+}
 /* estat gof after nwsaom multinet (network-only): outdegree, indegree and geodesic distributions of both networks, pooled over the periods, Mahalanobis test as sienaGOF */
 void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, real scalar maxdist, real scalar twotailed, real scalar sym1, real scalar sym2) {
 	external pointer(class SaomGraph scalar) rowvector __nwsaom_mn_Gs1, __nwsaom_mn_Gs2
@@ -1706,8 +1735,9 @@ void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, rea
 	pointer(real colvector) colvector FB
 	real rowvector par, v, ob
 	real matrix rt, sm, D
-	real scalar P, n, p1, p2, k, pd, net, si, K, pv, mhd, hasb, nn
+	real scalar P, n, p1, p2, k, pd, net, si, K, pv, mhd, hasb, nn, skipped
 	string scalar s, lab
+	skipped = 0
 	P = cols(__nwsaom_mn_Gs1) - 1
 	n = (*__nwsaom_mn_Gs1[1]).n
 	p1 = __nwsaom_mn_M1.nparam(); p2 = __nwsaom_mn_M2.nparam()
@@ -1727,10 +1757,15 @@ void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, rea
 	for (net=1; net<=nn; net++) for (si=1; si<=cols(stats); si++) {
 		s = stats[si]
 		if ((net == 3) != (s == "behavior")) continue
+		if (net < 3) if (s == "geodesic" & SaomMNIsTM(net)) {
+			printf("{txt}%20s {c |}{res}%14s%9s{txt}%9s\n", "net" + strofreal(net) + " " + s, ".", ".", "n/a")
+			skipped = 1
+			continue
+		}
 		for (pd=1; pd<=P; pd++) {
-			if (net == 3) v = saom_gof_behdist(*__nwsaom_mn_Bw[pd+1], __nwsaom_mn_behmin, __nwsaom_mn_behmax)
+			if (net == 3) v = saom_gof_behdist((*__nwsaom_mn_Bw[pd+1])[1::SaomMNnA(n)], __nwsaom_mn_behmin, __nwsaom_mn_behmax)
 			else {
-				D = (net == 1 ? (*__nwsaom_mn_Gs1[pd+1]).to_dense() : (*__nwsaom_mn_Gs2[pd+1]).to_dense())
+				D = SaomMNMember(net == 1 ? (*__nwsaom_mn_Gs1[pd+1]).to_dense() : (*__nwsaom_mn_Gs2[pd+1]).to_dense(), net)
 				v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
 			}
 			ob = (pd == 1 ? v : ob + v)
@@ -1738,9 +1773,9 @@ void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, rea
 		K = cols(ob)
 		sm = J(nsim, K, 0)
 		for (k=1; k<=nsim; k++) for (pd=1; pd<=P; pd++) {
-			if (net == 3) v = saom_gof_behdist(*FB[(k-1) * P + pd], __nwsaom_mn_behmin, __nwsaom_mn_behmax)
+			if (net == 3) v = saom_gof_behdist((*FB[(k-1) * P + pd])[1::SaomMNnA(n)], __nwsaom_mn_behmin, __nwsaom_mn_behmax)
 			else {
-				D = *F[((k-1) * P + pd - 1) * 2 + net]
+				D = SaomMNMember(*F[((k-1) * P + pd - 1) * 2 + net], net)
 				v = (s == "outdegree" ? saom_gof_degdist(D, maxdeg) : (s == "indegree" ? saom_gof_indegdist(D, maxdeg) : saom_gof_geodist(D, maxdist)))
 			}
 			sm[k,.] = sm[k,.] + v
@@ -1761,6 +1796,7 @@ void SaomMNGof(real scalar nsim, string rowvector stats, real scalar maxdeg, rea
 		}
 	}
 	printf("{txt}{hline 21}{c BT}{hline 32}\n{p 0 0 2}rejected: P < 0.05 (%s-tailed); the model does not reproduce this statistic{p_end}\n", twotailed ? "two" : "one")
+	if (skipped) printf("{p 0 0 2}n/a: the geodesic distribution is not available for a two-mode network; a triad census is not available after multinet.{p_end}\n")
 }
 end
 
@@ -2298,8 +2334,8 @@ program define nwsaom_estat_gofmn, rclass
 			exit 198
 		}
 	}
-	if !inlist(`: rowsof e(rates)', 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
-		di as err "{p 0 0 2}estat gof after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
+	if !inlist(`: rowsof e(rates)', 4, 6) {
+		di as err "{p 0 0 2}estat gof after nwsaom multinet is available for two networks (one-mode, or one of them two-mode), with or without a behavior.{p_end}"
 		exit 198
 	}
 	if `seed' >= 0 set seed `seed'
@@ -2307,6 +2343,7 @@ program define nwsaom_estat_gofmn, rclass
 	foreach n in 1 2 {
 		foreach s of local stats {
 			if "`s'" == "behavior" continue
+			if "`s'" == "geodesic" & e(twomode`n') == 1 continue
 			return scalar p_net`n'_`s' = scalar(r_p_net`n'_`s')
 			return scalar mhd_net`n'_`s' = scalar(r_mhd_net`n'_`s')
 		}
@@ -2321,8 +2358,8 @@ end
 program define nwsaom_estat_simmn, rclass
 	syntax [, NSIM(integer 100) SEED(integer -1) GENerate(string) NAme(string) REPlace]
 	if "`generate'" == "" local generate "`name'"
-	if !inlist(`: rowsof e(rates)', 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
-		di as err "{p 0 0 2}estat simulate after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
+	if !inlist(`: rowsof e(rates)', 4, 6) {
+		di as err "{p 0 0 2}estat simulate after nwsaom multinet is available for two networks (one-mode, or one of them two-mode), with or without a behavior.{p_end}"
 		exit 198
 	}
 	local hasb = (`: rowsof e(rates)' == 6)
@@ -2385,7 +2422,8 @@ program define nwsaom_estat_simmn, rclass
 				forvalues pd = 1/`P' {
 					mata: SaomMNSimNet(`k', `pd', `net', `P', "__nwsaom_mnsim_one")
 					if "`replace'" != "" capture nwdrop `generate'_`net'_`k'_p`pd'
-					qui nwset, mat(__nwsaom_mnsim_one) directed name(`generate'_`net'_`k'_p`pd') nooutput
+					if e(twomode`net') == 1 qui nwset, mat(__nwsaom_mnsim_one) bipartite name(`generate'_`net'_`k'_p`pd') nooutput
+					else qui nwset, mat(__nwsaom_mnsim_one) directed name(`generate'_`net'_`k'_p`pd') nooutput
 				}
 			}
 			if `hasb' {
@@ -2408,7 +2446,11 @@ end
 /* estat importance after nwsaom multinet (two one-mode networks, with or without a co-evolving behavior) */
 program define nwsaom_estat_impmn, rclass
 	syntax [, SEED(integer -1)]
-	if !inlist(`: rowsof e(rates)', 4, 6) | e(twomode1) == 1 | e(twomode2) == 1 {
+	if e(twomode1) == 1 | e(twomode2) == 1 {
+		di as err "{p 0 0 2}estat importance is not available after nwsaom multinet with a two-mode network: RSiena's own importance function (sienaRI) does not support two-mode networks.{p_end}"
+		exit 198
+	}
+	if !inlist(`: rowsof e(rates)', 4, 6) {
 		di as err "{p 0 0 2}estat importance after nwsaom multinet is available for two one-mode networks, with or without a behavior.{p_end}"
 		exit 198
 	}
