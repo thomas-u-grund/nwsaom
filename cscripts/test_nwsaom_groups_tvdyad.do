@@ -128,6 +128,10 @@ estat gof, nsim(30) seed(3) group(2) stats(outdegree) maxdeg(5)
 estat gof, nsim(30) seed(3) stats(outdegree) maxdeg(5)
 estat simulate, nsim(20) seed(3)
 display "PASS: estat gof and estat simulate after groups with tvdyadcov"
+estat importance, group(2)
+display "PASS: estat importance after groups with tvdyadcov"
+nwsaom simulate, waves(g1 g2 g3) groups(group) outdegree reciprocity transtrip tvdyadcov(DV) theta(-3 3 -0.2 0.7) rates(3 2 5 2 1 2) nsim(4) seed(1)
+display "PASS: nwsaom simulate with groups and tvdyadcov"
 * the model cut to group 2 holds the two period matrices of the group's 20 actors (actors 16-35), centred by the group's own mean over both periods
 mata:
 void __chkcut() {
