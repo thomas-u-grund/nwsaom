@@ -261,17 +261,12 @@ program define nwsaom_multinet, eclass
 			local __mnsc_`__s'_`__w' = r(nstruct)
 			local __mnsc = `__mnsc' + r(nstruct)
 			local __wtm = ("`mn`__s'_`__w'is2mode'" == "true")
-			if `__wtm' | "`sym`__s''" != "" {
-				_nwsaom_nomiss, netobj(`mn`__s'_`__w'netobj') name(`__wname') cmd(nwsaom multinet) tm(`__wtm') actormode(`=cond(`actormode' == 0, 2, `actormode')')
-			}
-			else {
-				mata: st_local("__mk", strofreal(SaomMNAddMiss(`mn`__s'_`__w'netobj', `__s')))
-				local __mnmisscount "`__mnmisscount' `__mk'"
-				if `__mk' > 0 local __mnmiss = 1
-				if `__mk' > 0 & `__mnsc_`__s'_`__w'' > 0 {
-					di "{p 0 0 2}{err}network {bf:`__wname'} has missing tie values and structural zeros or ones (the codes 10 and 11); nwsaom multinet does not combine the two.{p_end}"
-					error 198
-				}
+			mata: st_local("__mk", strofreal(SaomMNAddMiss(`mn`__s'_`__w'netobj', `__s', `__wtm', `=cond(`actormode' == 0, 2, `actormode')')))
+			local __mnmisscount "`__mnmisscount' `__mk'"
+			if `__mk' > 0 local __mnmiss = 1
+			if `__mk' > 0 & `__mnsc_`__s'_`__w'' > 0 {
+				di "{p 0 0 2}{err}network {bf:`__wname'} has missing tie values and structural zeros or ones (the codes 10 and 11); nwsaom multinet does not combine the two.{p_end}"
+				error 198
 			}
 			if `__mnsc_`__s'_`__w'' > 0 & (`__wtm' | "`sym`__s''" != "" | "`behavior'" != "") {
 				di "{p 0 0 2}{err}structural zeros and ones (the codes 10 and 11) are not implemented in nwsaom multinet for a two-mode or non-directed network, or together with behavior().{p_end}"
@@ -400,15 +395,19 @@ program define nwsaom_multinet, eclass
 		di "{p 0 6 2}{txt}note: the networks have missing tie values (waves of network 1 then of network 2: {res}`=strtrim("`__mnmisscount'")'{txt} ordered pairs). They are treated as missing, as in RSiena: imputed for the simulation and left out of the statistics. To treat them as no tie, set them to 0 before the fit ({help nwrecode}).{p_end}"
 	}
 	if `__mnhpr' {
-		if `__tmany' {
-			di "{p 0 0 2}{err}present()/joinat()/leaveat() are not implemented together with a two-mode network in nwsaom multinet.{p_end}"
-			error 198
-		}
 		if `__mnsc' > 0 {
 			di "{p 0 0 2}{err}present()/joinat()/leaveat() are not implemented together with structural zeros or ones in nwsaom multinet.{p_end}"
 			error 198
 		}
-		if "`joinat'`leaveat'" != "" mata: SaomTimedFromVars(`nodes', `nw1', "`joinat'", "`leaveat'")
+		if `__tmany' {
+			if "`joinat'" != "" mata: SaomMNEventCompCheck("`joinat'", 2, `nw1', `__nA1', `nodes')
+			if "`leaveat'" != "" mata: SaomMNEventCompCheck("`leaveat'", 3, `nw1', `__nA1', `nodes')
+			foreach __v of local present {
+				capture confirm variable `__v'
+				if !_rc mata: SaomMNEventCompCheck("`__v'", 1, `nw1', `__nA1', `nodes')
+			}
+		}
+		if "`joinat'`leaveat'" != "" mata: SaomMNTimedFromVars(`nodes', `nw1', "`joinat'", "`leaveat'")
 		else {
 			if `: word count `present'' != `nw1' {
 				di "{p 0 0 2}{err}option {bf:present()} must supply exactly `nw1' variable name(s), one per wave, in the same temporal order.{p_end}"
@@ -419,12 +418,21 @@ program define nwsaom_multinet, eclass
 			foreach __v of local present {
 				local ++__iw
 				confirm variable `__v'
-				capture assert inlist(`__v', 0, 1) in 1/`nodes'
-				if _rc {
+				if `__tmany' {
+					mata: __nwsaom_pcol = SaomMNActorData("`__v'", `__nA1', `nodes')
+					mata: st_local("__mnpok", strofreal(all((__nwsaom_pcol :== 0) :| (__nwsaom_pcol :== 1))))
+					mata: __nwsaom_presentmat[1::`__nA1', `__iw'] = __nwsaom_pcol
+					mata: mata drop __nwsaom_pcol
+				}
+				else {
+					capture assert inlist(`__v', 0, 1) in 1/`nodes'
+					local __mnpok = (_rc == 0)
+					if `__mnpok' mata: __nwsaom_presentmat[., `__iw'] = st_data(1::`nodes', "`__v'")
+				}
+				if !`__mnpok' {
 					di "{p 0 0 2}{err}option {bf:present()} variables must be coded 0/1 (0=absent, 1=present) - `__v' has a value outside 0 and 1.{p_end}"
 					error 198
 				}
-				mata: __nwsaom_presentmat[., `__iw'] = st_data(1::`nodes', "`__v'")
 			}
 		}
 		mata: SaomMNSetPresent(__nwsaom_presentmat[., 1..(cols(__nwsaom_presentmat) - 1)], `nodes', `=`nw1'-1')

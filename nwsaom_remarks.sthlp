@@ -1032,7 +1032,7 @@ variable, are treated as missing, as RSiena treats NA; nothing has to be specifi
 their number per wave. To treat missing ties as no tie, set them to 0 before the fit ({help nwrecode}).
 {opt missnet(matlist)}/{opt missbeh(varlist)} mark further dyads and actors as missing; what they mark
 is added to the missing values of the data. This is RSiena's missing-data treatment (manual,
-Section 5.3.2). {cmd:nwsaom multinet} treats missing tie and behavior values in the same way for directed one-mode networks (it stops with r(416) at missing ties of a two-mode or non-directed network),
+Section 5.3.2). {cmd:nwsaom multinet} treats missing tie and behavior values in the same way for directed one-mode, two-mode and non-directed networks (Method of Moments; the missing ties of a two-mode network are between actors and events, those of a non-directed network are symmetric),
 {cmd:nwsaom multiplex} does the same (it is forwarded to {cmd:nwsaom multinet}; with start values given it stops with r(416) at missing ties); {opt missnet()} and {opt missbeh()} are not options of {cmd:nwsaom multinet}. A two-mode network with missing ties is treated as RSiena does
 (a missing cell is a dyad that is neither counted in the statistics nor changed by the simulation), also with {opt ml}; several co-evolving behaviors and the other cases that cannot be combined with
 {opt missnet()} or {opt missbeh()} stop with r(198). Maximum likelihood and Bayesian estimation cover missing
@@ -1250,13 +1250,13 @@ endowment/creation
 effects, rate covariates or composition change; structural zeros and ones (the codes 10 and 11) for a directed one-mode network without missing network data (see {help nwsaom_remarks##structural:Structural zeros/ones}). It takes several minutes for the default controls.
 
 {pstd}
-{it:Missing data.} Missing tie values and missing behavior values are allowed for one directed network (with or without one behavior), for the groups of {opt groups()} and for the two directed networks of {cmd:nwsaom multinet}, and missing tie values for a two-mode network.
+{it:Missing data.} Missing tie values and missing behavior values are allowed for one directed network (with or without one behavior), for the groups of {opt groups()} and for the networks of {cmd:nwsaom multinet} (directed, two-mode or non-directed), and missing tie values for a two-mode network.
 As in RSiena, the missing values are treated as unknown: the
 start values of the missing entries of a period are drawn together with the sequence of ministeps from the distribution of the observed start wave, and the end values are free. The
 Metropolis-Hastings
 steps of the sequence are supplemented by steps that insert or delete a ministep of an entry that is missing at the end and by steps that insert or delete a ministep together with a change of a start
 value
-that is missing at the start. Stopping with r(198): a non-directed network with missing values; {cmd:nwsaom multinet} with a two-mode or non-directed network stops at missing ties (r(416)).
+that is missing at the start. Stopping with r(198): a non-directed network with missing values; {cmd:nwsaom multinet} with structural codes (10, 11) in a two-mode or non-directed network, or together with missing ties, stops; {cmd:nwsaom multinet} with a leaving time inside a period ({opt leaveat()} not a whole wave number) and a two-mode network stops, as does a composition change given for the events of a two-mode network (RSiena does not run the latter either).
 
 {pstd}
 {it:Other non-directed model types.} Only the forcing model (the default of {opt symmetric}, RSiena's {cmd:modelType = 2}) is available. In RSiena, {cmd:siena07(maxlike = TRUE)} does not make a

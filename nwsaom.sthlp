@@ -474,7 +474,8 @@ starts at its last wave). Optional - omitting it means every actor is present th
 {cmd:sienaCompositionChange()} (option 1): one numeric node variable each, on RSiena's time scale (wave 1 = time 1, the last wave = time W). An actor is active from {opt joinat()}
 to {opt leaveat()}; a missing value means from the first wave / to the last wave; one interval per actor, and every interval must contain a wave. Alternative to {opt present()}
 (which is the special case of whole-period presence). Works with {opt behavior()} (one or several behaviors; not with behsim or endowment/creation effects). Works with
-{opt symmetric} (not together with {opt ratecov()}). Not with {opt endow()}/{opt creation()}. See {help nwsaom_remarks##compchange:Composition change} in nwsaom_remarks{p_end}
+{opt symmetric} (not together with {opt ratecov()}). Not with {opt endow()}/{opt creation()}. In {cmd:nwsaom multinet}, {opt present()}, {opt joinat()} and {opt leaveat()} belong to the actors and work with directed, non-directed and two-mode members (Method of Moments); with a two-mode member
+{opt leaveat()} must be a whole wave number (joining inside a period is allowed), and a composition change of the events is not available. See {help nwsaom_remarks##compchange:Composition change} in nwsaom_remarks{p_end}
 {synopt:{opt missnet(matlist)}}Missing tie data: one 0/1 n x n MATRIX name per wave (n x n actors; for a two-mode network the number of actors x the number of events), marking dyads as missing at that
 wave. Ties with a missing value in the networks are missing without it. See
 {help nwsaom_remarks##missingdata:Missing data} in nwsaom_remarks{p_end}
@@ -589,7 +590,7 @@ parameters{p_end}
 {synopt:{opt k3(int)}}Phase-3 replicate count (convergence diagnostics and the covariance matrix e(V)); default 1,000{p_end}
 {synopt:{opt ml}}estimate by maximum likelihood (Robbins-Monro on the likelihood of the augmented data) instead of the method of moments (one directed network with at most one behavior, one
 non-directed network of the forcing model, one two-mode network (no behavior), or, with {cmd:nwsaom multinet, ml}, two directed networks, also with one co-evolving behavior; missing tie and behavior
-values are allowed for a directed network, for two directed networks in {cmd:nwsaom multinet} and (missing ties) for a two-mode network (not for a non-directed network: r(198)); with {opt groups()} for a directed network (with at
+values are allowed for a directed network, for two directed networks in {cmd:nwsaom multinet} and (missing ties) for a two-mode network (not for a non-directed network outside {cmd:multinet}: r(198)); {cmd:nwsaom multinet} allows missing ties in two-mode and non-directed members as well; with {opt groups()} for a directed network (with at
 most one behavior) or a non-directed network of the forcing model, also with missing
 ties: one likelihood for all groups, the chain of every period uses the actors of its group; not for composition change, the other non-directed model types, endowment/creation effects, rate
 covariates;

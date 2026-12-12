@@ -208,8 +208,11 @@ foreach e in "estat gof, nsim(5) seed(1)" "estat simulate, nsim(2) seed(1)" "est
 }
 capture nwsaom bayes, `bay'
 assert _rc == 198
+* missing ties in a two-mode multinet member are fitted (Method of Moments); ml and bayes after it stop
 capture nwsaom multinet, net1(nbm1 nbm2 nbm3) net2(nf1 nf2 nf3) cross1(inactintn) k0(5) k3(20) seed(1)
-assert _rc == 416
+assert _rc == 0
+capture nwsaom_ml
+assert _rc == 198
 * groups() with a two-mode network: refused with its own message; a behavior given for the events only: refused
 gen grp = 1 + (_n > 21)
 capture nwsaom, waves(nb1 nb2 nb3) groups(grp) outdegree `o'
