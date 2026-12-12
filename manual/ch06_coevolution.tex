@@ -304,10 +304,10 @@ The covariate effects of the behavior (\opt{behfrom()}, \opt{behavxalt()} and re
 \begin{lstlisting}
 nwsaom, waves(glasgow1 glasgow2 glasgow3) outdegree reciprocity transtrip ///
     behavior(alcohol1 alcohol2 alcohol3 : linear quadratic avalt from:sport1 | ///
-             smoke1 smoke2 smoke3 : linear quadratic avalt from:sport1 avxalt:sport1) ///
+             smoke1 smoke2 smoke3 : linear quadratic avalt from:sport1) ///
     seed(1) k3(300)
 \end{lstlisting}
-The coefficients are \texttt{beh\_alcohol\_from\_sport1}, \texttt{beh\_smoke\_from\_sport1} and \texttt{beh\_smoke\_avxalt\_sport1}. A covariate that several behaviors use is one covariate (it counts once toward the limit of 16 different covariates in the whole model). The covariates may be constant or \opt{tvcov()} stems. The effects need the native plugin; with a plugin of an earlier release \nwsaom{} stops with a message instead of fitting. Against RSiena 1.6.14 (\texttt{s50} alcohol and smoking with random covariates, effFrom on both behaviors, avXAlt on smoking, and a model with twelve covariate effects over the two behaviors, three seeds each) the estimates agree within the simulation noise; for the larger model, for example, the effect of the ninth covariate on smoking is $-0.48$ ($-0.50$ in RSiena, mean of three seeds) and its avXAlt effect $-1.00$ ($-1.00$).
+The coefficients are \texttt{beh\_alcohol\_from\_sport1} and \texttt{beh\_smoke\_from\_sport1}; a later behavior may add, for example, \texttt{avxalt:sport1} (coefficient \texttt{beh\_smoke\_avxalt\_sport1}). A covariate that several behaviors use is one covariate (it counts once toward the limit of 16 different covariates in the whole model). The covariates may be constant or \opt{tvcov()} stems. The effects need the native plugin; with a plugin of an earlier release \nwsaom{} stops with a message instead of fitting. Against RSiena 1.6.14 (\texttt{s50} alcohol and smoking with random covariates, effFrom on both behaviors, avXAlt on smoking, and a model with twelve covariate effects over the two behaviors, three seeds each) the estimates agree within the simulation noise; for the larger model, for example, the effect of the ninth covariate on smoking is $-0.48$ ($-0.50$ in RSiena, mean of three seeds) and its avXAlt effect $-1.00$ ($-1.00$).
 
 \subsection{Selection effects of every behavior}\label{sec:multibeh-sel}
 
