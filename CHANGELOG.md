@@ -5,6 +5,11 @@ project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-20
+
+### Changed
+- Rebuilt for nwcommands 3.60.0 (the core Mata library changed); requires core 3.60.0 or later. No change of results or syntax.
+
 ## [1.16.0] - 2026-12-12
 
 ### Added

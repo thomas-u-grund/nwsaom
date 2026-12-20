@@ -1,6 +1,6 @@
 # nwsaom
 
-<!--version-->**Version 1.16.0** (released 12 December 2026)<!--/version-->
+<!--version-->**Version 1.16.1** (released 20 December 2026)<!--/version-->
 
 Stochastic actor-oriented models (SAOM) for Stata, estimated in a native C plugin. Part of the [nwcommands](https://nwcommands.org) family of Stata packages for network analysis.
 
@@ -23,7 +23,7 @@ Install the core package first, then nwsaom (Stata 17 or later; Stata/BE is enou
 . net install nwsaom, from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/main/) replace
 ```
 
-`nwsaom` needs nwcommands (core) version 3.52.0 or later. `nwinstall, modelpkg(nwsaom)` installs it from within the core, and `nwinstall, everything` installs the core and all seven model packages. For a given release, point `from()` at its tag, for example `from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/vX.Y.Z/)` (the tags are listed under Releases). `nwsaom version` shows the package, core and plugin versions. The package ships compiled plugins for macOS, Linux and Windows, with the C source in `native/`; if a plugin or the Mata library does not load in your Stata, `nwinstall, buildplugin(nwsaom)` and `nwinstall, buildmata(nwsaom)` rebuild them.
+`nwsaom` needs nwcommands (core) version 3.60.0 or later. `nwinstall, modelpkg(nwsaom)` installs it from within the core, and `nwinstall, everything` installs the core and all seven model packages. For a given release, point `from()` at its tag, for example `from(https://raw.githubusercontent.com/thomas-u-grund/nwsaom/vX.Y.Z/)` (the tags are listed under Releases). `nwsaom version` shows the package, core and plugin versions. The package ships compiled plugins for macOS, Linux and Windows, with the C source in `native/`; if a plugin or the Mata library does not load in your Stata, `nwinstall, buildplugin(nwsaom)` and `nwinstall, buildmata(nwsaom)` rebuild them.
 
 ## Example
 

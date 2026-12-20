@@ -1,6 +1,6 @@
 # NOTICE
 
-<!--version-->**Version 1.16.0** (released 12 December 2026)<!--/version-->
+<!--version-->**Version 1.16.1** (released 20 December 2026)<!--/version-->
 
 nwsaom is Copyright (C) 2026 Thomas U. Grund and is distributed under the GNU General Public License, version 3 (file `LICENSE`).
 
